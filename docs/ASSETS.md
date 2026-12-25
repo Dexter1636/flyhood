@@ -1,0 +1,17 @@
+# 素材与数据来源
+
+第一版以自用和本地验证优先。从开始使用时登记实际输入的获取地址、快照或版本、校验值、许可证据、署名文字、发布限制和派生方式。此表记录 Phase 00 候选及核查状态，当前无交付素材。
+
+| 来源与用途 | 已核查 | 使用前或发布前待核查 |
+| --- | --- | --- |
+| OSM 数据与 Overpass 小样本 | 数据许可为 ODbL，OSMF 提供署名与 Produced Work 指引。Overpass 聚合探测结果见 [地图构建](MAP_PIPELINE.md)。 | 锁定可重建的快照及提取路径，遵守下载服务的访问限制。识别运行时瓦片和构建产物是否为衍生数据库或由其生成的作品。 [版权](https://www.openstreetmap.org/copyright) · [OSMF 署名](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) · [Produced Work](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Produced_Work_-_Guideline) |
+| OurAirports 机场参考 | 下载页面声明公有领域、无准确性保证，两机场有公开跑道条目。 | 核对冻结数据的更新时间、运行状态和位置。OSM 与机场来源各自保留来源链。 [下载及说明](https://ourairports.com/data/) · [虹桥](https://ourairports.com/airports/ZSSS/runways.html) · [浦东](https://ourairports.com/airports/ZSPD/runways.html) |
+| Copernicus DEM GLO-30 Public / GLO-90 | 已查到产品描述和公开分发说明。GLO-30 Public 有少量区域公开瓦片缺失。 | 确认所需上海瓦片及数据版本。核对所选产品许可、修改后的署名文字和再分发条款。 [产品说明](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) · [分发及许可入口](https://registry.opendata.aws/copernicus-dem/) |
+| Overture Buildings 备选 | 有按主题及来源列出的归属信息。 | 仅在实际缺口需补证时比较，核对快照、逐来源权利和与 OSM 混合后的发布义务。 [归属说明](https://docs.overturemaps.org/attribution/) |
+| 模型、纹理、字体、声音 | 计划优先用原创模型、几何和材质，原型优先用系统字体。 | 保存原创来源与生成方式。采用第三方资源时确认修改、再分发、网页使用和署名权利，需要时将授权文件与资源一起交付。 |
+
+## 本地验证与公开交付
+
+- 地标和机场建模可以查阅合法的参考资料。游戏包只包含项目可自托管的资源，运行时字体、模型、贴图、声音和解码器均走同源。
+- 使用 OSM 的场景显示可见署名并提供归属入口。公开使用衍生数据库或从衍生数据库产生的作品时，根据 ODbL §4.6 向接收者提供适用的机器可读数据库，或全部改动与生成方式。把数据发布告知与运行时加载分开安排。 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+- 自用原型阶段以来源记录为主。实际公开上海地图前，核查采用数据的公开许可，以及地图内容呈现、审核或服务要求的适用性。Phase 00 未确认游戏场景的具体适用结论。 [国家法律法规数据库](https://flk.npc.gov.cn/)
