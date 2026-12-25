@@ -97,7 +97,7 @@ async page => {
     await sample.keyboard.up('d');
     await wait(() => window.flyhoodFlight().state.bank < 0.08);
     const turned = await read();
-    assert(turned.state.heading > 0.1 && turned.state.velocity[0] > 3, 'turn did not change heading and track');
+    assert(turned.state.heading > 0.3 && turned.state.velocity[0] > 3, 'turn did not change heading and track');
 
     checkpoint = 'Escape and blur';
     await sample.keyboard.press('Escape');
@@ -114,6 +114,27 @@ async page => {
     await sampleFrames(30);
     assert((await read()).state.pitch > -0.1, 'blur left the pitch key held');
     await sample.keyboard.up('w');
+
+    checkpoint = 'pitch hold during speed changes';
+    await choose('#flight-scenario', 'cruise');
+    await pause();
+    await sample.keyboard.down('s');
+    await wait(() => window.flyhoodFlight().state.pitch > 0.145);
+    await sample.keyboard.up('s');
+    await wait(() => Math.abs(window.flyhoodFlight().state.pitchRate) < 0.0002);
+    const raised = await read();
+    await sample.keyboard.down('f');
+    await wait(() => window.flyhoodFlight().state.throttle === 0);
+    await sample.keyboard.up('f');
+    await wait(speed => window.flyhoodFlight().readings.airspeed < speed - 3, raised.readings.airspeed);
+    const slowed = await read();
+    assert(Math.abs(slowed.state.pitch - raised.state.pitch) < 0.003, 'nose angle drifted with airspeed');
+    await sample.keyboard.down('w');
+    await wait(pitch => window.flyhoodFlight().state.pitch < pitch - 0.075, slowed.state.pitch);
+    await sample.keyboard.up('w');
+    await wait(() => Math.abs(window.flyhoodFlight().state.pitchRate) < 0.0002);
+    const lowered = await read();
+    assert(lowered.state.pitch < raised.state.pitch - 0.075, 'nose-down input did not hold after release');
 
     checkpoint = 'time acceleration';
     await choose('#flight-scenario', 'cruise');
@@ -137,6 +158,8 @@ async page => {
     await sample.keyboard.down('f');
     await wait(() => window.flyhoodFlight().state.throttle === 0);
     await sample.keyboard.up('f');
+    const approachFrames = await sampleFrames(120);
+    await sample.screenshot({ path: 'output/playwright/phase-02-approach-moving.jpg', type: 'jpeg', quality: 82 });
     await wait(() => window.flyhoodFlight().state.phase === 'ground');
     const touchdown = await read();
     assert(touchdown.rate === 1 && touchdown.state.velocity[2] < -25, 'unexpected touchdown state');
@@ -158,7 +181,12 @@ async page => {
     const thirdParty = [...requests].filter(url => !url.startsWith(origin + '/'));
     assert(!thirdParty.length && !errors.length, JSON.stringify({ thirdParty, errors }));
     return {
-      environment, normal, fast, stress,
+      environment, normal, fast, stress, approachFrames,
+      pitch: {
+        raised: { angle: raised.state.pitch, airspeed: raised.readings.airspeed },
+        slowed: { angle: slowed.state.pitch, airspeed: slowed.readings.airspeed },
+        lowered: { angle: lowered.state.pitch, airspeed: lowered.readings.airspeed },
+      },
       takeoff: { seconds: takeoff.seconds, ...takeoff.readings },
       touchdown: { seconds: touchdown.seconds, position: touchdown.state.position, ...touchdown.readings },
       stopped: { seconds: stopped.seconds, position: stopped.state.position },

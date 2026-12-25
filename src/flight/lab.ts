@@ -135,8 +135,9 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     vertical.value = current.velocity[1].toFixed(1);
 
     pause.disabled = current.phase === 'impact';
+    const stallPrompt = readings.angleOfAttack >= 0 ? '降低机头以恢复空速' : '抬高机头以减小负迎角';
     const state = current.phase === 'impact' ? '硬着陆 · 请重置'
-      : paused ? '已暂停' : readings.stalled ? '失速 · 降低机头以恢复空速'
+      : paused ? '已暂停' : readings.stalled ? `失速 · ${stallPrompt}`
       : current.phase === 'ground' ? '地面' : '飞行中';
     const time = clock.overloaded ? '1× · 已因帧预算降档'
       : clock.requested !== 1 && !allowsAcceleration(current) ? '1× · 地面或进近限速'

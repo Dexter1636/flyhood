@@ -10,6 +10,8 @@ export type FlightState = Readonly<{
   heading: number;
   pitch: number;
   bank: number;
+  pitchRate: number;
+  rollRate: number;
   throttle: number;
   power: number;
   phase: 'ground' | 'airborne' | 'impact';
@@ -39,6 +41,7 @@ const lerp = (a: number, b: number, fraction: number) => a + (b - a) * fraction;
 const lerpVector = (a: Vector, b: Vector, fraction: number): Vector => add(a, scale(add(b, scale(a, -1)), fraction));
 const headingVector = (heading: number): Vector => [Math.sin(heading), 0, -Math.cos(heading)];
 const wrappedHeading = (heading: number) => (heading + circle) % circle;
+const angleDifference = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 function basis(heading: number, pitch: number, bank: number) {
   const horizontal = headingVector(heading);
@@ -49,6 +52,10 @@ function basis(heading: number, pitch: number, bank: number) {
   const levelUp = cross(levelRight, forward);
   const right = add(scale(levelRight, Math.cos(bank)), scale(levelUp, -Math.sin(bank)));
   return { forward, right, up: cross(right, forward) };
+}
+
+function airflowAngle(velocity: Vector, { forward, up }: ReturnType<typeof basis>): number {
+  return Math.atan2(-dot(velocity, up), dot(velocity, forward));
 }
 
 export function flatSurface(elevation: number): FlightSurface {
@@ -64,9 +71,10 @@ export function flatSurface(elevation: number): FlightSurface {
 
 // Phase 02 uses still air. Velocity and airflow angles are expressed in the same world basis.
 export function flightReadings(state: FlightState, aircraft: Aircraft, surface: FlightSurface) {
-  const { forward, up } = basis(state.heading, state.pitch, state.bank);
   const airspeed = magnitude(state.velocity);
-  const angleOfAttack = airspeed > 1 ? Math.atan2(-dot(state.velocity, up), dot(state.velocity, forward)) : 0;
+  const angleOfAttack = airspeed > 1
+    ? airflowAngle(state.velocity, basis(state.heading, state.pitch, state.bank))
+    : 0;
   return {
     airspeed,
     angleOfAttack,
@@ -76,9 +84,7 @@ export function flightReadings(state: FlightState, aircraft: Aircraft, surface: 
 }
 
 export function interpolateFlight(previous: FlightState, current: FlightState, alpha: number): FlightState {
-  const headingDelta = Math.atan2(
-    Math.sin(current.heading - previous.heading), Math.cos(current.heading - previous.heading),
-  );
+  const headingDelta = angleDifference(previous.heading, current.heading);
   return {
     ...current,
     position: lerpVector(previous.position, current.position, alpha),
@@ -93,12 +99,20 @@ function settle(current: number, target: number, response: number, maxRate: numb
   return current + clamp((target - current) * response, -maxRate, maxRate) * dt;
 }
 
+function advanceAttitude(
+  angle: number, rate: number, command: number, min: number, max: number, damping: number, dt: number,
+) {
+  const nextRate = lerp(rate, command, 1 - Math.exp(-damping * dt));
+  const nextAngle = clamp(angle + nextRate * dt, min, max);
+  return { angle: nextAngle, rate: (nextAngle - angle) / dt };
+}
+
 function aerodynamicAcceleration(
   velocity: Vector, orientation: ReturnType<typeof basis>, aircraft: Aircraft, power: number,
 ): Vector {
-  const { forward, right, up } = orientation;
+  const { forward, right } = orientation;
   const speed = magnitude(velocity);
-  const alpha = Math.atan2(-dot(velocity, up), dot(velocity, forward));
+  const alpha = airflowAngle(velocity, orientation);
   const { wing, thrust, mass } = aircraft;
   const attachedAngle = clamp(alpha, -wing.criticalAngle, wing.criticalAngle);
   const excess = Math.abs(alpha - attachedAngle);
@@ -124,38 +138,44 @@ export function stepFlight(
   const speed = magnitude(state.velocity);
   const throttle = clamp(state.throttle + input.throttle * thrust.leverPerSecond * dt, 0, 1);
   const power = settle(state.power, throttle, thrust.spoolPerSecond, 1, dt);
-  const bank = settle(
-    state.bank, onGround ? 0 : input.roll * controls.maxBank, controls.attitudeResponse, controls.maxRollRate, dt,
+  const bankTarget = onGround ? 0 : input.roll * controls.maxBank;
+  const rollCommand = clamp((bankTarget - state.bank) * controls.bankResponse, -controls.maxRollRate, controls.maxRollRate);
+  const roll = advanceAttitude(
+    state.bank, state.rollRate, rollCommand, -controls.maxBank, controls.maxBank, controls.angularDamping, dt,
   );
+  const track = Math.atan2(state.velocity[0], -state.velocity[2]);
+  // The banked lift turns the velocity. Yaw then follows the changing track like a fin in the airflow.
   const turnRate = onGround
     ? input.roll * gear.steeringRate * clamp(speed / 7, 0, 1) * clamp(18 / Math.max(speed, 1), 0.24, 1)
-    : gravity * Math.tan(bank) / Math.max(speed, gear.rotationSpeed);
+    : angleDifference(state.heading, track) * controls.yawAlignment * clamp(speed / gear.rotationSpeed, 0, 1);
   const heading = wrappedHeading(state.heading + turnRate * dt);
 
-  let pitchTarget: number;
+  let pitchCommand: number;
   if (onGround) {
     const rotationAuthority = clamp((speed - gear.rotationSpeed + 5) / 5, 0, 1);
-    pitchTarget = Math.max(0, input.pitch) * gear.rotationPitch * rotationAuthority;
+    const target = Math.max(0, input.pitch) * gear.rotationPitch * rotationAuthority;
+    pitchCommand = clamp((target - state.pitch) * controls.bankResponse, -controls.maxPitchRate, controls.maxPitchRate);
   } else {
-    // At low power, trim for a glide rather than pitching up to hold altitude as speed falls.
-    // The AoA limiter uses the same rate-limited pitch response, so abrupt flight can still stall.
-    const trimSpeed = Math.max(speed, lerp(controls.glideTrimSpeed, gear.rotationSpeed, power));
-    const climbBlend = clamp((controls.climbTrimSpeed - speed) / (controls.climbTrimSpeed - gear.rotationSpeed), 0, 1);
-    const trim = (
-      aircraft.mass * gravity / (0.5 * airDensity * trimSpeed ** 2
-        * aircraft.wingArea * Math.cos(bank)) - wing.liftAtZero
-    ) / wing.liftSlope + controls.lowSpeedClimbBias * power * climbBlend - controls.glidePitchBias * (1 - power);
-    const command = trim + input.pitch * (input.pitch < 0 ? controls.maxPitchDown : controls.maxPitchUp);
-    const flightPath = Math.atan2(state.velocity[1], Math.hypot(state.velocity[0], state.velocity[2]));
-    const protectedPitch = flightPath + wing.criticalAngle - controls.protectionMargin;
-    pitchTarget = clamp(Math.min(command, protectedPitch), -controls.maxPitchDown, controls.maxPitchUp);
+    // Releasing the keys damps angular rate and holds the resulting attitude. Only
+    // near the critical AoA does assistance oppose a worsening command or lower the AoA.
+    const alpha = airflowAngle(state.velocity, basis(state.heading, state.pitch, state.bank));
+    const direction = alpha < 0 ? -1 : 1;
+    const margin = wing.criticalAngle - Math.abs(alpha);
+    const allowedRate = controls.maxPitchRate * clamp(margin / controls.protectionBand, 0, 1);
+    const recoveryRate = clamp(-margin * controls.stallRecoveryResponse, 0, controls.maxPitchRate);
+    pitchCommand = direction * Math.min(direction * input.pitch * controls.maxPitchRate, allowedRate - recoveryRate);
   }
-  const pitch = settle(state.pitch, pitchTarget, controls.attitudeResponse, controls.maxPitchRate, dt);
+  const pitchMotion = advanceAttitude(
+    state.pitch, state.pitchRate, pitchCommand,
+    -controls.maxPitchDown, controls.maxPitchUp, controls.angularDamping, dt,
+  );
+  const { angle: bank, rate: rollRate } = roll;
+  const { angle: pitch, rate: pitchRate } = pitchMotion;
   const orientation = basis(heading, pitch, bank);
   const groundDirection = headingVector(heading);
   const velocity = onGround ? scale(groundDirection, speed) : state.velocity;
   const acceleration = aerodynamicAcceleration(velocity, orientation, aircraft, power);
-  const next = { ...state, heading, pitch, bank, throttle, power };
+  const next = { ...state, heading, pitch, bank, pitchRate, rollRate, throttle, power };
 
   function rollOnSurface(position: Vector, rollingSpeed: number): FlightState {
     return {
@@ -189,6 +209,8 @@ export function stepFlight(
       velocity: [0, 0, 0],
       pitch: impactPitch,
       bank: impactBank,
+      pitchRate: 0,
+      rollRate: 0,
       phase: 'impact',
     };
   }

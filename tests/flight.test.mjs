@@ -64,15 +64,41 @@ test('idle glide trades height for sustained forward motion', () => {
   assert.equal(readings.stalled, false);
 });
 
-test('right and left bank steer both heading and track and recover toward wings level', () => {
+test('roll eases in, bank bends the track before yaw follows, and release levels the wings', () => {
   for (const side of [-1, 1]) {
+    const firstStep = step(spawns.cruise, { roll: side });
+    assert.ok(firstStep.rollRate * side > 0 && firstStep.rollRate * side < trainer.controls.maxRollRate / 4);
+    assert.equal(firstStep.heading, spawns.cruise.heading);
+    const entry = fly(spawns.cruise, 0.4, () => ({ roll: side }));
+    const track = Math.atan2(entry.velocity[0], -entry.velocity[2]);
+    const heading = Math.atan2(Math.sin(entry.heading), Math.cos(entry.heading));
+    assert.ok(entry.bank * side > radians(8));
+    assert.ok(track * side > heading * side && heading * side < radians(1));
     const turning = fly(spawns.cruise, 6, () => ({ roll: side }));
-    assert.ok(turning.position[0] * side > 80);
+    assert.ok(turning.position[0] * side > 50);
     assert.ok(turning.velocity[0] * side > 20);
-    assert.ok(turning.bank * side > radians(40));
-    assert.ok(Math.sin(turning.heading) * side > 0.7);
-    assert.ok(Math.abs(turning.position[1] - spawns.cruise.position[1]) < 15);
-    assert.ok(Math.abs(fly(turning, 4).bank) < radians(0.5));
+    assert.ok(turning.bank * side > radians(34));
+    assert.ok(Math.sin(turning.heading) * side > 0.5);
+    assert.ok(turning.position[1] < spawns.cruise.position[1]);
+    assert.ok(spawns.cruise.position[1] - turning.position[1] < 22);
+    const firstRelease = step(turning);
+    assert.ok(Math.abs(firstRelease.rollRate) < trainer.controls.maxRollRate / 4);
+    assert.ok(Math.abs(fly(firstRelease, 3).bank) < radians(0.5));
+  }
+});
+
+test('short pitch commands set a new nose angle, which survives speed and vertical velocity changes', () => {
+  for (const direction of [-1, 1]) {
+    const firstStep = step(spawns.cruise, { pitch: direction });
+    assert.ok(Math.abs(firstStep.pitchRate) < trainer.controls.maxPitchRate / 4);
+    const commanded = fly(spawns.cruise, 0.6, () => ({ pitch: direction }));
+    const settled = fly(commanded, 1);
+    const later = fly(settled, 8, () => ({ throttle: direction === 1 ? -1 : 1 }));
+    assert.ok((settled.pitch - spawns.cruise.pitch) * direction > radians(4));
+    assert.ok(Math.abs(settled.pitchRate) < radians(0.01));
+    assert.ok(Math.abs(later.pitch - settled.pitch) < radians(0.01));
+    assert.ok(Math.abs(later.velocity[2] - settled.velocity[2]) > 3);
+    assert.ok((later.position[1] - spawns.cruise.position[1]) * direction > 8);
   }
 });
 
