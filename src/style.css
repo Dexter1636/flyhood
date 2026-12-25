@@ -25,17 +25,23 @@ h1 {
 
 header p { margin: 10px 0 0; font-size: 15px; }
 
-#status {
+.loading {
   position: absolute;
-  top: 45%;
+  bottom: 92px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: max-content;
   max-width: calc(100% - 48px);
-  padding: 14px 20px;
+  padding: 4px 8px 4px 12px;
   border-radius: 10px;
   background: #1c3430;
 }
+
+.loading:has(#status:empty) { display: none; }
+#status { margin: 5px 4px; font-size: 13px; }
 
 footer {
   position: absolute;

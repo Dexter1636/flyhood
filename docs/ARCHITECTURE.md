@@ -1,6 +1,6 @@
 # Flyhood 总体架构
 
-以下为 Phase 00 确认的实施方向。Phase 01A 已验证 Three.js 在桌面 Chrome 上加载真实比例的静态样本。模拟、机场交互、全城资源预算仍待验证。当前样本目录随阶段交付记录，长期模块边界见下文。 [决策记录](DECISIONS.md) · [Phase 01 验收](phases/01-feasibility.md)
+以下为 Phase 00 确认的实施方向。Phase 01 已用真实比例的上海样本验证 Three.js 场景，并建立分块加载、释放和观察路线的验证入口。模拟、机场交互和实际全图资源预算仍待验证。当前样本目录随阶段交付记录，长期模块边界见下文。 [决策记录](DECISIONS.md) · [Phase 01 验收](phases/01-feasibility.md)
 
 ## 模块与依赖
 

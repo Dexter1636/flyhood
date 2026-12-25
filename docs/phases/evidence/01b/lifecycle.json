@@ -1,0 +1,467 @@
+{
+  "failure": {
+    "firstFrameMs": 42.69999980926514,
+    "ready": false,
+    "missing": 11,
+    "map": {
+      "tiles": [
+        "-1_-1",
+        "-1_0",
+        "-2_-1",
+        "0_-1",
+        "0_0"
+      ],
+      "pending": 0,
+      "peakPending": 2,
+      "failed": [
+        "-2_0"
+      ],
+      "loads": 5,
+      "releases": 0
+    },
+    "geometries": 59,
+    "textures": 1,
+    "canvas": [
+      1920,
+      1080
+    ]
+  },
+  "recovered": {
+    "firstFrameMs": 42.69999980926514,
+    "usableFrameMs": 155.19999980926514,
+    "ready": true,
+    "missing": 0,
+    "map": {
+      "tiles": [
+        "-1_-1",
+        "-1_-2",
+        "-1_0",
+        "-1_1",
+        "-2_-1",
+        "-2_-2",
+        "-2_0",
+        "-2_1",
+        "0_-1",
+        "0_-2",
+        "0_0",
+        "0_1",
+        "1_-1",
+        "1_-2",
+        "1_0"
+      ],
+      "pending": 0,
+      "peakPending": 2,
+      "failed": [],
+      "loads": 15,
+      "releases": 0
+    },
+    "geometries": 97,
+    "textures": 1,
+    "canvas": [
+      1920,
+      1080
+    ]
+  },
+  "start": {
+    "firstFrameMs": 42.69999980926514,
+    "usableFrameMs": 155.19999980926514,
+    "ready": true,
+    "missing": 0,
+    "map": {
+      "tiles": [
+        "-1_-1",
+        "-1_-2",
+        "-1_0",
+        "-1_1",
+        "-2_-1",
+        "-2_-2",
+        "-2_0",
+        "-2_1",
+        "0_-1",
+        "0_-2",
+        "0_0",
+        "0_1",
+        "1_-1",
+        "1_-2",
+        "1_0"
+      ],
+      "pending": 0,
+      "peakPending": 2,
+      "failed": [],
+      "loads": 30,
+      "releases": 15
+    },
+    "geometries": 97,
+    "textures": 1,
+    "canvas": [
+      1920,
+      1080
+    ]
+  },
+  "passes": [
+    {
+      "far": {
+        "firstFrameMs": 42.69999980926514,
+        "usableFrameMs": 155.19999980926514,
+        "ready": true,
+        "missing": 0,
+        "map": {
+          "tiles": [
+            "-1_-1",
+            "-1_-2",
+            "-1_0",
+            "-2_-1",
+            "-2_-2",
+            "0_-1",
+            "0_-2",
+            "0_0",
+            "1_-1",
+            "1_-2"
+          ],
+          "pending": 0,
+          "peakPending": 2,
+          "failed": [],
+          "loads": 35,
+          "releases": 25
+        },
+        "geometries": 85,
+        "textures": 1,
+        "canvas": [
+          1920,
+          1080
+        ],
+        "run": {
+          "route": "river",
+          "startedMs": 403,
+          "endedMs": 39219.6,
+          "frames": 2329,
+          "p50Ms": 16.69999999999891,
+          "p95Ms": 17.600000000000364,
+          "maxMs": 17.80000000000109,
+          "over50Ms": 0,
+          "maxDrawCalls": 109,
+          "maxTriangles": 57724
+        }
+      },
+      "back": {
+        "firstFrameMs": 42.69999980926514,
+        "usableFrameMs": 155.19999980926514,
+        "ready": true,
+        "missing": 0,
+        "map": {
+          "tiles": [
+            "-1_-1",
+            "-1_-2",
+            "-1_0",
+            "-1_1",
+            "-2_-1",
+            "-2_-2",
+            "-2_0",
+            "-2_1",
+            "0_-1",
+            "0_-2",
+            "0_0",
+            "0_1",
+            "1_-1",
+            "1_-2",
+            "1_0"
+          ],
+          "pending": 0,
+          "peakPending": 2,
+          "failed": [],
+          "loads": 54,
+          "releases": 39
+        },
+        "geometries": 97,
+        "textures": 1,
+        "canvas": [
+          1920,
+          1080
+        ],
+        "run": {
+          "route": "river",
+          "startedMs": 403,
+          "endedMs": 39219.6,
+          "frames": 2329,
+          "p50Ms": 16.69999999999891,
+          "p95Ms": 17.600000000000364,
+          "maxMs": 17.80000000000109,
+          "over50Ms": 0,
+          "maxDrawCalls": 109,
+          "maxTriangles": 57724
+        }
+      }
+    },
+    {
+      "far": {
+        "firstFrameMs": 42.69999980926514,
+        "usableFrameMs": 155.19999980926514,
+        "ready": true,
+        "missing": 0,
+        "map": {
+          "tiles": [
+            "-1_-1",
+            "-1_-2",
+            "-1_0",
+            "-2_-1",
+            "-2_-2",
+            "0_-1",
+            "0_-2",
+            "0_0",
+            "1_-1",
+            "1_-2"
+          ],
+          "pending": 0,
+          "peakPending": 2,
+          "failed": [],
+          "loads": 59,
+          "releases": 49
+        },
+        "geometries": 85,
+        "textures": 1,
+        "canvas": [
+          1920,
+          1080
+        ],
+        "run": {
+          "route": "river",
+          "startedMs": 39503,
+          "endedMs": 78319.7,
+          "frames": 2329,
+          "p50Ms": 16.69999999999709,
+          "p95Ms": 17.5,
+          "maxMs": 17.700000000004366,
+          "over50Ms": 0,
+          "maxDrawCalls": 109,
+          "maxTriangles": 57724
+        }
+      },
+      "back": {
+        "firstFrameMs": 42.69999980926514,
+        "usableFrameMs": 155.19999980926514,
+        "ready": true,
+        "missing": 0,
+        "map": {
+          "tiles": [
+            "-1_-1",
+            "-1_-2",
+            "-1_0",
+            "-1_1",
+            "-2_-1",
+            "-2_-2",
+            "-2_0",
+            "-2_1",
+            "0_-1",
+            "0_-2",
+            "0_0",
+            "0_1",
+            "1_-1",
+            "1_-2",
+            "1_0"
+          ],
+          "pending": 0,
+          "peakPending": 2,
+          "failed": [],
+          "loads": 78,
+          "releases": 63
+        },
+        "geometries": 97,
+        "textures": 1,
+        "canvas": [
+          1920,
+          1080
+        ],
+        "run": {
+          "route": "river",
+          "startedMs": 39503,
+          "endedMs": 78319.7,
+          "frames": 2329,
+          "p50Ms": 16.69999999999709,
+          "p95Ms": 17.5,
+          "maxMs": 17.700000000004366,
+          "over50Ms": 0,
+          "maxDrawCalls": 109,
+          "maxTriangles": 57724
+        }
+      }
+    }
+  ],
+  "viewTwo": {
+    "firstFrameMs": 42.69999980926514,
+    "usableFrameMs": 155.19999980926514,
+    "ready": true,
+    "missing": 0,
+    "map": {
+      "tiles": [
+        "-1_-1",
+        "-1_-2",
+        "-1_0",
+        "-1_1",
+        "-2_-1",
+        "-2_-2",
+        "-2_0",
+        "-2_1",
+        "0_-1",
+        "0_-2",
+        "0_0",
+        "0_1",
+        "1_-1",
+        "1_-2",
+        "1_0"
+      ],
+      "pending": 0,
+      "peakPending": 2,
+      "failed": [],
+      "loads": 93,
+      "releases": 78
+    },
+    "geometries": 108,
+    "textures": 1,
+    "canvas": [
+      1440,
+      900
+    ],
+    "run": {
+      "route": "river",
+      "startedMs": 39503,
+      "endedMs": 78319.7,
+      "frames": 2329,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 17.5,
+      "maxMs": 17.700000000004366,
+      "over50Ms": 0,
+      "maxDrawCalls": 109,
+      "maxTriangles": 57724
+    }
+  },
+  "missingStatus": 404,
+  "thirdParty": [],
+  "warnings": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "failedResponses": [
+    {
+      "url": "http://127.0.0.1:4181/maps/shanghai-sample/-2_0.json.gz",
+      "status": 404
+    },
+    {
+      "url": "http://127.0.0.1:4181/maps/shanghai-sample/not-a-tile.json.gz",
+      "status": 404
+    }
+  ],
+  "finalTileFormatSmoke": {
+    "failed": [
+      "-2_0"
+    ],
+    "recovered": {
+      "firstFrameMs": 44.89999961853027,
+      "usableFrameMs": 153.89999961853027,
+      "ready": true,
+      "missing": 0,
+      "map": {
+        "tiles": [
+          "-1_-1",
+          "-1_-2",
+          "-1_0",
+          "-1_1",
+          "-2_-1",
+          "-2_-2",
+          "-2_0",
+          "-2_1",
+          "0_-1",
+          "0_-2",
+          "0_0",
+          "0_1",
+          "1_-1",
+          "1_-2",
+          "1_0"
+        ],
+        "pending": 0,
+        "peakPending": 2,
+        "failed": [],
+        "loads": 15,
+        "releases": 0
+      },
+      "geometries": 96,
+      "textures": 1,
+      "canvas": [
+        1440,
+        900
+      ]
+    },
+    "reset": {
+      "firstFrameMs": 44.89999961853027,
+      "usableFrameMs": 153.89999961853027,
+      "ready": true,
+      "missing": 0,
+      "map": {
+        "tiles": [
+          "-1_-1",
+          "-1_-2",
+          "-1_0",
+          "-1_1",
+          "-2_-1",
+          "-2_-2",
+          "-2_0",
+          "-2_1",
+          "0_-1",
+          "0_-2",
+          "0_0",
+          "0_1",
+          "1_-1",
+          "1_-2",
+          "1_0"
+        ],
+        "pending": 0,
+        "peakPending": 2,
+        "failed": [],
+        "loads": 30,
+        "releases": 15
+      },
+      "geometries": 96,
+      "textures": 1,
+      "canvas": [
+        1440,
+        900
+      ]
+    },
+    "otherView": {
+      "firstFrameMs": 44.89999961853027,
+      "usableFrameMs": 153.89999961853027,
+      "ready": true,
+      "missing": 0,
+      "map": {
+        "tiles": [
+          "-1_-1",
+          "-1_-2",
+          "-1_0",
+          "-1_1",
+          "-2_-1",
+          "-2_-2",
+          "-2_0",
+          "-2_1",
+          "0_-1",
+          "0_-2",
+          "0_0",
+          "0_1",
+          "1_-1",
+          "1_-2",
+          "1_0"
+        ],
+        "pending": 0,
+        "peakPending": 2,
+        "failed": [],
+        "loads": 30,
+        "releases": 15
+      },
+      "geometries": 96,
+      "textures": 1,
+      "canvas": [
+        1440,
+        900
+      ]
+    },
+    "absentTileStatus": 404
+  }
+}

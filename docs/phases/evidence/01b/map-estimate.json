@@ -1,0 +1,271 @@
+{
+  "columns": [
+    "storedJson",
+    "storedGzipLevel9"
+  ],
+  "core": {
+    "largestTileBytes": [
+      111875,
+      33076
+    ],
+    "tileBytes": [
+      667761,
+      211499
+    ],
+    "tileFiles": 16
+  },
+  "denseAnchors": [
+    [
+      [
+        -2,
+        0
+      ],
+      111875,
+      0.92321
+    ],
+    [
+      [
+        -2,
+        -1
+      ],
+      86609,
+      0.92321
+    ],
+    [
+      [
+        1,
+        -1
+      ],
+      80361,
+      0.92273
+    ],
+    [
+      [
+        0,
+        0
+      ],
+      66630,
+      1.0
+    ]
+  ],
+  "excludes": [
+    "index",
+    "detailed airport assets",
+    "landmark models",
+    "terrain and collision",
+    "site shell"
+  ],
+  "inputs": {
+    "core": {
+      "bytes": 568843,
+      "sha256": "035656831c6f57ce71b25544f1c8a3b0ff9522ca7a6cc7c8b27d1ac7abfcbedc"
+    },
+    "neighborhood": {
+      "bytes": 1223645,
+      "sha256": "8f7041c60b1fbf134137599966efa3af81e63ad8289014c658a1c518b7261cd5"
+    }
+  },
+  "ordinaryFeatures": {
+    "buildings": 192,
+    "green": 0,
+    "roads": 36,
+    "water": 0
+  },
+  "ordinarySampleKm2": 0.49,
+  "ordinaryTileFiles": 4,
+  "scenarios": [
+    {
+      "categories": [
+        {
+          "category": "dense",
+          "densityBytesPerKm2": [
+            91659,
+            27645
+          ],
+          "estimatedBytes": [
+            4124655,
+            1244025
+          ],
+          "files": 45,
+          "km2": 45
+        },
+        {
+          "category": "ordinary",
+          "densityBytesPerKm2": [
+            77464,
+            22829
+          ],
+          "estimatedBytes": [
+            18591360,
+            5478960
+          ],
+          "files": 240,
+          "km2": 240
+        },
+        {
+          "category": "airports",
+          "densityBytesPerKm2": [
+            15493,
+            4566
+          ],
+          "estimatedBytes": [
+            464790,
+            136980
+          ],
+          "files": 30,
+          "km2": 30
+        },
+        {
+          "category": "waterOrOpen",
+          "densityBytesPerKm2": [
+            4443,
+            1656
+          ],
+          "estimatedBytes": [
+            1266255,
+            471960
+          ],
+          "files": 285,
+          "km2": 285
+        }
+      ],
+      "estimatedTileBytes": [
+        24447060,
+        7331925
+      ],
+      "km2": 600,
+      "name": "compact",
+      "tileFiles": 600
+    },
+    {
+      "categories": [
+        {
+          "category": "dense",
+          "densityBytesPerKm2": [
+            91659,
+            27645
+          ],
+          "estimatedBytes": [
+            8249310,
+            2488050
+          ],
+          "files": 90,
+          "km2": 90
+        },
+        {
+          "category": "ordinary",
+          "densityBytesPerKm2": [
+            77464,
+            22829
+          ],
+          "estimatedBytes": [
+            34858800,
+            10273050
+          ],
+          "files": 450,
+          "km2": 450
+        },
+        {
+          "category": "airports",
+          "densityBytesPerKm2": [
+            27112,
+            7990
+          ],
+          "estimatedBytes": [
+            1084480,
+            319600
+          ],
+          "files": 40,
+          "km2": 40
+        },
+        {
+          "category": "waterOrOpen",
+          "densityBytesPerKm2": [
+            8886,
+            3313
+          ],
+          "estimatedBytes": [
+            2843520,
+            1060160
+          ],
+          "files": 320,
+          "km2": 320
+        }
+      ],
+      "estimatedTileBytes": [
+        47036110,
+        14140860
+      ],
+      "km2": 900,
+      "name": "reference",
+      "tileFiles": 900
+    },
+    {
+      "categories": [
+        {
+          "category": "dense",
+          "densityBytesPerKm2": [
+            91659,
+            27645
+          ],
+          "estimatedBytes": [
+            14665440,
+            4423200
+          ],
+          "files": 160,
+          "km2": 160
+        },
+        {
+          "category": "ordinary",
+          "densityBytesPerKm2": [
+            77464,
+            22829
+          ],
+          "estimatedBytes": [
+            51126240,
+            15067140
+          ],
+          "files": 660,
+          "km2": 660
+        },
+        {
+          "category": "airports",
+          "densityBytesPerKm2": [
+            46478,
+            13697
+          ],
+          "estimatedBytes": [
+            2323900,
+            684850
+          ],
+          "files": 50,
+          "km2": 50
+        },
+        {
+          "category": "waterOrOpen",
+          "densityBytesPerKm2": [
+            17772,
+            6626
+          ],
+          "estimatedBytes": [
+            5864760,
+            2186580
+          ],
+          "files": 330,
+          "km2": 330
+        }
+      ],
+      "estimatedTileBytes": [
+        73980340,
+        22361770
+      ],
+      "km2": 1200,
+      "name": "broad",
+      "tileFiles": 1200
+    }
+  ],
+  "surfaceProxyTile": [
+    -2,
+    0
+  ]
+}

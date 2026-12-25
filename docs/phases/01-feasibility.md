@@ -72,12 +72,12 @@ Phase 00 于 2026-12-26 通过人工验收。01A 在相同日期启动。本地�
 
 ### 输入与重做
 
-原始输入保存在运行构建的工作机 `data/raw/`。使用相同原始字节可复现输出。在线接口为活动数据，新下载可能有不同校验值，应作为新快照保存。产物在 `public/maps/`，机场及 DEM 仅用于离线比较。输入来源、署名与原型限制见 [素材登记](../ASSETS.md#01a-实际使用)。
+原始输入保存在运行构建的工作机 `data/raw/`。使用相同原始字节可复现输出。在线接口为活动数据，新下载可能有不同校验值，应作为新快照保存。01A 冻结产物归档在 [样本 JSON](evidence/01a/shanghai-sample.json)，供 01B 分块复现。机场及 DEM 仅用于离线比较。输入来源、署名与原型限制见 [素材登记](../ASSETS.md#01a-实际使用)。
 
 ```sh
 uv sync --project tools/map --locked --python 3.14.3
 uv run --project tools/map --locked python -m unittest discover -s tools/map -v
-uv run --project tools/map --locked python tools/map/sample.py data/raw public/maps/shanghai-sample.json data/reports/map-01a.json
+uv run --project tools/map --locked python tools/map/sample.py data/raw data/reports/shanghai-sample.json data/reports/map-01a.json
 uv run --project tools/map --locked python tools/map/inspect_airports.py data/raw data/reports/airports-01a.json --dem data/raw/shanghai-dem.tif
 ```
 
@@ -90,3 +90,65 @@ uv run --project tools/map --locked python tools/map/inspect_airports.py data/ra
 - 项目负责人已确认初版的黄浦江、陆家嘴和东方明珠都容易辨认，并要求补齐陆家嘴标志性高楼。新版突出上海中心大厦的旋转收束、上海环球金融中心顶部的梯形开口，以及金茂大厦的阶梯塔冠。两个机位均重新构图并截图。复查数据只替换了三座对应的建筑挤出体，冻结输入生成的地图与报告仍可逐字节复现。
 - 项目负责人接受补齐三栋标志性高楼后的版本（`8452550`），Phase 01A 人工验收通过。正式地图沿用按外观辨识重点地标的要求，见 [产品需求](../PRD.md)。
 - 代表设备性能和全图外推仍待验证。收到明确 01B 指令后使用同一场景建立加载和资源预算基线。
+
+## 01B 验收记录
+
+### 实现与复现
+
+- 复用 01A 的四座原创地标及两个固定机位。冻结地图切为 16 个 1 km 瓦片，稳定 ID 来自网格坐标。水面、绿地和铺宽后的道路沿边界裁剪，建筑和地标按归属块整体加载。普通建筑按材质合批。2,524 个挤出部件中仅 43 个有同高度、轮廓平移后完全相同的部件，最常见形状出现 4 次。此样本以合批验证为主。
+- 路线按相机位置在 1,350 m 内请求、1,750 m 外释放，每次最多 2 个在途请求。固定机位同时考虑镜头目标，以覆盖四座重点地标。加载有状态提示，失败可重试，重置恢复初始机位并重建周边分块。
+- 用同一冻结输入重复生成 gzip 瓦片，文件逐字节一致。水面内洞与道路宽度跨块接缝、整栋建筑和地标单一归属纳入测试。样本切分后的四类地表多边形均有效。各图层与切分前的并集面积对称差均低于各自原面积的 0.052%。Python 5 项测试、TypeScript 类型检查和生产构建通过。构建仍有 JS 单块超过 500 kB 的提示。
+
+~~~sh
+uv run --project tools/map --locked python -m unittest discover -s tools/map -v
+uv run --project tools/map --locked python tools/map/tile_sample.py docs/phases/evidence/01a/shanghai-sample.json public/maps/shanghai-sample
+uv run --project tools/map --locked python tools/map/estimate_sample.py docs/phases/evidence/01a/shanghai-sample.json data/raw/neighborhood.osm data/reports/map-01b.json
+pnpm typecheck
+pnpm build
+python3 -m http.server 4181 --bind 127.0.0.1 --directory dist
+~~~
+
+在另一终端使用 Playwright CLI 0.1.8 执行。同一时间仅运行一个脚本，以免影响测量。
+
+~~~sh
+mkdir -p output/playwright
+playwright-cli --session flyhood-01b open 'http://127.0.0.1:4181/?measure=1' --browser chrome --headed
+playwright-cli --session flyhood-01b run-code --filename tools/browser/phase-01b.js
+playwright-cli --session flyhood-01b run-code --filename tools/browser/phase-01b-lifecycle.js
+~~~
+
+### 路线及统计口径
+
+| 路线 | 相机沿途点（X、Y、Z，米） | 观察目标及速度 |
+| --- | --- | --- |
+| 陆家嘴近景 | (−1340, 380, −180) → (−790, 420, −810) | (80, 180, −270)，55 m/s，约 15.2 s |
+| 沿江观察 | (−370, 405, 1190) → (−820, 405, 215) → (−1050, 430, −570) → (−560, 450, −1140) → (470, 450, −1300) | (−120, 135, −280)，95 m/s，约 38.8 s |
+
+参考环境为 Apple M3（8 核 CPU、10 核 GPU、24 GB 统一内存）、macOS 15.2、接 AC 电源、桌面 Chrome 159.0.8154.113、ANGLE Metal 硬件渲染。可见窗口、1920×1080 画布、DPR 1、抗锯齿。每次以新的浏览器上下文冷启。以路线首尾的相邻 rAF 时间戳计算 P50/P95 和超过 50 ms 的帧数，调用和三角形取沿途峰值。导航到提交首帧与首个相机附近瓦片可见帧的耗时为 JS 侧观测，传输量采用该时间点前已完成响应的 Resource Timing 数据。真实网络时延和屏幕显示时延留待发布环境测量。
+
+最终 `.tile` 生产包两条路线各运行三次，全部通过初始帧时间目标。首次提交画面为导航后 58.5–72.0 ms，首个相机附近瓦片可见帧为 79.0–96.8 ms。两条路线均达到 2 个在途请求峰值，运行时请求全部同源，控制台无错误或警告。 [六次实测](evidence/01b/chrome-routes.json)
+
+| 路线 | P50 | 三次 P95 | >50 ms 的帧 | 峰值绘制调用 / 三角形 | 首个瓦片可见前 / 全程传输 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 陆家嘴近景 | 16.7 ms | 18.2 / 18.2 / 18.2 ms | 0 | 103 / 48,679 | 703,151 / 771,509 B |
+| 沿江观察 | 16.7 ms | 18.2 / 18.6 / 18.6 ms | 0 | 109 / 50,274 | 663,618 / 801,727 B |
+
+### 分块回收与画面
+
+- 在更换瓦片后缀前的同数据构建中，Chrome 注入一次 `-2_0` 瓦片 404，界面显示「重试」，点击后完整加载。另向静态服务器请求不存在的瓦片得到 404。两次沿江观察到终点时均有 10 块及 85 个几何对象，返回视角一并重置各回到同一组 15 块、97 个几何对象及 1 个纹理。记录到释放次数递增，请求均同源。仅两次预期 404 产生日志。最终 `.tile` 产物复验了相同的故障提示、重试恢复、重置、两个固定机位所需的地标块以及静态服务器的 404。 [浏览器回收证据](evidence/01b/lifecycle.json)
+- 两个固定机位以 1440×900 采样。已检查截图中的黄浦江、东方明珠、上海中心大厦、上海环球金融中心和金茂大厦。样本外缘仍可见裁剪边界，超出窗口的地表覆盖留给正式地图。项目负责人尚未体验 01B 路线。 [视角一](evidence/01b/view-1.jpg) · [视角二](evidence/01b/view-2.jpg)
+- 固定机位调整前，原 JSON 与 gzip 版本各完成六次同路线对照。原 JSON 的 P95 为 18.3–18.6 ms，gzip 为 17.4–18.3 ms。本地未观察到解压造成的帧时间退化。路线全程传输约从 1.10–1.20 MB 降为 0.77–0.80 MB。 [压缩对照](evidence/01b/compression-trial.json)
+
+### 体积与发布条件
+
+- 生产目录 20 个文件，共 824,720 字节，最大文件为 609,563 字节的 JS。地图为 16 个 gzip 瓦片和 1 份索引，瓦片合计从 667,761 字节降至 211,499 字节（约 68%），最大瓦片 33,076 字节。`.tile` 封装 gzip 字节，浏览器用原生解压。解压后逐瓦片与原 JSON 比较一致。Vite dev、Vite preview 和普通静态服务器均已验证能返回原始瓦片字节。
+- 以两份实测窗口估计密集与普通城区字节密度。机场用普通城区密度的 20%–60% 作为简化场景代理，只有跑道数据完成 01A 抽样。水面或开阔区用高水面样块的地表数据作代理。三个覆盖面积均为规划情景，区域构成和压缩率只能在实际地图范围确定后重算。结果未计地形、碰撞、独立地标和详细机场资源。 [估算详情](evidence/01b/map-estimate.json)
+
+| 情景 | 试算面积 | 含瓦片与 4 个站点基础文件 | JSON 瓦片估算 | gzip 瓦片估算 |
+| --- | ---: | ---: | ---: | ---: |
+| 紧凑 | 600 km² | 约 604 | 24.4 MB | 7.3 MB |
+| 参考 | 900 km² | 约 904 | 47.0 MB | 14.1 MB |
+| 扩大 | 1,200 km² | 约 1,204 | 74.0 MB | 22.4 MB |
+
+- 保留 50 MB 上海地图预算目标。Phase 04 以 gzip JSON 为可复现的对照基线，Phase 05 以实际全图验证总量、最大文件和瓦片覆盖。远景及地形、地标和机场加入后还需复测。原型逐帧排序 16 条记录，全图阶段需用实际清单验证并优化索引查询与调度成本。Chrome 中的 `renderer.info.memory` 仅用于核对几何及纹理对象计数，浏览器未给出这组资源的独立 GPU 字节用量。
+- 对照 Cloudflare 官方文档，Pages Free 为 20,000 个文件、单文件 25 MiB，每月 500 次托管构建。Direct Upload 的拖放入口为 1,000 个文件，较大地图应使用 Wrangler。原型静态包符合文件数和体积额度。预览、热缓存与访问网络待取得外部部署授权后实测，包括中国大陆普通网络直连情况。 [Pages 限制](https://developers.cloudflare.com/pages/platform/limits/) · [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)

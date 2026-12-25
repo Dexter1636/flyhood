@@ -2,71 +2,180 @@ import {
   Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createMap, type MapSample } from './map';
+import { createGround } from './map';
+import { MapStream } from './map-stream';
+import { createObservation, isRouteId, presets, type RouteId } from './observation';
 import './style.css';
 
 const viewport = document.querySelector<HTMLDivElement>('#viewport')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
 const views = document.querySelector<HTMLElement>('#views')!;
-const buttons = Array.from(views.querySelectorAll('button'));
+const viewButtons = Array.from(views.querySelectorAll<HTMLButtonElement>('button[data-view]'));
+const routeButtons = Array.from(views.querySelectorAll<HTMLButtonElement>('button[data-route]'));
+const resetButton = document.querySelector<HTMLButtonElement>('#reset')!;
+const retryButton = document.querySelector<HTMLButtonElement>('#retry')!;
+const query = new URLSearchParams(location.search);
 
-const presets: readonly {
-  eye: readonly [number, number, number];
-  focus: readonly [number, number, number];
-}[] = [
-  { eye: [-1470, 520, 50], focus: [-110, 145, -315] },
-  { eye: [-850, 930, 1535], focus: [50, 105, -155] },
-];
+type Samples = { name: RouteId; start: number; last: number; times: number[]; calls: number; triangles: number };
+type Run = { path: ReturnType<typeof createObservation>; samples?: Samples; started?: number };
+
+function summarize(samples: Samples, ended: number) {
+  const times = samples.times.sort((a, b) => a - b);
+  const percentile = (ratio: number) => times[Math.max(0, Math.ceil(times.length * ratio) - 1)] ?? 0;
+  return {
+    route: samples.name,
+    startedMs: samples.start,
+    endedMs: ended,
+    frames: times.length,
+    p50Ms: percentile(0.5),
+    p95Ms: percentile(0.95),
+    maxMs: times.at(-1),
+    over50Ms: times.filter(time => time > 50).length,
+    maxDrawCalls: samples.calls,
+    maxTriangles: samples.triangles,
+  };
+}
 
 async function start(): Promise<void> {
-  const response = await fetch(`${import.meta.env.BASE_URL}maps/shanghai-sample.json`);
-  if (!response.ok) throw new Error(`Map sample request failed (${response.status}).`);
-  const sample: MapSample = await response.json();
-
+  const mapUrl = new URL(`${import.meta.env.BASE_URL}maps/shanghai-sample/`, location.href);
+  const map = await MapStream.open(mapUrl);
   const scene = new Scene();
   scene.background = new Color(0xc0d3d6);
   scene.fog = new Fog(0xc0d3d6, 1500, 4900);
   const camera = new PerspectiveCamera(49, 1, 5, 9500);
   const renderer = new WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setPixelRatio(query.has('measure') ? 1 : Math.min(window.devicePixelRatio, 1.75));
+
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.minDistance = 210;
   controls.maxDistance = 3900;
   controls.maxPolarAngle = Math.PI * 0.47;
   controls.enablePan = false;
+
   const sky = new HemisphereLight(0xe8f2ff, 0xa69376, 2.05);
   const sun = new DirectionalLight(0xffe3c5, 2.0);
   sun.position.set(-600, 920, -580);
-  scene.add(sky, sun, createMap(sample));
+  scene.add(sky, sun, createGround(), map.group);
 
-  const render = () => renderer.render(scene, camera);
-  const resize = () => {
-    camera.aspect = viewport.clientWidth / viewport.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-    render();
-  };
+  let active: Run | undefined;
+  let fixedView = true;
+  let lastRun: ReturnType<typeof summarize> | undefined;
+  let firstFrame: number | undefined;
+  let usableFrame: number | undefined;
+
+  function showSelection(view?: number, route?: RouteId): void {
+    viewButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === view)));
+    routeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.route === route)));
+  }
+
   function setView(index: number): void {
     const preset = presets[index];
     if (!preset) return;
-    camera.position.set(...preset.eye);
-    controls.target.set(...preset.focus);
+    active = undefined;
+    fixedView = true;
+    controls.enabled = true;
+    camera.position.set(preset.eye[0], preset.eye[1], preset.eye[2]);
+    controls.target.set(preset.focus[0], preset.focus[1], preset.focus[2]);
     controls.update();
-    for (const [buttonIndex, button] of buttons.entries()) {
-      button.setAttribute('aria-pressed', String(index === buttonIndex));
+    showSelection(index);
+  }
+
+  function startRoute(id: RouteId): void {
+    lastRun = undefined;
+    const path = createObservation(id);
+    active = { path };
+    fixedView = false;
+    controls.enabled = false;
+    path.move(camera.position, 0);
+    controls.target.set(...path.focus);
+    controls.update();
+    showSelection(undefined, id);
+  }
+
+  function resize(): void {
+    camera.aspect = viewport.clientWidth / viewport.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  }
+
+  function tick(now: number): void {
+    const run = active;
+    if (run) {
+      if (run.started === undefined) {
+        run.started = now;
+        if (query.has('measure')) {
+          run.samples = { name: run.path.id, start: now, last: now, times: [], calls: 0, triangles: 0 };
+        }
+      }
+      run.path.move(camera.position, now - run.started);
+      controls.update();
     }
+
+    map.update(camera.position, fixedView ? controls.target : undefined);
+    const failures = map.failures.length;
+    const message = failures ? `${failures} 个地图分块加载失败。`
+      : !map.ready ? '正在加载场景…'
+      : map.missing ? '正在加载周边地图…' : '';
+    if (status.textContent !== message) status.textContent = message;
+    retryButton.hidden = failures === 0;
+
+    renderer.render(scene, camera);
+    firstFrame ??= performance.now();
+    if (map.ready) usableFrame ??= performance.now();
+
+    if (run?.samples) {
+      const samples = run.samples;
+      const interval = now - samples.last;
+      if (interval > 0) samples.times.push(interval);
+      samples.last = now;
+      samples.calls = Math.max(samples.calls, renderer.info.render.calls);
+      samples.triangles = Math.max(samples.triangles, renderer.info.render.triangles);
+    }
+    if (run?.started !== undefined && now - run.started >= run.path.duration) {
+      if (run.samples) lastRun = summarize(run.samples, now);
+      active = undefined;
+      controls.enabled = true;
+    }
+    requestAnimationFrame(tick);
   }
 
   viewport.append(renderer.domElement);
-  setView(0);
+  const route = query.get('route');
+  if (isRouteId(route)) startRoute(route);
+  else setView(0);
   resize();
-  controls.addEventListener('change', render);
   window.addEventListener('resize', resize);
-  for (const button of buttons) {
+  for (const button of viewButtons) {
     button.addEventListener('click', () => setView(Number(button.dataset.view)));
   }
-  status.hidden = true;
+  for (const button of routeButtons) {
+    button.addEventListener('click', () => {
+      const id = button.dataset.route;
+      if (isRouteId(id)) startRoute(id);
+    });
+  }
+  resetButton.addEventListener('click', () => {
+    map.reset();
+    setView(0);
+  });
+  retryButton.addEventListener('click', () => map.retry());
+  if (query.has('measure')) {
+    Object.assign(window, {
+      flyhoodMeasure: () => ({
+        firstFrameMs: firstFrame,
+        usableFrameMs: usableFrame,
+        ready: map.ready,
+        missing: map.missing,
+        map: map.diagnostics(),
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        canvas: [renderer.domElement.width, renderer.domElement.height],
+        run: lastRun,
+      }),
+    });
+  }
   views.hidden = false;
+  requestAnimationFrame(tick);
 }
 
 start().catch((error: unknown) => {

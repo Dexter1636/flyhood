@@ -14,11 +14,17 @@
         <h1>Flyhood</h1>
         <p>Your city. Your sky.</p>
       </header>
-      <p id="status" role="status">正在加载场景…</p>
+      <div class="loading">
+        <p id="status" role="status">正在加载场景…</p>
+        <button type="button" id="retry" hidden>重试</button>
+      </div>
       <footer>
-        <nav id="views" aria-label="观察视角" hidden>
+        <nav id="views" aria-label="场景观察" hidden>
           <button type="button" data-view="0" aria-pressed="true">视角一</button>
           <button type="button" data-view="1" aria-pressed="false">视角二</button>
+          <button type="button" data-route="skyline" aria-pressed="false">陆家嘴近景</button>
+          <button type="button" data-route="river" aria-pressed="false">沿江观察</button>
+          <button type="button" id="reset">重置</button>
         </nav>
         <div class="credits">
           <span>拖动旋转 · 滚轮缩放</span>
