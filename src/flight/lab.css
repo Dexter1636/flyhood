@@ -1,0 +1,39 @@
+.flight-lab footer, .flight-lab:has(.flight-panel) .loading { display: none; }
+
+.flight-panel {
+  position: absolute;
+  inset: auto 24px 24px;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  color: #f4f2e7;
+  background: #172f2deb;
+  border: 1px solid #dcead23d;
+  border-radius: 14px;
+  padding: 14px 17px 12px;
+  font-size: 13px;
+}
+
+.flight-telemetry, .flight-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.flight-telemetry span, .flight-toolbar label { white-space: nowrap; }
+.flight-telemetry output { font-size: 17px; font-variant-numeric: tabular-nums; color: #fff7d8; }
+#flight-status { margin: 9px 0; color: #e7c27d; }
+
+.flight-toolbar select {
+  margin-left: 4px;
+  padding: 4px 6px;
+  color: inherit;
+  background: #385553;
+  border: 1px solid #a9c0b18a;
+  border-radius: 5px;
+  font: inherit;
+}
+
+.flight-toolbar button { padding: 5px 10px; border: 1px solid #a9c0b18a; }
+.flight-toolbar button:disabled { opacity: 0.5; cursor: default; }
+.flight-controls { margin: 10px 0 0; color: #d3ded2; font-size: 12px; }

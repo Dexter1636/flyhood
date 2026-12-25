@@ -1,0 +1,173 @@
+async page => {
+  const origin = page.url().split('/').slice(0, 3).join('/');
+  const context = await page.context().browser().newContext({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: 1,
+  });
+  const sample = await context.newPage();
+  const requests = new Set();
+  const errors = [];
+  let checkpoint = 'launch';
+  sample.on('request', request => requests.add(request.url()));
+  sample.on('pageerror', error => errors.push(error.message));
+  sample.on('console', message => {
+    if (['error', 'warning'].includes(message.type())) errors.push(message.text());
+  });
+  const read = () => sample.evaluate(() => window.flyhoodFlight());
+  const wait = (predicate, arg, timeout = 14000) => sample.waitForFunction(predicate, arg, { timeout });
+  const choose = (id, value) => sample.locator(id).selectOption(value);
+  const pause = () => sample.locator('#flight-pause').click();
+  const assert = (condition, reason) => { if (!condition) throw new Error(reason); };
+
+  async function sampleFrames(frames) {
+    return sample.evaluate(async count => {
+      const intervals = [];
+      let last = await new Promise(requestAnimationFrame);
+      const before = window.flyhoodFlight();
+      let maxSteps = 0;
+      let maxDrawCalls = 0;
+      let maxTriangles = 0;
+      let previous = before.steps;
+      for (let frame = 0; frame < count; frame++) {
+        const now = await new Promise(requestAnimationFrame);
+        const { steps, render } = window.flyhoodFlight();
+        maxSteps = Math.max(maxSteps, steps - previous);
+        maxDrawCalls = Math.max(maxDrawCalls, render.drawCalls);
+        maxTriangles = Math.max(maxTriangles, render.triangles);
+        intervals.push(now - last);
+        last = now;
+        previous = steps;
+      }
+      const after = window.flyhoodFlight();
+      const sorted = intervals.slice().sort((a, b) => a - b);
+      const percentile = ratio => sorted[Math.ceil(sorted.length * ratio) - 1];
+      return {
+        frames: count, rate: after.rate, steps: after.steps - before.steps, maxSteps, maxDrawCalls, maxTriangles,
+        p50Ms: percentile(0.5), p95Ms: percentile(0.95), maxMs: sorted.at(-1),
+        over50Ms: intervals.filter(frame => frame > 50).length,
+      };
+    }, frames);
+  }
+
+  try {
+    await sample.bringToFront();
+    await sample.goto(`${origin}/?mode=flight&measure=1&stress=1`);
+    await wait(() => window.flyhoodFlight?.().paused);
+    const environment = await sample.evaluate(() => {
+      const gl = document.querySelector('canvas').getContext('webgl2');
+      const debug = gl.getExtension('WEBGL_debug_renderer_info');
+      return {
+        userAgent: navigator.userAgent,
+        gpu: gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+        visible: document.visibilityState,
+        viewport: [innerWidth, innerHeight],
+        dpr: devicePixelRatio,
+        transferBytes: [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+          .reduce((bytes, entry) => bytes + entry.transferSize, 0),
+      };
+    });
+    assert(environment.visible === 'visible', 'Chrome page must be visible during measurement');
+    assert(await sample.locator('canvas').count() === 1, 'missing flight canvas');
+
+    // Ground restriction keeps selected 5× at actual 1× during the takeoff roll.
+    checkpoint = 'takeoff';
+    await choose('#flight-rate', '5');
+    await pause();
+    await sample.keyboard.down('r');
+    await wait(() => window.flyhoodFlight().state.throttle === 1);
+    await sample.keyboard.up('r');
+    const throttleUp = await read();
+    assert(throttleUp.rate === 1 && throttleUp.requested === 5, 'ground rate limiter failed');
+    await wait(() => window.flyhoodFlight().readings.airspeed > 19);
+    await sample.keyboard.down('s');
+    await wait(() => window.flyhoodFlight().state.phase === 'airborne');
+    await sample.keyboard.up('s');
+    await wait(() => window.flyhoodFlight().readings.height > 4);
+    const takeoff = await read();
+    assert(takeoff.rate === 1 && takeoff.state.velocity[1] > 0, 'takeoff did not keep climbing at 1×');
+
+    checkpoint = 'turn and recover';
+    await choose('#flight-scenario', 'cruise');
+    const resetCruise = await read();
+    assert(resetCruise.paused && resetCruise.steps === 0 && resetCruise.requested === 1, 'scenario reset failed');
+    await pause();
+    const normal = await sampleFrames(180);
+    await sample.keyboard.down('d');
+    await wait(() => window.flyhoodFlight().state.bank > 0.45 && window.flyhoodFlight().state.heading > 0.3);
+    await sample.keyboard.up('d');
+    await wait(() => window.flyhoodFlight().state.bank < 0.08);
+    const turned = await read();
+    assert(turned.state.heading > 0.1 && turned.state.velocity[0] > 3, 'turn did not change heading and track');
+
+    checkpoint = 'Escape and blur';
+    await sample.keyboard.press('Escape');
+    const paused = await read();
+    assert(paused.paused, 'Escape did not pause');
+    await sampleFrames(18);
+    assert((await read()).steps === paused.steps, 'simulation advanced while paused');
+    await sample.keyboard.press('Escape');
+    await sample.keyboard.down('w');
+    // Playwright keeps the target focused when another automated page opens.
+    await sample.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await wait(() => window.flyhoodFlight().paused);
+    await pause();
+    await sampleFrames(30);
+    assert((await read()).state.pitch > -0.1, 'blur left the pitch key held');
+    await sample.keyboard.up('w');
+
+    checkpoint = 'time acceleration';
+    await choose('#flight-scenario', 'cruise');
+    await choose('#flight-rate', '5');
+    await pause();
+    await wait(() => window.flyhoodFlight().rate === 5);
+    const fast = await sampleFrames(150);
+    await choose('#flight-rate', '10');
+    await wait(() => window.flyhoodFlight().rate === 10);
+    const stress = await sampleFrames(180);
+    assert(stress.rate === 10 && stress.maxSteps <= 24, '10× did not sustain the step budget');
+    await choose('#flight-rate', '1');
+    await wait(() => window.flyhoodFlight().rate === 1);
+    await sample.screenshot({ path: 'output/playwright/phase-02-cruise.jpg', type: 'jpeg', quality: 82 });
+
+    checkpoint = 'approach and braking';
+    await choose('#flight-scenario', 'approach');
+    await choose('#flight-rate', '5');
+    await sample.screenshot({ path: 'output/playwright/phase-02-approach.jpg', type: 'jpeg', quality: 82 });
+    await pause();
+    await sample.keyboard.down('f');
+    await wait(() => window.flyhoodFlight().state.throttle === 0);
+    await sample.keyboard.up('f');
+    await wait(() => window.flyhoodFlight().state.phase === 'ground');
+    const touchdown = await read();
+    assert(touchdown.rate === 1 && touchdown.state.velocity[2] < -25, 'unexpected touchdown state');
+    await sample.keyboard.down('Space');
+    await wait(() => window.flyhoodFlight().readings.airspeed === 0);
+    await sample.keyboard.up('Space');
+    const stopped = await read();
+    assert(stopped.state.position[2] > -900, 'airplane did not stop within the runway');
+    await sample.locator('#flight-reset').click();
+    assert((await read()).steps === 0 && (await read()).paused, 'reset did not clear the clock');
+
+    checkpoint = 'return to Shanghai';
+    await sample.getByRole('link', { name: '上海观察' }).click();
+    await sample.locator('#views').waitFor({ state: 'visible' });
+    await sample.waitForFunction(() => document.querySelector('#status').textContent === '');
+    assert(await sample.locator('canvas').count() === 1, 'Shanghai observation did not reopen');
+    assert(await sample.getByRole('link', { name: '进入试飞场' }).count() === 1, 'return link missing');
+
+    const thirdParty = [...requests].filter(url => !url.startsWith(origin + '/'));
+    assert(!thirdParty.length && !errors.length, JSON.stringify({ thirdParty, errors }));
+    return {
+      environment, normal, fast, stress,
+      takeoff: { seconds: takeoff.seconds, ...takeoff.readings },
+      touchdown: { seconds: touchdown.seconds, position: touchdown.state.position, ...touchdown.readings },
+      stopped: { seconds: stopped.seconds, position: stopped.state.position },
+      pausedAndInjectedBlurCleared: true, resetAndShanghaiVerified: true, thirdParty, errors,
+    };
+  } catch (failure) {
+    const state = await sample.evaluate(() => window.flyhoodFlight?.()).catch(() => null);
+    throw new Error(`${checkpoint}: ${failure.message}\n${JSON.stringify(state)}`);
+  } finally {
+    await context.close();
+  }
+}

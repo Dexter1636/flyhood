@@ -178,7 +178,11 @@ async function start(): Promise<void> {
   requestAnimationFrame(tick);
 }
 
-start().catch((error: unknown) => {
+const launch = query.get('mode') === 'flight'
+  ? import('./flight/lab').then(({ startFlightLab }) => startFlightLab(viewport, query))
+  : start();
+
+launch.catch((error: unknown) => {
   console.error(error);
   status.textContent = '无法加载场景。请通过本地服务打开，并确认浏览器支持 WebGL 2。';
 });

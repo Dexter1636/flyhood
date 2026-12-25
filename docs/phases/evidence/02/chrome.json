@@ -1,0 +1,80 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "visible": "visible",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "transferBytes": 163625
+  },
+  "normal": {
+    "frames": 180,
+    "rate": 1,
+    "steps": 180,
+    "maxSteps": 1,
+    "maxDrawCalls": 66,
+    "maxTriangles": 5710,
+    "p50Ms": 16.700000000000728,
+    "p95Ms": 17.299999999999272,
+    "maxMs": 17.599999999998545,
+    "over50Ms": 0
+  },
+  "fast": {
+    "frames": 150,
+    "rate": 5,
+    "steps": 750,
+    "maxSteps": 5,
+    "maxDrawCalls": 65,
+    "maxTriangles": 5708,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.200000000004366,
+    "maxMs": 17.60000000000582,
+    "over50Ms": 0
+  },
+  "stress": {
+    "frames": 180,
+    "rate": 10,
+    "steps": 1800,
+    "maxSteps": 11,
+    "maxDrawCalls": 57,
+    "maxTriangles": 5692,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.200000000004366,
+    "maxMs": 17.69999999999709,
+    "over50Ms": 0
+  },
+  "takeoff": {
+    "seconds": 26.966666666666665,
+    "airspeed": 27.64076088151863,
+    "angleOfAttack": 0.20603584992374374,
+    "height": 4.012147151554677,
+    "stalled": false
+  },
+  "touchdown": {
+    "seconds": 6.366666666666666,
+    "position": [
+      0,
+      1.18,
+      261.83514771740613
+    ],
+    "airspeed": 34.742638910882924,
+    "angleOfAttack": 0.008804237799351182,
+    "height": 0,
+    "stalled": false
+  },
+  "stopped": {
+    "seconds": 16.133333333333333,
+    "position": [
+      0,
+      1.18,
+      96.44705768635636
+    ]
+  },
+  "pausedAndInjectedBlurCleared": true,
+  "resetAndShanghaiVerified": true,
+  "thirdParty": [],
+  "errors": []
+}
