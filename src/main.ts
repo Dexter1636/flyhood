@@ -14,8 +14,8 @@ const presets: readonly {
   eye: readonly [number, number, number];
   focus: readonly [number, number, number];
 }[] = [
-  { eye: [-1420, 485, -750], focus: [-160, 150, -360] },
-  { eye: [-230, 930, 1520], focus: [50, 105, -155] },
+  { eye: [-1470, 520, 50], focus: [-110, 145, -315] },
+  { eye: [-850, 930, 1535], focus: [50, 105, -155] },
 ];
 
 async function start(): Promise<void> {

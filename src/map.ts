@@ -3,6 +3,15 @@ import {
   MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, Vector2,
 } from 'three';
 import { createOrientalPearl } from './oriental-pearl';
+import { createJinMao, createShanghaiTower, createWorldFinancialCenter } from './lujiazui-towers';
+
+const createLandmark = {
+  'oriental-pearl': createOrientalPearl,
+  'shanghai-tower': createShanghaiTower,
+  'world-financial-center': createWorldFinancialCenter,
+  'jin-mao': createJinMao,
+};
+type LandmarkId = keyof typeof createLandmark;
 
 type Point = readonly [x: number, z: number];
 type Rings = readonly (readonly Point[])[];
@@ -19,7 +28,7 @@ type Road = {
 
 export type MapSample = {
   bounds: [west: number, north: number, east: number, south: number];
-  landmark: Point;
+  landmarks: Record<LandmarkId, Point>;
   buildings: Building[];
   water: Rings[];
   green: Rings[];
@@ -103,8 +112,11 @@ export function createMap(sample: MapSample): Group {
     map.add(mesh);
   }
 
-  const landmark = createOrientalPearl();
-  landmark.position.set(sample.landmark[0], 0, sample.landmark[1]);
-  map.add(landmark);
+  for (const id of Object.keys(createLandmark) as LandmarkId[]) {
+    const [x, z] = sample.landmarks[id];
+    const landmark = createLandmark[id]();
+    landmark.position.set(x, 0, z);
+    map.add(landmark);
+  }
   return map;
 }

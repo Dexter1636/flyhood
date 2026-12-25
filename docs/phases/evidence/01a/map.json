@@ -33,7 +33,7 @@
       "way": 6855
     },
     "renderedParts": {
-      "buildings": 2527,
+      "buildings": 2524,
       "green": 145,
       "roads": 723,
       "water": 38
@@ -83,6 +83,36 @@
     "neighborhood.osm": {
       "bytes": 1223645,
       "sha256": "8f7041c60b1fbf134137599966efa3af81e63ad8289014c658a1c518b7261cd5"
+    }
+  },
+  "landmarks": {
+    "jin-mao": {
+      "localMetres": [
+        135.8,
+        -136.83
+      ],
+      "osmWay": 376075961
+    },
+    "oriental-pearl": {
+      "localMetres": [
+        -442.36,
+        -659.43
+      ],
+      "osmWay": 40778038
+    },
+    "shanghai-tower": {
+      "localMetres": [
+        120.35,
+        51.0
+      ],
+      "osmWay": 165792123
+    },
+    "world-financial-center": {
+      "localMetres": [
+        290.46,
+        -60.01
+      ],
+      "osmWay": 10691100
     }
   },
   "neighborhood": {
@@ -141,8 +171,8 @@
   ],
   "projection": "EPSG:32651",
   "scene": {
-    "bytes": 569958,
-    "sha256": "e521e590469f0e158e606edd55e3d9f8d8ef85de5c69000ee8decaf545b2e096"
+    "bytes": 568843,
+    "sha256": "035656831c6f57ce71b25544f1c8a3b0ff9522ca7a6cc7c8b27d1ac7abfcbedc"
   },
   "tools": {
     "pyproj": "3.8.0",

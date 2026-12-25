@@ -15,7 +15,7 @@ import shapely
 from shapely import LineString, Polygon, box, transform, unary_union
 from shapely.ops import polygonize_full
 
-from areas import CORE, CORE_FILES, CRS, NEIGHBORHOOD, TOWER_ID
+from areas import CORE, CORE_FILES, CRS, LANDMARK_WAYS, NEIGHBORHOOD
 
 PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
 ORIGIN = PROJECT.transform(121.5, 31.236)
@@ -162,7 +162,7 @@ def extract(paths, bounds, include_surface):
     # Relations take precedence over duplicate standalone outer ways.
     member_boundaries = set()
     seen = set()
-    landmark = None
+    landmarks = {}
     for kind in ("relation", "way"):
         for key, element in sorted(elements[kind].items()):
             properties = tags(element)
@@ -202,8 +202,9 @@ def extract(paths, bounds, include_surface):
                     height, source = building_height(properties, projected.area)
                     buildings["valid_unique"] += 1
                     buildings[source] += 1
-                    if kind == "way" and key == TOWER_ID:
-                        landmark = points([projected.centroid.coords[0]])[0]
+                    landmark_id = LANDMARK_WAYS.get(key) if include_surface and kind == "way" else None
+                    if landmark_id:
+                        landmarks[landmark_id] = points([projected.centroid.coords[0]])[0]
                         continue
                     layers[layer].extend(
                         {"rings": packed_polygon(part), "height": round(height, 2), "source": source}
@@ -251,7 +252,7 @@ def extract(paths, bounds, include_surface):
         "bridgeSegments": sum(road["bridge"] for road in layers["roads"]),
         "largestWaterPartM2": round(max((Polygon(rings[0], rings[1:]).area for rings in layers["water"]), default=0)),
         "waterCheck": river,
-    }, landmark
+    }, landmarks
 
 
 def distance_check(first, second):
@@ -281,11 +282,13 @@ def main():
     if core_paths[:2] != [args.inputs / name for name in CORE_FILES[:2]]:
         parser.error("both core XML extracts are required")
     neighborhood_path = args.inputs / "neighborhood.osm"
-    layers, core, landmark = extract(core_paths, CORE, include_surface=True)
+    layers, core, landmarks = extract(core_paths, CORE, include_surface=True)
     _, neighborhood, _ = extract([neighborhood_path], NEIGHBORHOOD, include_surface=False)
-    if not landmark or not layers["water"]:
-        parser.error("the Oriental Pearl footprint and a mapped water surface are required")
-    scene = {"bounds": core["boundsLocalMetres"], "landmark": landmark, **layers}
+    if missing := set(LANDMARK_WAYS.values()) - landmarks.keys():
+        parser.error(f"missing landmark footprints: {', '.join(sorted(missing))}")
+    if not layers["water"]:
+        parser.error("a mapped water surface is required")
+    scene = {"bounds": core["boundsLocalMetres"], "landmarks": landmarks, **layers}
     write_json(args.scene, scene)
     write_json(args.report, {
         "inputs": {path.name: fingerprint(path) for path in (*core_paths, neighborhood_path)},
@@ -293,6 +296,10 @@ def main():
         "projection": CRS,
         "originLonLat": [121.5, 31.236],
         "originUTM": ORIGIN,
+        "landmarks": {
+            name: {"osmWay": way, "localMetres": landmarks[name]}
+            for way, name in LANDMARK_WAYS.items()
+        },
         "core": core,
         "neighborhood": neighborhood,
         "scene": fingerprint(args.scene),

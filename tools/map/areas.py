@@ -7,6 +7,11 @@ AIRPORTS = {
     "ZSPD": (121.775, 31.105, 121.840, 31.184),
 }
 CORE_FILES = ("core-west.osm", "core-east.osm", "core-water.osm")
-TOWER_ID = 40778038
+LANDMARK_WAYS = {
+    40778038: "oriental-pearl",
+    10691100: "world-financial-center",
+    165792123: "shanghai-tower",
+    376075961: "jin-mao",
+}
 # The sample uses a flat rendering surface. No vertical datum is implied.
 CRS = "EPSG:32651"
