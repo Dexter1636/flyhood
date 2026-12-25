@@ -1,0 +1,308 @@
+"""Build the Phase 01A map from frozen, locally held OSM extracts."""
+
+import argparse
+from collections import Counter
+from hashlib import file_digest
+import json
+import math
+from pathlib import Path
+import platform
+import re
+import xml.etree.ElementTree as ET
+
+from pyproj import Geod, Transformer, __version__ as proj_version
+import shapely
+from shapely import LineString, Polygon, box, transform, unary_union
+from shapely.ops import polygonize_full
+
+from areas import CORE, CORE_FILES, CRS, NEIGHBORHOOD, TOWER_ID
+
+PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
+ORIGIN = PROJECT.transform(121.5, 31.236)
+GEOD = Geod(ellps="WGS84")
+
+
+def local_xy(lon, lat):
+    east, north = PROJECT.transform(lon, lat)
+    return east - ORIGIN[0], ORIGIN[1] - north
+
+
+def tags(element):
+    return {tag.attrib["k"]: tag.attrib["v"] for tag in element.findall("tag")}
+
+
+def read_osm(paths):
+    elements = {kind: {} for kind in ("node", "way", "relation")}
+    counts = Counter()
+    for path in paths:
+        root = ET.parse(path).getroot()
+        if root.tag != "osm":
+            raise ValueError(f"{path} is not an OSM extract")
+        for element in root:
+            if element.tag not in elements:
+                continue
+            key = int(element.attrib["id"])
+            counts[element.tag] += 1
+            existing = elements[element.tag].get(key)
+            if existing is None or int(element.get("version", "0")) > int(existing.get("version", "0")):
+                elements[element.tag][key] = element
+    return elements, counts
+
+
+def way_line(way, nodes):
+    if way is None:
+        return None
+    points = [nodes.get(int(node.attrib["ref"])) for node in way.findall("nd")]
+    if len(points) < 2 or any(point is None for point in points):
+        return None
+    return LineString([(float(p.attrib["lon"]), float(p.attrib["lat"])) for p in points])
+
+
+def rings(lines):
+    if not lines:
+        return []
+    polygons, cuts, dangling, invalid = polygonize_full(lines)
+    if not cuts.is_empty or not dangling.is_empty or not invalid.is_empty:
+        return None
+    return list(polygons.geoms)
+
+
+def feature_polygon(element, elements):
+    if element.tag == "way":
+        line = way_line(element, elements["node"])
+        return Polygon(line) if line is not None and line.is_ring else None
+
+    members = {"outer": [], "inner": []}
+    for member in element.findall("member"):
+        role = member.attrib.get("role") or "outer"
+        if role not in members:
+            continue
+        if member.attrib["type"] != "way":
+            return None
+        line = way_line(elements["way"].get(int(member.attrib["ref"])), elements["node"])
+        if line is None:
+            return None
+        members[role].append(line)
+    outer = rings(members["outer"])
+    inner = rings(members["inner"])
+    if not outer or inner is None:
+        return None
+    return unary_union(outer).difference(unary_union(inner))
+
+
+def components(geometry, kind):
+    if geometry.is_empty:
+        return
+    if geometry.geom_type == kind:
+        yield geometry
+    elif hasattr(geometry, "geoms"):
+        for child in geometry.geoms:
+            yield from components(child, kind)
+
+
+def points(coordinates):
+    return [[round(x, 2), round(z, 2)] for x, z in coordinates]
+
+
+def packed_polygon(polygon):
+    return [points(ring.coords[:-1]) for ring in (polygon.exterior, *polygon.interiors)]
+
+
+def positive_number(value, metres=False):
+    if not value:
+        return None
+    pattern = r"([0-9]+(?:\.[0-9]+)?)\s*(m|ft)?" if metres else r"([0-9]+(?:\.[0-9]+)?)"
+    match = re.fullmatch(pattern, value.strip(), re.IGNORECASE)
+    if not match:
+        return None
+    result = float(match[1])
+    if metres and (match[2] or "").lower() == "ft":
+        result *= 0.3048
+    return result if math.isfinite(result) and result > 0 else None
+
+
+def building_height(properties, area):
+    measured = positive_number(properties.get("height"), metres=True)
+    if measured is not None:
+        return measured, "tag"
+    floors = positive_number(properties.get("building:levels"))
+    if floors is not None:
+        return max(2, floors * 3.2), "levels"
+    kind = properties["building"]
+    if kind in {"garage", "shed", "service", "hut", "toilets", "entrance"}:
+        return 3.2, "estimated"
+    if kind in {"house", "detached", "terrace", "bungalow"}:
+        return 7, "estimated"
+    return (6 if area < 100 else 12 if area < 500 else 19), "estimated"
+
+
+def layers_for(properties):
+    if properties.get("building") not in (None, "no"):
+        yield "buildings"
+    if properties.get("natural") == "water" or properties.get("waterway") == "riverbank":
+        yield "water"
+    if properties.get("leisure") == "park" or properties.get("landuse") in {"grass", "recreation_ground"}:
+        yield "green"
+
+
+def extract(paths, bounds, include_surface):
+    elements, raw_counts = read_osm(paths)
+    area = box(*bounds)
+    buildings = Counter({
+        "tagged_nodes_without_footprint": 0, "candidates": 0, "valid_unique": 0,
+        "invalid_or_missing": 0, "duplicate_geometry": 0, "outside_or_zero_area": 0,
+        "tag": 0, "levels": 0, "estimated": 0, "unresolved_height": 0,
+    })
+    layers = {"buildings": [], "water": [], "green": [], "roads": []}
+    buildings["tagged_nodes_without_footprint"] = sum(
+        "buildings" in layers_for(tags(node))
+        and area.covers(shapely.Point(float(node.attrib["lon"]), float(node.attrib["lat"])))
+        for node in elements["node"].values()
+    )
+    # Relations take precedence over duplicate standalone outer ways.
+    member_boundaries = set()
+    seen = set()
+    landmark = None
+    for kind in ("relation", "way"):
+        for key, element in sorted(elements[kind].items()):
+            properties = tags(element)
+            for layer in layers_for(properties):
+                if layer != "buildings" and not include_surface:
+                    continue
+                is_building = layer == "buildings"
+                if is_building:
+                    buildings["candidates"] += 1
+                    if kind == "way" and key in member_boundaries:
+                        buildings["duplicate_geometry"] += 1
+                        continue
+                polygon = feature_polygon(element, elements)
+                if polygon is None or not polygon.is_valid or polygon.is_empty:
+                    if is_building:
+                        buildings["invalid_or_missing"] += 1
+                    continue
+                clipped = polygon.intersection(area)
+                projected = transform(clipped, local_xy, interleaved=False).normalize()
+                parts = list(components(projected, "Polygon"))
+                if not parts:
+                    if is_building:
+                        buildings["outside_or_zero_area"] += 1
+                    continue
+                fingerprint = (layer, projected.wkb)
+                if fingerprint in seen:
+                    if is_building:
+                        buildings["duplicate_geometry"] += 1
+                    continue
+                seen.add(fingerprint)
+                if is_building:
+                    if kind == "relation":
+                        member_boundaries.update(
+                            int(member.attrib["ref"]) for member in element.findall("member")
+                            if member.attrib["type"] == "way" and member.get("role") in ("outer", "", None)
+                        )
+                    height, source = building_height(properties, projected.area)
+                    buildings["valid_unique"] += 1
+                    buildings[source] += 1
+                    if kind == "way" and key == TOWER_ID:
+                        landmark = points([projected.centroid.coords[0]])[0]
+                        continue
+                    layers[layer].extend(
+                        {"rings": packed_polygon(part), "height": round(height, 2), "source": source}
+                        for part in parts
+                    )
+                else:
+                    layers[layer].extend(packed_polygon(part) for part in parts)
+
+            if include_surface and kind == "way" and properties.get("highway") in {
+                "motorway", "trunk", "primary", "secondary", "tertiary", "residential",
+            } and properties.get("tunnel", "no") == "no":
+                line = way_line(element, elements["node"])
+                if line is not None:
+                    width = 14 if properties["highway"] in {"motorway", "trunk", "primary"} else 7
+                    bridge = properties.get("bridge", "no") != "no"
+                    route = transform(line.intersection(area), local_xy, interleaved=False).simplify(0.6)
+                    layers["roads"].extend(
+                        {"line": points(part.coords), "width": width, "bridge": bridge}
+                        for part in components(route, "LineString") if part.length > 1
+                    )
+    local_extent = transform(area, local_xy, interleaved=False).bounds
+    river = {}
+    if include_surface:
+        centerline = way_line(elements["way"].get(47088277), elements["node"])
+        water = unary_union([Polygon(rings[0], rings[1:]) for rings in layers["water"]])
+        if centerline is not None:
+            clipped = transform(centerline.intersection(area), local_xy, interleaved=False)
+            river = {
+                "centerlineOsmWay": 47088277,
+                "windowLengthM": round(clipped.length, 2),
+                "coveredByMappedWaterM": round(clipped.intersection(water).length, 2),
+            }
+        river["bridgeSegmentsOverMappedWater"] = sum(
+            road["bridge"] and LineString(road["line"]).intersection(water).length > 1
+            for road in layers["roads"]
+        )
+    return layers, {
+        "boundsWGS84": bounds,
+        "boundsLocalMetres": [round(value, 2) for value in local_extent],
+        "rawElements": raw_counts,
+        "uniqueElements": {kind: len(values) for kind, values in elements.items()},
+        "lastElementEdit": max((element.get("timestamp", "") for group in elements.values() for element in group.values()), default=""),
+        "buildings": buildings,
+        "renderedParts": {name: len(features) for name, features in layers.items()},
+        "bridgeSegments": sum(road["bridge"] for road in layers["roads"]),
+        "largestWaterPartM2": round(max((Polygon(rings[0], rings[1:]).area for rings in layers["water"]), default=0)),
+        "waterCheck": river,
+    }, landmark
+
+
+def distance_check(first, second):
+    local = math.dist(local_xy(*first), local_xy(*second))
+    geodesic = GEOD.inv(*first, *second)[2]
+    return {"projectedM": round(local, 2), "geodesicM": round(geodesic, 2), "deltaM": round(local - geodesic, 2)}
+
+
+def write_json(path, value, pretty=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    options = {"indent": 2} if pretty else {"separators": (",", ":")}
+    path.write_text(json.dumps(value, sort_keys=True, ensure_ascii=False, **options) + "\n", encoding="utf-8")
+
+
+def fingerprint(path):
+    with path.open("rb") as stream:
+        return {"bytes": path.stat().st_size, "sha256": file_digest(stream, "sha256").hexdigest()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("inputs", type=Path)
+    parser.add_argument("scene", type=Path)
+    parser.add_argument("report", type=Path)
+    args = parser.parse_args()
+    core_paths = [args.inputs / name for name in CORE_FILES if (args.inputs / name).exists()]
+    if core_paths[:2] != [args.inputs / name for name in CORE_FILES[:2]]:
+        parser.error("both core XML extracts are required")
+    neighborhood_path = args.inputs / "neighborhood.osm"
+    layers, core, landmark = extract(core_paths, CORE, include_surface=True)
+    _, neighborhood, _ = extract([neighborhood_path], NEIGHBORHOOD, include_surface=False)
+    if not landmark or not layers["water"]:
+        parser.error("the Oriental Pearl footprint and a mapped water surface are required")
+    scene = {"bounds": core["boundsLocalMetres"], "landmark": landmark, **layers}
+    write_json(args.scene, scene)
+    write_json(args.report, {
+        "inputs": {path.name: fingerprint(path) for path in (*core_paths, neighborhood_path)},
+        "tools": {"python": platform.python_version(), "pyproj": proj_version, "shapely": shapely.__version__},
+        "projection": CRS,
+        "originLonLat": [121.5, 31.236],
+        "originUTM": ORIGIN,
+        "core": core,
+        "neighborhood": neighborhood,
+        "scene": fingerprint(args.scene),
+        "distances": {
+            "hongqiao-pudong-reference": distance_check((121.3363, 31.1979), (121.8050, 31.1434)),
+            "oriental-pearl-bund-reference": distance_check((121.4953, 31.2418), (121.4904, 31.2395)),
+            "huangpu-reach-reference": distance_check((121.5025, 31.2258), (121.4907, 31.245)),
+        },
+    }, pretty=True)
+
+
+if __name__ == "__main__":
+    main()

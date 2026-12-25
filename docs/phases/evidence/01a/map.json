@@ -1,0 +1,152 @@
+{
+  "core": {
+    "boundsLocalMetres": [
+      -1923.21,
+      -1356.21,
+      1922.73,
+      1355.85
+    ],
+    "boundsWGS84": [
+      121.48,
+      31.224,
+      121.52,
+      31.248
+    ],
+    "bridgeSegments": 5,
+    "buildings": {
+      "candidates": 2529,
+      "duplicate_geometry": 2,
+      "estimated": 1899,
+      "invalid_or_missing": 4,
+      "levels": 590,
+      "outside_or_zero_area": 0,
+      "tag": 34,
+      "tagged_nodes_without_footprint": 2,
+      "unresolved_height": 0,
+      "valid_unique": 2523
+    },
+    "largestWaterPartM2": 1735835,
+    "lastElementEdit": "2026-12-25T14:43:47Z",
+    "rawElements": {
+      "node": 52827,
+      "relation": 1007,
+      "way": 6855
+    },
+    "renderedParts": {
+      "buildings": 2527,
+      "green": 145,
+      "roads": 723,
+      "water": 38
+    },
+    "uniqueElements": {
+      "node": 49371,
+      "relation": 811,
+      "way": 6741
+    },
+    "waterCheck": {
+      "bridgeSegmentsOverMappedWater": 3,
+      "centerlineOsmWay": 47088277,
+      "coveredByMappedWaterM": 3815.26,
+      "windowLengthM": 3815.26
+    }
+  },
+  "distances": {
+    "hongqiao-pudong-reference": {
+      "deltaM": -7.62,
+      "geodesicM": 45089.62,
+      "projectedM": 45082.0
+    },
+    "huangpu-reach-reference": {
+      "deltaM": -0.35,
+      "geodesicM": 2407.37,
+      "projectedM": 2407.02
+    },
+    "oriental-pearl-bund-reference": {
+      "deltaM": -0.08,
+      "geodesicM": 531.91,
+      "projectedM": 531.83
+    }
+  },
+  "inputs": {
+    "core-east.osm": {
+      "bytes": 7471251,
+      "sha256": "abbe674940e6fe217ffb798cf75348dc6426ef6cd757dc0fb195dcc72b3b9bd7"
+    },
+    "core-water.osm": {
+      "bytes": 61807,
+      "sha256": "aabef7f8665043794c746486c1a485a292e86d23e442818631220dcbc006b68f"
+    },
+    "core-west.osm": {
+      "bytes": 7860154,
+      "sha256": "e5eef28bc5c0155f0345d4a9b640572dfe2aaf197b08c2fd8dac13bce9550f9e"
+    },
+    "neighborhood.osm": {
+      "bytes": 1223645,
+      "sha256": "8f7041c60b1fbf134137599966efa3af81e63ad8289014c658a1c518b7261cd5"
+    }
+  },
+  "neighborhood": {
+    "boundsLocalMetres": [
+      -6206.69,
+      468.35,
+      -5341.58,
+      1034.7
+    ],
+    "boundsWGS84": [
+      121.435,
+      31.226,
+      121.444,
+      31.231
+    ],
+    "bridgeSegments": 0,
+    "buildings": {
+      "candidates": 191,
+      "duplicate_geometry": 0,
+      "estimated": 169,
+      "invalid_or_missing": 0,
+      "levels": 21,
+      "outside_or_zero_area": 0,
+      "tag": 1,
+      "tagged_nodes_without_footprint": 0,
+      "unresolved_height": 0,
+      "valid_unique": 191
+    },
+    "largestWaterPartM2": 0,
+    "lastElementEdit": "2026-12-23T11:39:27Z",
+    "rawElements": {
+      "node": 3067,
+      "relation": 171,
+      "way": 319
+    },
+    "renderedParts": {
+      "buildings": 192,
+      "green": 0,
+      "roads": 0,
+      "water": 0
+    },
+    "uniqueElements": {
+      "node": 3067,
+      "relation": 171,
+      "way": 319
+    },
+    "waterCheck": {}
+  },
+  "originLonLat": [
+    121.5,
+    31.236
+  ],
+  "originUTM": [
+    357147.18490557914,
+    3456726.9618758163
+  ],
+  "projection": "EPSG:32651",
+  "scene": {
+    "bytes": 569958,
+    "sha256": "e521e590469f0e158e606edd55e3d9f8d8ef85de5c69000ee8decaf545b2e096"
+  },
+  "tools": {
+    "pyproj": "3.8.0",
+    "python": "3.14.3",
+    "shapely": "2.2.0"
+  }
+}

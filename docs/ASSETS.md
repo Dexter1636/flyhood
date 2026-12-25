@@ -1,6 +1,6 @@
 # 素材与数据来源
 
-第一版以自用和本地验证优先。从开始使用时登记实际输入的获取地址、快照或版本、校验值、许可证据、署名文字、发布限制和派生方式。此表记录 Phase 00 候选及核查状态，当前无交付素材。
+第一版以自用和本地验证优先。从开始使用时登记实际输入的获取地址、快照或版本、校验值、许可证据、署名文字、发布限制和派生方式。首表记录 Phase 00 候选及核查状态。
 
 | 来源与用途 | 已核查 | 使用前或发布前待核查 |
 | --- | --- | --- |
@@ -15,3 +15,29 @@
 - 地标和机场建模可以查阅合法的参考资料。游戏包只包含项目可自托管的资源，运行时字体、模型、贴图、声音和解码器均走同源。
 - 使用 OSM 的场景显示可见署名并提供归属入口。公开使用衍生数据库或从衍生数据库产生的作品时，根据 ODbL §4.6 向接收者提供适用的机器可读数据库，或全部改动与生成方式。把数据发布告知与运行时加载分开安排。 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 - 自用原型阶段以来源记录为主。实际公开上海地图前，核查采用数据的公开许可，以及地图内容呈现、审核或服务要求的适用性。Phase 00 未确认游戏场景的具体适用结论。 [国家法律法规数据库](https://flk.npc.gov.cn/)
+
+## 01A 实际使用
+
+以下输入在当地时间 2026-12-26 获取（UTC 2026-12-25）。实际 SHA-256、范围与 OSM 元素最近编辑时间见 [地图报告](phases/evidence/01a/map.json) 及 [机场和高程报告](phases/evidence/01a/airports.json)。
+
+| 本地原始文件 | 获取方式 |
+| --- | --- |
+| `core-west.osm` | OSM map XML，bbox 为 `121.480,31.224,121.500,31.248`。[获取](https://api.openstreetmap.org/api/0.6/map?bbox=121.480,31.224,121.500,31.248) |
+| `core-east.osm` | OSM map XML，bbox 为 `121.500,31.224,121.520,31.248`。[获取](https://api.openstreetmap.org/api/0.6/map?bbox=121.500,31.224,121.520,31.248) |
+| `core-water.osm` | 补取水面关系 16334990 的缺失外环成员。[获取](https://api.openstreetmap.org/api/0.6/relation/16334990/full) |
+| `neighborhood.osm` | OSM map XML，bbox 为 `121.435,31.226,121.444,31.231`。[获取](https://api.openstreetmap.org/api/0.6/map?bbox=121.435,31.226,121.444,31.231) |
+| `airports.json` | Overpass Private Coffee 的虹桥与浦东跑道 way，记录底库时间 `2026-12-25T17:09:06Z`。[接口](https://overpass.private.coffee/api/interpreter) |
+| `runways.csv` | OurAirports 跑道 CSV，取 ZSSS、ZSPD 作离线对照。[获取](https://ourairports.com/data/runways.csv) |
+| `shanghai-dem.tif` | 公开 GLO-30 瓦片 N31 E121，分发对象 Last-Modified 为 2022-05-09。[获取](https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N31_00_E121_00_DEM/Copernicus_DSM_COG_10_N31_00_E121_00_DEM.tif) |
+
+```overpass
+[out:json][timeout:15];
+(
+  way[aeroway=runway](31.175,121.320,31.215,121.360);
+  way[aeroway=runway](31.105,121.775,31.184,121.840);
+);
+out geom;
+```
+
+- 场景署名为 © OpenStreetMap contributors。OSM 轮廓、道路和水系经裁剪、投影后写入样本。窗口外地表为占位平面，建筑推算来源逐部件保留。
+- 东方明珠由项目用 Three.js 基本几何原创搭建，位置从 OSM way 40778038 的轮廓质心取得。模型参考公开总高 468 米，部件尺寸为近似值。场景使用系统字体和程序化材质。 [东方明珠条目](https://en.wikipedia.org/wiki/Oriental_Pearl_Tower)

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1a332f" />
+    <link rel="icon" href="data:," />
+    <title>Flyhood</title>
+  </head>
+  <body>
+    <main>
+      <div id="viewport" aria-label="上海三维场景"></div>
+      <header>
+        <h1>Flyhood</h1>
+        <p>Your city. Your sky.</p>
+      </header>
+      <p id="status" role="status">正在加载场景…</p>
+      <footer>
+        <nav id="views" aria-label="观察视角" hidden>
+          <button type="button" data-view="0" aria-pressed="true">视角一</button>
+          <button type="button" data-view="1" aria-pressed="false">视角二</button>
+        </nav>
+        <div class="credits">
+          <span>拖动旋转 · 滚轮缩放</span>
+          <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

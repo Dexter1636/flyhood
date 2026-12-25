@@ -1,0 +1,282 @@
+{
+  "dem": {
+    "coordinateReference": "EPSG:4326",
+    "resolutionDegrees": [
+      0.0002777777777777778,
+      0.0002777777777777778
+    ],
+    "sourceSize": [
+      3600,
+      3600
+    ],
+    "windows": {
+      "ZSPD": {
+        "boundsWGS84": [
+          121.775,
+          31.105,
+          121.855,
+          31.184
+        ],
+        "maximumM": 27.34,
+        "meanM": 2.03,
+        "minimumM": -2.76,
+        "size": [
+          288,
+          284
+        ],
+        "valid": 81792
+      },
+      "ZSSS": {
+        "boundsWGS84": [
+          121.32,
+          31.175,
+          121.36,
+          31.215
+        ],
+        "maximumM": 31.39,
+        "meanM": 4.49,
+        "minimumM": -2.1,
+        "size": [
+          144,
+          144
+        ],
+        "valid": 20736
+      },
+      "central-shanghai": {
+        "boundsWGS84": [
+          121.48,
+          31.224,
+          121.52,
+          31.248
+        ],
+        "maximumM": 41.05,
+        "meanM": 4.9,
+        "minimumM": -6.06,
+        "size": [
+          144,
+          86
+        ],
+        "valid": 12384
+      }
+    }
+  },
+  "inputs": {
+    "airports.json": {
+      "bytes": 11539,
+      "sha256": "2197b209da1dbe424410a0761389a14ac4d9cdacf94324f3f9f6abeb35840e84"
+    },
+    "runways.csv": {
+      "bytes": 4093481,
+      "sha256": "1c3d2d12f96784f2efd2b749d8134af9f2a4142c908f68bf28ccc9bb9a3e2e7f"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    }
+  },
+  "osmSnapshot": "2026-12-25T17:09:06Z",
+  "rasterio": "1.5.2",
+  "runways": [
+    {
+      "airport": "ZSPD",
+      "osmWay": 438751979,
+      "osmWayLengthM": 3401.62,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "",
+        ""
+      ],
+      "ourairportsEndpoints": [
+        null,
+        null
+      ],
+      "ourairportsId": 576287,
+      "ourairportsLengthM": 3400.04,
+      "ourairportsRef": [
+        "15",
+        "33"
+      ]
+    },
+    {
+      "airport": "ZSPD",
+      "osmWay": 305030798,
+      "osmWayLengthM": 3800.6,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "11",
+        "11"
+      ],
+      "ourairportsEndpoints": [
+        [
+          121.816162109375,
+          31.160175323486328
+        ],
+        [
+          121.82846069335938,
+          31.127574920654297
+        ]
+      ],
+      "ourairportsId": 314961,
+      "ourairportsLengthM": 3799.94,
+      "ourairportsRef": [
+        "16L",
+        "34R"
+      ],
+      "ourairportsToClosestOrientedOsmEndpointM": [
+        3.14,
+        4.64
+      ]
+    },
+    {
+      "airport": "ZSPD",
+      "osmWay": 62208001,
+      "osmWayLengthM": 3800.96,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "12",
+        "12"
+      ],
+      "ourairportsEndpoints": [
+        [
+          121.81199645996094,
+          31.159000396728516
+        ],
+        [
+          121.8239974975586,
+          31.126399993896484
+        ]
+      ],
+      "ourairportsId": 235163,
+      "ourairportsLengthM": 3799.94,
+      "ourairportsRef": [
+        "16R",
+        "34L"
+      ],
+      "ourairportsToClosestOrientedOsmEndpointM": [
+        26.17,
+        5.84
+      ]
+    },
+    {
+      "airport": "ZSPD",
+      "osmWay": 30923077,
+      "osmWayLengthM": 3999.58,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "10",
+        "10"
+      ],
+      "ourairportsEndpoints": [
+        [
+          121.78600311279297,
+          31.161300659179688
+        ],
+        [
+          121.79900360107422,
+          31.12700080871582
+        ]
+      ],
+      "ourairportsId": 235164,
+      "ourairportsLengthM": 3999.89,
+      "ourairportsRef": [
+        "17L",
+        "35R"
+      ],
+      "ourairportsToClosestOrientedOsmEndpointM": [
+        8.2,
+        12.79
+      ]
+    },
+    {
+      "airport": "ZSPD",
+      "osmWay": 72403359,
+      "osmWayLengthM": 3399.28,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "12",
+        "12"
+      ],
+      "ourairportsEndpoints": [
+        [
+          121.78316497802734,
+          31.15483283996582
+        ],
+        [
+          121.7941665649414,
+          31.12566566467285
+        ]
+      ],
+      "ourairportsId": 314962,
+      "ourairportsLengthM": 3399.74,
+      "ourairportsRef": [
+        "17R",
+        "35L"
+      ],
+      "ourairportsToClosestOrientedOsmEndpointM": [
+        14.72,
+        13.5
+      ]
+    },
+    {
+      "airport": "ZSSS",
+      "osmWay": 16714125,
+      "osmWayLengthM": 3388.53,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "7",
+        "9"
+      ],
+      "ourairportsEndpoints": [
+        [
+          121.33499908447266,
+          31.213199615478516
+        ],
+        [
+          121.33699798583984,
+          31.1825008392334
+        ]
+      ],
+      "ourairportsId": 235181,
+      "ourairportsLengthM": 3399.74,
+      "ourairportsRef": [
+        "18L",
+        "36R"
+      ],
+      "ourairportsToClosestOrientedOsmEndpointM": [
+        45.33,
+        14.54
+      ]
+    },
+    {
+      "airport": "ZSSS",
+      "osmWay": 1477848219,
+      "osmWayLengthM": 3282.08,
+      "ourairportsClosedFlag": "0",
+      "ourairportsEndpointElevationFt": [
+        "10",
+        "10"
+      ],
+      "ourairportsEndpoints": [
+        [
+          121.332,
+          31.21
+        ],
+        [
+          121.333,
+          31.186
+        ]
+      ],
+      "ourairportsId": 314966,
+      "ourairportsLengthM": 3299.76,
+      "ourairportsRef": [
+        "18R",
+        "36L"
+      ],
+      "ourairportsToClosestOrientedOsmEndpointM": [
+        330.42,
+        289.95
+      ]
+    }
+  ],
+  "unmatchedOsmWays": []
+}
