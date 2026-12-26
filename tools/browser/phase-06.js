@@ -22,9 +22,21 @@ async page => {
     path: `output/playwright/flyhood-06-${name}.jpg`, type: 'jpeg', quality: 88,
   });
   const selector = page.getByRole('combobox', { name: '城市地标机位' });
+  const groundProbes = {
+    5: [
+      { name: 'bund-customs', level: 5.4, points: [[-1383, -309], [-1394, -325], [-1373, -296]] },
+      { name: 'bund-bank', level: 5.4, points: [[-1392, -237], [-1410, -269], [-1369, -209]] },
+      { name: 'peace-hotel', level: 5.4, points: [[-1469, -586], [-1515, -607], [-1424, -575]] },
+    ],
+    6: [
+      { name: 'china-art-museum', level: 4.4, points: [[-1034, 5476], [-1092, 5429], [-976, 5522]] },
+      { name: 'expo-arena', level: 5.1, points: [[-1147, 4973], [-1204, 4970], [-1090, 4978]] },
+    ],
+  };
   const initial = await settled('-2_0');
   await screenshot('city-centre');
   const views = [];
+  const grounding = [];
   for (const [value, name, tile] of [
     ['5', 'bund', '-2_-1'], ['6', 'expo', '-2_5'], ['7', 'nanpu', '0_3'],
     ['8', 'yangpu', '3_-3'], ['9', 'interchange', '-4_1'],
@@ -37,6 +49,21 @@ async page => {
     const state = await settled(tile);
     await screenshot(name);
     views.push({ name, tile, residentTiles: state.map.tiles.length, geometries: state.geometries });
+    if (groundProbes[value]) {
+      const results = await page.evaluate(sites => sites.map(site => ({
+        ...site, sampled: site.points.map(([x, z]) => window.flyhoodTerrain({ x, z }).heights[0]),
+      })), groundProbes[value]);
+      if (results.some(site => site.sampled.some(height => !Number.isFinite(height) || Math.abs(height - site.level) > 0.001))) {
+        throw new Error(`Landmark surface mismatch: ${JSON.stringify(results)}`);
+      }
+      grounding.push(...results);
+      await page.mouse.move(960, 540);
+      await page.mouse.down();
+      await page.mouse.move(960, 475, { steps: 8 });
+      await page.mouse.up();
+      await settled(tile);
+      await screenshot(`${name}-ground`);
+    }
   }
   await selector.selectOption('nanpu');
   await page.waitForFunction(() => window.flyhoodMeasure()?.run?.route === 'nanpu', undefined, { timeout: 30000 });
@@ -50,7 +77,7 @@ async page => {
     throw new Error(JSON.stringify({ run, initial, restored, external, errors }));
   }
   return {
-    canvas: restored.canvas, views, run, residentTiles: restored.map.tiles.length,
+    canvas: restored.canvas, views, grounding, run, residentTiles: restored.map.tiles.length,
     geometries: restored.geometries, textures: restored.textures, external, errors,
     userAgent: await page.evaluate(() => navigator.userAgent),
   };

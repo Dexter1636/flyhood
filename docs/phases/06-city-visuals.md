@@ -58,3 +58,10 @@ playwright-cli --session flyhood-06 run-code --filename tools/browser/phase-02.j
 - **已浏览器验证** Apple M3、Chrome 159、1080p、DPR 1。三条对照路线的 P50 均为 16.7 ms，P95 为 17.2–17.6 ms，与 Phase 05 相当。冷缓存首个可操作画面传输约 294–337 kB。南浦回放 P95 为 17.7 ms。四条路线相机所在瓦片均持续可用，未出现超过 50 ms 的帧。检查期间请求均同源，重置恢复至初始的 42 块、151 个几何体和 1 张贴图。既有试飞场起飞、转弯、倍率和着陆回归通过。 [对照路线](evidence/06/chrome-routes.json) · [观景检查](evidence/06/chrome-views.json) · [试飞回归](evidence/06/flight-regression.json)
 - **待人工验收** 项目负责人在「地标观景」核对实际辨识度，重点看和平饭店塔冠、海关钟塔、南浦盘旋引桥、杨浦倒 Y 形主塔和立交分层。 [外滩](evidence/06/bund.jpg) · [世博滨江](evidence/06/expo.jpg) · [南浦](evidence/06/nanpu.jpg) · [杨浦](evidence/06/yangpu.jpg) · [延安东路立交](evidence/06/interchange.jpg)
 - **尚未验证** 桥面测绘高程、实际飞机在上海地图上的起降和碰撞、Windows、60 分钟稳定性及 Cloudflare 部署。实时 API 费用未取得。验收通过并收到启动指令后，按 [路线图](../ROADMAP.md) 进入 Phase 07A。
+
+## 地标接地修正
+
+人工体验反馈部分新地标悬空或被地表切入。旧模型按中心点的 DSM 高程落位。和平饭店中心点为 33 m，而基座范围内的插值地表有约 18 m 高差。中华艺术宫基座附近的 DSM 网格最高为 16.3 m，明显高过基座的地面位置。
+
+- 离线构建整平五座新地标基座下的地形三角形，让外围的较高节点逐渐过渡。外滩三座地标统一至 5.4 m，中华艺术宫至 4.4 m，世博文化中心至 5.1 m。标高取周边地表参考值作视觉修正。补齐世博文化中心底座和汇丰柱廊的接地几何。 [修正参数与采样](evidence/06/grounding.json)
+- 已在生产预览以 15 个地表采样点核对五座地标，并检查外滩和世博的低角度画面。南浦路线回归通过。此次仅更新 4 个地图瓦片，冻结输入二次构建的地图和报告逐字节一致。地形接缝 4,981 条逐点一致，32 处桥面跨块连接均保留。19 项 TypeScript 测试、12 项 Python 测试、类型检查和生产构建通过。 [外滩低角度](evidence/06/bund-ground.jpg) · [世博低角度](evidence/06/expo-ground.jpg)

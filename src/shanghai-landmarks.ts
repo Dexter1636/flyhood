@@ -69,7 +69,7 @@ export function createBundBank() {
   model.box(trim, [0, 12.9, 29.4], [31, 0.9, 2.5]);
   for (const x of [-11, -6.6, -2.2, 2.2, 6.6, 11]) {
     model.add(trim, new CylinderGeometry(0.83, 1.12, 11.9, 10).translate(x, 6.8, 30.8));
-    model.box(trim, [x, 1.1, 30.8], [2.5, 1.5, 2.6]);
+    model.box(trim, [x, 0.8, 30.8], [2.5, 1.8, 2.6]);
   }
   profile(model, stone, [[14.8, roof], [14.8, 30], [15.2, 31]], 12);
   profile(model, 0x61877e, [[15.2, 31], [14.45, 36], [11.7, 40.3], [7.5, 43.1], [2.6, 44.8]], 12);
@@ -133,7 +133,7 @@ export function createChinaArtMuseum() {
 
 export function createExpoArena() {
   const model = new SceneMesh();
-  profile(model, 0x919a94, [[0.1, 1], [62, 1], [65, 7], [61, 12]], 0, 1.22, 48);
+  profile(model, 0x919a94, [[0.1, -0.15], [62, -0.15], [62, 1], [65, 7], [61, 12]], 0, 1.22, 48);
   profile(model, 0xb3b9b2, [[61, 12], [70, 15], [79, 21], [85, 27], [84, 30]], 0, 1.22, 48);
   profile(model, 0x52676a, [[84, 30], [83, 36], [84, 38]], 0, 1.22, 48);
   profile(model, 0xbfc5bd, [[86, 38], [84, 41], [68, 47], [40, 50], [0.05, 51]], 0, 1.22, 48);

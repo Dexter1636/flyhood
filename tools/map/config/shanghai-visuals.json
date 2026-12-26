@@ -12,6 +12,13 @@
     "way/206382288": "china-art-museum",
     "way/137230485": "expo-arena"
   },
+  "landmarkGrades": {
+    "bund-customs": {"extentM": [40, 29], "yaw": 1.46, "heightDm": 54},
+    "bund-bank": {"extentM": [87, 66], "yaw": 1.41, "heightDm": 54},
+    "peace-hotel": {"extentM": [73, 138], "yaw": 1.39, "heightDm": 54},
+    "china-art-museum": {"extentM": [132, 132], "yaw": 0.17, "heightDm": 44},
+    "expo-arena": {"extentM": [156, 128], "yaw": 0.74, "heightDm": 51}
+  },
   "cableBridges": {
     "nanpu": {
       "towers": [

@@ -20,6 +20,7 @@ from shapely import Polygon
 
 from elevated import build_elevated
 from sample import extract, fingerprint, write_json
+from site_grading import grade_landmark_sites
 from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
 from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
 
@@ -138,7 +139,10 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     world = (*tile_bounds((first_x, first_z))[:2], *tile_bounds((last_x, last_z))[2:])
     grid = read_heights(dem, crs, origin, world)
     elevated = {}
+    graded_sites = {}
     if visuals:
+        graded_sites = grade_landmark_sites(grid, world, landmarks, visuals.get("landmarkGrades", {}))
+
         def height_at(x, z):
             return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
 
@@ -168,6 +172,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         report["tools"]["pyosmium"] = version("osmium")
     if visuals:
         report["landmarks"] = landmarks
+    if graded_sites:
+        report["landmarkGrades"] = graded_sites
     if elevated:
         report["elevated"] = {
             "tiles": len(elevated),
