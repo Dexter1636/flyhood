@@ -191,6 +191,24 @@ def landmark_footprint(name, parts, placement, elements, project):
     return anchor, layout
 
 
+def landmark_sites(elements, sites, bounds, project):
+    result = {}
+    for ref, name in sites.items():
+        kind, key = ref.split("/")
+        element = elements[kind][int(key)]
+        if kind == "node":
+            point = shapely.Point(float(element.attrib["lon"]), float(element.attrib["lat"]))
+        else:
+            outline = feature_polygon(element, elements)
+            if outline is None or not outline.is_valid or outline.is_empty:
+                raise ValueError(f"Invalid site for landmark {name}")
+            point = outline.centroid
+        if not bounds.covers(point):
+            raise ValueError(f"Landmark site is outside the map: {name}")
+        result[name] = points([project(*point.coords[0])])[0]
+    return result
+
+
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
             river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None):
     from elevated import corridor_style
@@ -204,8 +222,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     })
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
     replacements = visuals["buildingReplacements"] if visuals else {}
+    building_heights = visuals.get("buildingHeightOverrides", {}) if visuals else {}
     elevated_ways = visuals["elevatedWays"] if visuals else {}
     corridors = set(visuals.get("elevatedCorridors", ())) if visuals else set()
+    layer_overrides = visuals.get("elevatedLayerOverrides", {}) if visuals else {}
     frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
     if frontages:
         layers["landmarkFootprints"] = {}
@@ -223,7 +243,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     # Relations take precedence over duplicate standalone outer ways.
     member_boundaries = set()
     seen = set()
-    landmarks = {}
+    landmarks = landmark_sites(elements, visuals.get("landmarkSites", {}), area, project) if visuals else {}
     for kind in ("relation", "way"):
         for key, element in sorted(elements[kind].items()):
             properties = tags(element)
@@ -267,14 +287,16 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                             int(member.attrib["ref"]) for member in element.findall("member")
                             if member.attrib["type"] == "way" and member.get("role") in ("outer", "", None)
                         )
+                    feature_id = f"{kind}/{key}"
                     height, source = building_height(properties, projected.area)
+                    if feature_id in building_heights:
+                        height, source = building_heights[feature_id], "estimated"
                     buildings["valid_unique"] += 1
                     buildings[source] += 1
                     landmark_id = landmark_ways.get(key) if include_surface and kind == "way" else None
                     if landmark_id:
                         landmarks[landmark_id] = points([projected.centroid.coords[0]])[0]
                         continue
-                    feature_id = f"{kind}/{key}"
                     if feature_id in replacements:
                         if replacement := replacements[feature_id]:
                             if replacement in frontages:
@@ -296,7 +318,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
             if include_surface and kind == "way":
-                style = corridor_style(properties, corridors)
+                style = corridor_style(properties, corridors, layer_overrides.get(str(key)))
                 if str(key) in elevated_ways or style:
                     line = way_line(element, elements["node"])
                     if line is not None and area.covers(line):

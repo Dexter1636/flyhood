@@ -43,6 +43,8 @@ class ElevatedRoadTests(unittest.TestCase):
         self.assertAlmostEqual(width_and_thickness[0], 15.15)
         self.assertIsNone(corridor_style(tags | {"tunnel": "yes"}, {"Viaduct"}))
         self.assertIsNone(corridor_style(tags | {"highway": "trunk_link"}, {"Viaduct"}))
+        self.assertIsNone(corridor_style(tags | {"layer": "11"}, {"Viaduct"}))
+        self.assertEqual(corridor_style(tags | {"layer": "11"}, {"Viaduct"}, 2)[1], 2)
         roads = {
             "1": {"line": [(400, 20), (480, 20)], "nodes": ["10", "11"],
                   "corridor": (width_and_thickness, layer)},

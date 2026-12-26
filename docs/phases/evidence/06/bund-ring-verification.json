@@ -1,0 +1,219 @@
+{
+  "baseline": {
+    "commit": "2242753",
+    "packageBytes": 34008258
+  },
+  "build": {
+    "inputs": {
+      "shanghai-261201.osm.pbf": {
+        "bytes": 26244130,
+        "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+      },
+      "shanghai-city.json": {
+        "bytes": 415,
+        "sha256": "a2ffcf3d8816aeffe92e96f90cfaae3b7d7b9b5249741bbc84f4cc5db37b4d46"
+      },
+      "shanghai-dem.tif": {
+        "bytes": 40911271,
+        "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+      },
+      "shanghai-visuals.json": {
+        "bytes": 10199,
+        "sha256": "cb6822bb0976de2d07ef9f6cb4723bf7a401740997437bba0eeb0fb7df322910"
+      }
+    },
+    "packageBytes": 33947796,
+    "changedTiles": 80,
+    "terrainSeams": 4981,
+    "crossTileDeckEdges": 360,
+    "byteIdenticalIndependentRebuild": true,
+    "elevated": {
+      "authoredWays": 79,
+      "cableTowers": 4,
+      "corridorWays": 327,
+      "decks": 8632,
+      "piers": 6038,
+      "tiles": 179,
+      "trussBridges": 1
+    }
+  },
+  "middleRing": {
+    "renderedWays": 113,
+    "renderedCarriagewayMetres": 105905.8,
+    "surfaceWays": 67,
+    "tunnelWays": 9
+  },
+  "bund": {
+    "addedFacades": {
+      "bund-asia": {
+        "osmWay": 178410323,
+        "footprintIoU": 0.999561
+      },
+      "bund-bank-of-china": {
+        "osmWay": 177995050,
+        "footprintIoU": 0.999589
+      },
+      "bund-chartered": {
+        "osmWay": 1196704498,
+        "footprintIoU": 0.99958
+      },
+      "bund-commercial-bank": {
+        "osmWay": 178408827,
+        "footprintIoU": 0.999771
+      },
+      "bund-communications": {
+        "osmWay": 178405872,
+        "footprintIoU": 0.999495
+      },
+      "bund-consulate": {
+        "osmWay": 160152535,
+        "footprintIoU": 0.999775
+      },
+      "bund-daily-news": {
+        "osmWay": 1196704497,
+        "footprintIoU": 0.999392
+      },
+      "bund-glen-line": {
+        "osmWay": 177930858,
+        "footprintIoU": 0.999525
+      },
+      "bund-indochina": {
+        "osmWay": 177930859,
+        "footprintIoU": 0.999471
+      },
+      "bund-jardine": {
+        "osmWay": 177930855,
+        "footprintIoU": 0.999604
+      },
+      "bund-nissin": {
+        "osmWay": 178408821,
+        "footprintIoU": 0.999726
+      },
+      "bund-palace": {
+        "osmWay": 177998982,
+        "footprintIoU": 0.999618
+      },
+      "bund-public-service": {
+        "osmWay": 178405874,
+        "footprintIoU": 0.999401
+      },
+      "bund-russo-chinese": {
+        "osmWay": 178405875,
+        "footprintIoU": 0.999671
+      },
+      "bund-shanghai-club": {
+        "osmWay": 178410325,
+        "footprintIoU": 0.999526
+      },
+      "bund-steam-navigation": {
+        "osmWay": 178408820,
+        "footprintIoU": 0.99924
+      },
+      "bund-taiwan": {
+        "osmWay": 1196704496,
+        "footprintIoU": 0.999503
+      },
+      "bund-telegraph": {
+        "osmWay": 178408810,
+        "footprintIoU": 0.999531
+      },
+      "bund-union": {
+        "osmWay": 178408816,
+        "footprintIoU": 0.999732
+      },
+      "bund-union-church": {
+        "osmWay": 11636804,
+        "footprintIoU": 0.999427
+      },
+      "bund-yangtze": {
+        "osmWay": 177931019,
+        "footprintIoU": 0.999806
+      },
+      "bund-yokohama": {
+        "osmWay": 177993356,
+        "footprintIoU": 0.999533
+      }
+    },
+    "modelledHistoricBuildings": 25,
+    "newMonuments": {
+      "peoples-heroes-monument": [
+        -1229.33,
+        -934.3
+      ],
+      "bund-signal-tower": [
+        -1164.86,
+        77.29
+      ],
+      "chen-yi-statue": [
+        -1329.25,
+        -575.61
+      ]
+    }
+  },
+  "browser": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "canvas": [
+      1920,
+      1080
+    ],
+    "views": 11,
+    "groundingPositions": 46,
+    "runs": [
+      {
+        "route": "nanpu",
+        "frames": 1038,
+        "p50Ms": 16.7,
+        "p95Ms": 18.3,
+        "maxMs": 18.7,
+        "over50Ms": 0,
+        "maxDrawCalls": 108,
+        "maxTriangles": 168811,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      },
+      {
+        "route": "viaduct",
+        "frames": 1948,
+        "p50Ms": 16.7,
+        "p95Ms": 17.9,
+        "maxMs": 18.7,
+        "over50Ms": 0,
+        "maxDrawCalls": 157,
+        "maxTriangles": 237349,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      },
+      {
+        "route": "bund-waterfront",
+        "frames": 1174,
+        "p50Ms": 16.7,
+        "p95Ms": 17.5,
+        "maxMs": 17.8,
+        "over50Ms": 0,
+        "maxDrawCalls": 154,
+        "maxTriangles": 222037,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      },
+      {
+        "route": "middle-ring",
+        "frames": 1497,
+        "p50Ms": 16.7,
+        "p95Ms": 17.3,
+        "maxMs": 33.3,
+        "over50Ms": 0,
+        "maxDrawCalls": 92,
+        "maxTriangles": 94824,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "reset": {
+      "residentTiles": 42,
+      "geometries": 168,
+      "textures": 1
+    },
+    "errors": [],
+    "externalRequests": []
+  }
+}

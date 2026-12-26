@@ -27,11 +27,11 @@ def interpolate(a, b, fraction):
     return tuple(start + (end - start) * fraction for start, end in zip(a, b, strict=True))
 
 
-def corridor_style(tags, corridors):
+def corridor_style(tags, corridors, layer_override=None):
     if (tags.get("name") not in corridors or tags.get("highway") not in {"trunk", "motorway"}
             or tags.get("bridge") not in {"yes", "viaduct"} or tags.get("tunnel", "no") != "no"):
         return None
-    layer = tags.get("layer", "1")
+    layer = str(layer_override) if layer_override is not None else tags.get("layer", "1")
     if layer not in {"1", "2", "3", "4", "5"}:
         return None
     lanes = tags.get("lanes", "")

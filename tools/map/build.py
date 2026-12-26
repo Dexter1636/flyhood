@@ -102,6 +102,10 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         return east - origin[0], origin[1] - north
 
     landmark_ways = {int(key): name for key, name in config.get("landmarkWays", {}).items()}
+    sites = visuals.get("landmarkSites", {}) if visuals else {}
+    selected_ways = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
+    selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
+    selected_nodes = {int(key[5:]) for key in sites if key.startswith("node/")}
     snapshots = {}
     with TemporaryDirectory(prefix="flyhood-osm-") as temporary:
         xml_paths = []
@@ -109,8 +113,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             if source.suffix == ".pbf":
                 from pbf import to_xml
                 xml = Path(temporary) / (source.name + ".osm")
-                selected = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
-                snapshots[source.name] = to_xml(source, xml, config.get("riverWay"), selected)
+                snapshots[source.name] = to_xml(
+                    source, xml, config.get("riverWay"), selected_ways, selected_nodes,
+                )
                 xml_paths.append(xml)
             else:
                 xml_paths.append(source)
@@ -122,6 +127,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             visuals=visuals,
         )
     expected_landmarks = set(landmark_ways.values())
+    expected_landmarks.update(sites.values())
     if visuals:
         expected_landmarks.update(name for name in visuals["buildingReplacements"].values() if name)
     if missing := expected_landmarks - landmarks.keys():

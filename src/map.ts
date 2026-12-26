@@ -13,6 +13,10 @@ import { polygonShape, type Point, type Rings } from './map-shape';
 import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elevated-roads';
 import { createCityWater, type WaterTime } from './city-water';
 import { TerrainGrid } from './terrain-grid';
+import {
+  bundProfiles, createBundSignalTower, createBundStreet, createChenYiStatue, createPeoplesHeroesMonument,
+  type BundBuilding, type BundBuildingId,
+} from './bund';
 
 const createLandmark = {
   'oriental-pearl': createOrientalPearl,
@@ -21,6 +25,9 @@ const createLandmark = {
   'jin-mao': createJinMao,
   'china-art-museum': createChinaArtMuseum,
   'expo-arena': createExpoArena,
+  'peoples-heroes-monument': createPeoplesHeroesMonument,
+  'bund-signal-tower': createBundSignalTower,
+  'chen-yi-statue': createChenYiStatue,
 };
 
 const createFootprintLandmark = {
@@ -35,7 +42,10 @@ const createFootprintLandmark = {
 };
 
 type FootprintLandmarkId = keyof typeof createFootprintLandmark;
-type LandmarkId = keyof typeof createLandmark | FootprintLandmarkId;
+type FootprintId = FootprintLandmarkId | BundBuildingId;
+type LandmarkId = keyof typeof createLandmark | FootprintId;
+const bundBuildingIds = Object.keys(bundProfiles) as BundBuildingId[];
+const footprintIds: FootprintId[] = [...Object.keys(createFootprintLandmark) as FootprintLandmarkId[], ...bundBuildingIds];
 type Building = {
   rings: Rings;
   height: number;
@@ -45,7 +55,7 @@ type Building = {
 
 export type MapTile = ElevatedRoads & {
   landmarks: Partial<Record<LandmarkId, Point>>;
-  landmarkFootprints?: Partial<Record<FootprintLandmarkId, LandmarkFootprint>>;
+  landmarkFootprints?: Partial<Record<FootprintId, LandmarkFootprint>>;
   buildings: Building[];
   water: Rings[];
   green: Rings[];
@@ -68,8 +78,7 @@ export function readMapTile(value: unknown): MapTile {
   const tile = value as Partial<MapTile> | null;
   if (!tile || !tile.landmarks || typeof tile.landmarks !== 'object' ||
       !Object.values(tile.landmarks).every(validPoint) || !validElevatedRoads(tile) ||
-      Object.keys(createFootprintLandmark).some(key => {
-        const id = key as FootprintLandmarkId;
+      footprintIds.some(id => {
         if (!tile.landmarks?.[id]) return false;
         const footprint = tile.landmarkFootprints?.[id];
         return !footprint || !Number.isFinite(footprint.yaw) ||
@@ -202,5 +211,12 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
     landmark.rotation.y = footprint.yaw;
     place(landmark, point);
   }
+  const bund: BundBuilding[] = [];
+  for (const id of bundBuildingIds) {
+    const location = tile.landmarks[id];
+    const footprint = tile.landmarkFootprints?.[id];
+    if (location && footprint) bund.push({ id, location, footprint, elevation: terrain?.height(...location) ?? 0 });
+  }
+  if (bund.length) map.add(createBundStreet(bund));
   return map;
 }

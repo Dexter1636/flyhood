@@ -27,6 +27,8 @@ async page => {
       { name: 'bund-customs', level: 5.4, points: [[-1383, -309], [-1394, -325], [-1373, -296]] },
       { name: 'bund-bank', level: 5.4, points: [[-1392, -237], [-1410, -269], [-1369, -209]] },
       { name: 'peace-hotel', level: 5.4, points: [[-1469, -586], [-1515, -607], [-1424, -575]] },
+      { name: 'bund-bank-of-china', level: 5.4, points: [[-1385, -627], [-1395, -628]] },
+      { name: 'bund-daily-news', level: 5.4, points: [[-1387, -480], [-1412, -473]] },
     ],
     6: [
       { name: 'china-art-museum', level: 4.4, points: [[-1034, 5476], [-1092, 5429], [-976, 5522]] },
@@ -41,6 +43,16 @@ async page => {
       { name: 'convention-centre', level: 5.2, points: [[-689, -590], [-696, -664], [-776, -566]] },
       { name: 'aurora-plaza', level: 5.2, points: [[-464, -67], [-449, -64], [-437, -52]] },
     ],
+    13: [
+      { name: 'peoples-heroes-monument', level: 5.4, points: [[-1229, -934], [-1241, -928], [-1219, -944]] },
+      { name: 'bund-consulate', level: 5.4, points: [[-1463, -933], [-1487, -939]] },
+      { name: 'chen-yi-statue', level: 5.4, points: [[-1329, -576]] },
+    ],
+    14: [
+      { name: 'bund-asia', level: 5.4, points: [[-1243, 38], [-1262, 43]] },
+      { name: 'bund-shanghai-club', level: 5.4, points: [[-1255, -1], [-1282, 6]] },
+      { name: 'bund-signal-tower', level: 5.4, points: [[-1165, 77], [-1167, 82]] },
+    ],
   };
   const initial = await settled('-2_0');
   await screenshot('city-centre');
@@ -50,6 +62,7 @@ async page => {
     ['5', 'bund', '-2_-1'], ['6', 'expo', '-2_5'], ['7', 'nanpu', '0_3'],
     ['8', 'yangpu', '3_-3'], ['9', 'interchange', '-4_1'],
     ['10', 'suzhou', '-2_-2'], ['11', 'lujiazui', '-1_-1'], ['12', 'viaduct', '-6_1'],
+    ['13', 'bund-north', '-2_-1'], ['14', 'bund-south', '-2_0'], ['15', 'middle-ring', '-13_1'],
   ]) {
     await selector.selectOption(value);
     await page.evaluate(async () => {
@@ -84,7 +97,9 @@ async page => {
     }
   }
   const runs = [];
-  for (const [route, tile] of [['nanpu', '-1_3'], ['viaduct', '-4_1']]) {
+  for (const [route, tile] of [
+    ['nanpu', '-1_3'], ['viaduct', '-4_1'], ['bund-waterfront', '-2_-2'], ['middle-ring', '-12_-1'],
+  ]) {
     await selector.selectOption(route);
     await page.waitForFunction(id => window.flyhoodMeasure()?.run?.route === id, route, { timeout: 60000 });
     const { run } = await settled(tile);
