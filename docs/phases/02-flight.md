@@ -22,7 +22,7 @@
 | 短五边进近 | 继续后收油，沿跑道中线下滑。低于约 4 m 时可短点 S 缓和下降，接地后保持空格直到停车。转为陡降可触发硬着陆并等待重置。 |
 | 暂停和恢复 | 按 Esc 确认读数固定。飞行时切换到其他标签页后回到试飞场，确认保持暂停且原操纵键已释放。更换出生点或点击重置后检查时间档、场景和初始读数。 |
 
-`/?mode=flight&stress=1` 可选 10× 诊断。每帧最多执行 24 个固定步。飞行状态必须在空中，且当前高度按当前下沉率外推 10 个模拟秒后仍高于 120 m 才允许加速。试飞场在平面上用单点扫掠捕捉接地，跑道标线供目视参考。高度读数以起落架离开试验平面的距离为准。
+当前试飞页可直接选 1×、5×、10×。每帧最多执行 24 个固定步。飞行状态必须在空中，且当前高度按当前下沉率外推 10 个模拟秒后仍高于 120 m 才允许加速。试飞场在平面上用单点扫掠捕捉接地，跑道标线供目视参考。高度读数以起落架离开试验平面的距离为准。
 
 ## 复现自动化
 
@@ -38,7 +38,7 @@ pnpm preview --host 127.0.0.1 --port 45972 --strictPort
 
 ```sh
 mkdir -p output/playwright
-playwright-cli --session flyhood-02 open 'http://127.0.0.1:45972/?mode=flight&measure=1&stress=1' --browser chrome --headed
+playwright-cli --session flyhood-02 open 'http://127.0.0.1:45972/?mode=flight&measure=1' --browser chrome --headed
 playwright-cli --session flyhood-02 run-code --filename tools/browser/phase-02.js
 ```
 

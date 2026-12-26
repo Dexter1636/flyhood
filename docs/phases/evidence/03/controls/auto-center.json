@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "visible": "visible",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "transferBytes": 173050
+  },
+  "chase": {
+    "frames": 150,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.69999999999709,
+    "maxMs": 17.700000000004366,
+    "over50Ms": 0,
+    "largestAngle": 0.13300040922255874,
+    "minEye": 535.7581678333019,
+    "maxDrawCalls": 72,
+    "maxTriangles": 7402
+  },
+  "cockpit": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.69999999999709,
+    "maxMs": 17.799999999995634,
+    "over50Ms": 0,
+    "largestAngle": 0.4892772891996946,
+    "minEye": 530.9453508613203,
+    "maxDrawCalls": 68,
+    "maxTriangles": 3592
+  },
+  "fast": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.599999999998545,
+    "maxMs": 17.700000000004366,
+    "over50Ms": 0,
+    "largestAngle": 0.05818642082426508,
+    "minEye": 526.2823631045004,
+    "maxDrawCalls": 68,
+    "maxTriangles": 3592
+  },
+  "approach": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.69999999999709,
+    "maxMs": 17.80000000000291,
+    "over50Ms": 0,
+    "largestAngle": 2.4148365394514667e-06,
+    "minEye": 20.01765184627057,
+    "maxDrawCalls": 66,
+    "maxTriangles": 3506
+  },
+  "hud": {
+    "speed": "85",
+    "height": "529",
+    "vertical": "-0.2",
+    "heading": "020",
+    "throttle": "64"
+  },
+  "framing": {
+    "eyeDistance": 18.82153022471871,
+    "verticalFov": 58,
+    "compass": "translateX(-239.178px)",
+    "dockHeight": 33,
+    "dockCenterError": 0,
+    "bearingCenterError": 0.00390625,
+    "mapWidth": 177.1953125
+  },
+  "navigation": {
+    "runwayDistanceAtSpawn": "680 m",
+    "mouseLookInBothViews": true,
+    "mapIndependentOfMouseLook": true,
+    "chaseReturn": {
+      "holdMs": 3013.1,
+      "returnMs": 583.4000000000001,
+      "middleFrames": 35
+    },
+    "cockpitReturn": {
+      "holdMs": 3029.9000005722046,
+      "returnMs": 567,
+      "middleFrames": 34
+    },
+    "rateCycle": [
+      1,
+      5,
+      10,
+      1
+    ]
+  },
+  "audio": {
+    "idle": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.011093845149094362,
+      "engineHz": 28,
+      "airGain": 0,
+      "feedbackCount": 0
+    },
+    "powered": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.06078643213883458,
+      "engineHz": 52.29683520807464,
+      "airGain": 0.00015106472813268914,
+      "feedbackCount": 0
+    },
+    "mutedRms": 0.00146951069784165,
+    "pausedRms": 0.0019148917267521265,
+    "engineHzAt5x": 48.411689093189096,
+    "touchdowns": 1
+  },
+  "thirdParty": [],
+  "errors": []
+}

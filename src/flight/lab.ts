@@ -8,6 +8,7 @@ import { allowsAcceleration, scenarioNames, spawns, surface, type Scenario } fro
 import { createFlightScene } from './scene';
 import './lab.css';
 
+const rates: readonly TimeRate[] = [1, 5, 10];
 const flightKeys = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyR', 'KeyF', 'Space']);
 const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 const compassStart = -60;
@@ -83,9 +84,8 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
         <span><kbd>A</kbd> <kbd>D</kbd> 左右转</span>
         <span><kbd>R</kbd> <kbd>F</kbd> 油门</span>
         <span><kbd>空格</kbd> 刹车</span>
-        <span><kbd>C</kbd> 切视角</span>
-        <span><kbd>右键拖动</kbd> 环视</span>
-        <span><kbd>V</kbd> 回中</span>
+        <span><kbd>V</kbd> 切视角</span>
+        <span><kbd>左键拖动</kbd> 环视</span>
         <span><kbd>Esc</kbd> 暂停</span>
         <button type="button" id="flight-menu-toggle" aria-expanded="false" aria-controls="flight-menu">菜单</button>
       </div>
@@ -116,7 +116,6 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
 
   const keys = new Set<string>();
   const clock = new FlightClock();
-  const rates: readonly TimeRate[] = query.has('stress') ? [1, 5, 10] : [1, 5];
   let current = spawns.takeoff;
   let previous = current;
   let alpha = 0;
@@ -202,20 +201,21 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     const { id } = drag;
     drag = undefined;
     viewport.classList.remove('flight-dragging');
+    scene.endLook(performance.now());
     if (viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
   }
 
-  viewport.addEventListener('contextmenu', event => event.preventDefault());
   viewport.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'mouse' || event.button !== 2) return;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
     event.preventDefault();
+    scene.beginLook();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
     viewport.setPointerCapture(event.pointerId);
     viewport.classList.add('flight-dragging');
   });
   viewport.addEventListener('pointermove', event => {
     if (event.pointerId !== drag?.id) return;
-    if (!(event.buttons & 2)) {
+    if (!(event.buttons & 1)) {
       stopDrag();
       return;
     }
@@ -224,7 +224,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     drag.y = event.clientY;
   });
   viewport.addEventListener('pointerup', event => {
-    if (event.pointerId === drag?.id && event.button === 2) stopDrag();
+    if (event.pointerId === drag?.id && !(event.buttons & 1)) stopDrag();
   });
   viewport.addEventListener('pointercancel', event => {
     if (event.pointerId === drag?.id) stopDrag();
@@ -243,10 +243,6 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     }
     if (event.target instanceof HTMLSelectElement) return;
     if (event.code === 'KeyV' && !event.repeat) {
-      scene.center();
-      return;
-    }
-    if (event.code === 'KeyC' && !event.repeat) {
       event.preventDefault();
       toggleView();
       return;
@@ -382,7 +378,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
       compassDegrees = degrees;
       compassStrip.style.transform = `translateX(${(compassStart - degrees) * pixelsPerDegree}px)`;
     }
-    scene.render(displayed, paused ? 0 : elapsed, clock.seconds - before, view, snapCamera);
+    scene.render(displayed, paused ? 0 : elapsed, clock.seconds - before, view, snapCamera, now);
     snapCamera = false;
     requestAnimationFrame(tick);
   }

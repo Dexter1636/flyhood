@@ -23,7 +23,7 @@ async page => {
   async function chooseRate(value) {
     const rate = sample.locator('#flight-rate');
     if (await rate.textContent() !== `${value}×`) await rate.click();
-    assert(await rate.textContent() === `${value}×`, 'diagnostic rate cycle is incorrect');
+    assert(await rate.textContent() === `${value}×`, 'rate cycle is incorrect');
   }
   const pause = () => sample.locator('#flight-pause').click();
   const assert = (condition, reason) => { if (!condition) throw new Error(reason); };
@@ -70,7 +70,7 @@ async page => {
 
   try {
     await sample.bringToFront();
-    await sample.goto(`${origin}/?mode=flight&measure=1&stress=1`);
+    await sample.goto(`${origin}/?mode=flight&measure=1`);
     await wait(() => window.flyhoodFlight?.().paused);
     const environment = await sample.evaluate(() => {
       const gl = document.querySelector('canvas').getContext('webgl2');

@@ -3,6 +3,8 @@ import { radians } from './aircraft';
 import type { FlightState } from './dynamics';
 
 export type FlightView = 'chase' | 'cockpit';
+const returnDelayMs = 3000;
+const returnDurationMs = 600;
 
 export function createFlightCamera() {
   const camera = new PerspectiveCamera(58, 1, 1.5, 10000);
@@ -16,6 +18,13 @@ export function createFlightCamera() {
   let yaw = 0;
   let pitch = 0;
   let activeView: FlightView = 'chase';
+  let returning: { start: number; yaw: number; pitch: number } | undefined;
+
+  function center(): void {
+    yaw = 0;
+    pitch = 0;
+    returning = undefined;
+  }
 
   return {
     camera,
@@ -25,11 +34,23 @@ export function createFlightCamera() {
         : Math.atan2(Math.sin(nextYaw), Math.cos(nextYaw));
       pitch = Math.max(radians(-45), Math.min(radians(view === 'cockpit' ? 32 : 16), pitch - dy * 0.004));
     },
-    center() {
-      yaw = 0;
-      pitch = 0;
+    center,
+    beginLook() {
+      returning = undefined;
     },
-    update(state: FlightState, position: Vector3, attitude: Quaternion, view: FlightView, elapsed: number, snap: boolean) {
+    endLook(now: number) {
+      if (yaw !== 0 || pitch !== 0) returning = { start: now + returnDelayMs, yaw, pitch };
+    },
+    update(state: FlightState, position: Vector3, attitude: Quaternion, view: FlightView, elapsed: number, snap: boolean, now: number) {
+      // Use wall time so the return also works while paused and at accelerated rates.
+      if (returning && now >= returning.start) {
+        const t = Math.min(1, (now - returning.start) / returnDurationMs);
+        const remaining = 1 - t * t * (3 - 2 * t);
+        yaw = returning.yaw * remaining;
+        pitch = returning.pitch * remaining;
+        if (t === 1) center();
+      }
+
       const switched = view !== activeView;
       if (switched) {
         activeView = view;

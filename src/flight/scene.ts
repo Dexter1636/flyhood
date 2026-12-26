@@ -172,7 +172,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(measure ? 1 : Math.min(devicePixelRatio, 1.75));
   viewport.append(renderer.domElement);
-  const { camera, update: updateCamera, pan, center } = createFlightCamera();
+  const { camera, update: updateCamera, pan, center, beginLook, endLook } = createFlightCamera();
   const sun = new DirectionalLight(0xffe5c1, 1.85);
   sun.position.set(-380, 410, -650);
   const sky = createSky(haze, sun.position.clone().normalize());
@@ -254,14 +254,14 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   resize();
 
   return {
-    pan, center,
+    pan, center, beginLook, endLook,
     metrics() {
       return {
         drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
         eye: camera.position.toArray(), rotation: camera.quaternion.toArray(), fov: camera.fov,
       };
     },
-    render(state: FlightState, elapsed: number, simulated: number, view: FlightView, snap: boolean) {
+    render(state: FlightState, elapsed: number, simulated: number, view: FlightView, snap: boolean, now: number) {
       plane.position.set(...state.position);
       plane.rotation.set(state.pitch, -state.heading, -state.bank, 'YXZ');
       aircraft.visible = view === 'chase';
@@ -283,7 +283,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
       shadow.material.opacity = 0.28 * Math.max(0, 1 - state.position[1] / 34);
       shadow.visible = shadow.material.opacity > 0;
 
-      updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap);
+      updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap, now);
       sky.position.copy(camera.position);
       renderer.render(scene, camera);
     },
