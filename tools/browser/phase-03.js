@@ -60,6 +60,34 @@ async page => {
     return result;
   }
 
+  async function sampleCabinBottom(screenshot = false) {
+    const views = [['down', 0], ['left', 355], ['right', -355]];
+    const results = [];
+    for (const [name, dx] of views) {
+      await sample.mouse.move(960, 535);
+      await sample.mouse.down({ button: 'left' });
+      await sample.mouse.move(960 + dx, 315, { steps: 7 });
+      const rgba = await sample.evaluate(() => new Promise(resolve => requestAnimationFrame(() => {
+        const source = document.querySelector('#viewport canvas');
+        const canvas = document.createElement('canvas');
+        canvas.width = 40;
+        canvas.height = 20;
+        const paint = canvas.getContext('2d');
+        paint.drawImage(source, source.width * 0.35, source.height * 0.70, source.width * 0.30, source.height * 0.24,
+          0, 0, canvas.width, canvas.height);
+        resolve([...paint.getImageData(0, 0, canvas.width, canvas.height).data]);
+      })));
+      if (screenshot && name === 'down') await shot('cabin-bottom');
+      results.push({ name, rgba });
+      await sample.mouse.up({ button: 'left' });
+      await sample.keyboard.press('v');
+      await waitForView('chase');
+      await sample.keyboard.press('v');
+      await waitForView('cockpit');
+    }
+    return results;
+  }
+
   function sampleFrames(count) {
     return sample.evaluate(async count => {
       const intervals = [];
@@ -178,6 +206,10 @@ async page => {
       'cockpit view did not follow the drag around the seat');
     await shot('mouse-look');
     const cockpitReturn = await observeReturn('rotation', cockpitGround.render.rotation, cockpitLook.render.rotation, cockpitReleasedAt);
+    checkpoint = 'cabin bottom at runway spawn';
+    const cabinOnGround = await sampleCabinBottom(true);
+
+    checkpoint = 'cockpit takeoff';
     await click('#flight-pause');
     await wait(() => window.flyhoodFlight().audio.context === 'running' && window.flyhoodFlight().audio.rms > 0.01);
     const idle = (await read()).audio;
@@ -194,9 +226,28 @@ async page => {
     await sample.keyboard.up('s');
     await wait(() => window.flyhoodFlight().readings.height > 4);
 
-    checkpoint = 'airborne view switching, chase turn and instruments';
+    checkpoint = 'cabin bottom in cruise';
     await chooseScenario('cruise');
     assert((await read()).view === 'cockpit', 'reset changed the selected view');
+    const cabinInAir = await sampleCabinBottom();
+    // The two locations have different ground underneath. The footwell should
+    // render almost the same, allowing for the slight change in aircraft pitch.
+    const cabinBottom = cabinOnGround.map(({ name, rgba }, viewIndex) => {
+      let differentPixels = 0;
+      let visiblePixels = 0;
+      const current = cabinInAir[viewIndex].rgba;
+      for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i + 3] === 255 && current[i + 3] === 255 && rgba[i + 1] > 10) visiblePixels++;
+        if (Math.max(Math.abs(rgba[i] - current[i]), Math.abs(rgba[i + 1] - current[i + 1]),
+          Math.abs(rgba[i + 2] - current[i + 2])) > 12) differentPixels++;
+      }
+      const pixels = rgba.length / 4;
+      assert(visiblePixels === pixels && differentPixels <= pixels * 0.01,
+        `cabin bottom changed with terrain below when looking ${name}: ${differentPixels} / ${pixels}`);
+      return { view: name, comparedPixels: pixels, differentPixels };
+    });
+
+    checkpoint = 'airborne view switching, chase turn and instruments';
     await menuAction('#flight-view');
     await waitForView('chase');
     await click('#flight-pause');
@@ -343,6 +394,7 @@ async page => {
         rateCycle: [1, 5, 10, 1],
       },
       cockpitDrag: { yawDelta, pitchDelta },
+      cabinBottom,
       brakeFeedback: { brakeColor, groundOnly: true, clearsOnReleasePauseBlurAndReset: true },
       audio: {
         idle, powered, mutedRms: muted.audio.rms, pausedRms: paused.audio.rms,

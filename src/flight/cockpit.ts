@@ -28,6 +28,18 @@ export function createCockpit() {
   fascia.add(new Mesh(new BoxGeometry(1.54, 0.35, 0.13), panel), lowerPanel);
   cockpit.add(fascia);
 
+  // Overlap the floor with the doors and both end panels so low sightlines
+  // stay inside the cabin even when the pilot looks down and to the side.
+  const floor = new Mesh(new BoxGeometry(1.54, 0.07, 2.26), lining);
+  floor.position.set(0, -0.16, -0.86);
+  const mat = new Mesh(new BoxGeometry(1.24, 0.014, 1.8), trim);
+  mat.position.set(0, -0.12, -0.86);
+  const footwell = new Mesh(new BoxGeometry(1.52, 0.24, 0.14), panel);
+  footwell.position.set(0, -0.066, -1.90);
+  const aftPanel = new Mesh(new BoxGeometry(1.54, 0.64, 0.07), lining);
+  aftPanel.position.set(0, 0.175, 0.246);
+  cockpit.add(floor, mat, footwell, aftPanel);
+
   for (const side of [-1, 1]) {
     // Windshield posts frame the panel and leave the runway open through the middle.
     const bottom = new Vector3(side * 0.77, 0.59, -1.95);
