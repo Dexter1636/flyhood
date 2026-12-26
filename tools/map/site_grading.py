@@ -9,7 +9,7 @@ from terrain import STEP, triangle_height
 FEATHER_CELLS = 2.5
 
 
-def grade_landmark_sites(grid, world, landmarks, grades):
+def grade_landmark_sites(grid, world, landmarks, grades, footprints=None):
     west, north, _, _ = world
     rows, columns = grid.shape
     pinned = {}
@@ -20,14 +20,21 @@ def grade_landmark_sites(grid, world, landmarks, grades):
     for name, grade in grades.items():
         x, z = landmarks[name]
         column, row = (x - west) / STEP, (z - north) / STEP
-        width, depth = (metres / STEP for metres in grade["extentM"])
-        yaw, level = grade["yaw"], grade["heightDm"]
-        corners = [(-width / 2, -depth / 2), (width / 2, -depth / 2),
-                   (width / 2, depth / 2), (-width / 2, depth / 2)]
+        level = grade["heightDm"]
+        layout = (footprints or {}).get(name)
+        if layout:
+            perimeter, yaw = layout["rings"][0], layout["yaw"]
+        else:
+            width, depth = grade["extentM"]
+            yaw = grade["yaw"]
+            perimeter = [(-width / 2, -depth / 2), (width / 2, -depth / 2),
+                         (width / 2, depth / 2), (-width / 2, depth / 2)]
         footprint = Polygon([
-            (column + u * cos(yaw) + v * sin(yaw), row - u * sin(yaw) + v * cos(yaw))
-            for u, v in corners
+            (column + (u * cos(yaw) + v * sin(yaw)) / STEP, row + (-u * sin(yaw) + v * cos(yaw)) / STEP)
+            for u, v in perimeter
         ])
+        if layout:
+            footprint = footprint.buffer(3 / STEP)
 
         # Pin every vertex of each triangle under the structure, including across tile edges.
         left, top, right, bottom = footprint.bounds

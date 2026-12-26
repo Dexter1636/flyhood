@@ -63,6 +63,14 @@ async page => {
       await page.mouse.up();
       await settled(tile);
       await screenshot(`${name}-ground`);
+      if (name === 'bund') {
+        await page.mouse.move(960, 405);
+        await page.mouse.down();
+        await page.mouse.move(960, 605, { steps: 10 });
+        await page.mouse.up();
+        await settled(tile);
+        await screenshot('bund-plan');
+      }
     }
   }
   await selector.selectOption('nanpu');

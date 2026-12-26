@@ -1,4 +1,5 @@
-import { BoxGeometry, CylinderGeometry, LatheGeometry, Vector2 } from 'three';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Vector2 } from 'three';
+import { polygonShape, type Point, type Rings } from './map-shape';
 import { SceneMesh } from './scene-mesh';
 
 const stone = 0xb6a68e;
@@ -8,23 +9,37 @@ const slate = 0x5f6964;
 const copper = 0x46776a;
 const red = 0xb63527;
 
-function cornicedBlock(model: SceneMesh, width: number, depth: number, floors: number, bays: number, y = 0) {
-  const height = 5 + floors * 4;
-  const face = depth / 2;
-  model.box(stone, [0, y + height / 2, 0], [width, height, depth]);
-  model.box(trim, [0, y + 3, 0], [width + 0.8, 0.8, depth + 0.8]);
-  model.box(trim, [0, y + height, 0], [width + 1.5, 1.5, depth + 1.5]);
-  model.box(slate, [0, y + height + 1, 0], [width - 2, 1, depth - 2]);
-  for (const side of [-1, 1]) {
-    for (let bay = 0; bay < bays; bay++) {
-      const x = (bay - (bays - 1) / 2) * (width - 2) / bays;
-      model.box(trim, [x, y + 12, side * face], [2.8, 16, 0.85]);
-      for (let floor = 0; floor < floors; floor++) {
-        model.box(glass, [x, y + 6.5 + floor * 4, side * (face + 0.48)], [1.75, 2.55, 0.14]);
-      }
+export type LandmarkFootprint = {
+  yaw: number;
+  facadeWidth: number;
+  rings: Rings;
+  tower?: Point;
+};
+
+function footprintBlock(model: SceneMesh, rings: Rings, height: number) {
+  const outline = polygonShape(rings);
+  for (const [color, bottom, depth] of [[stone, 0, height], [slate, height, 0.65]] as const) {
+    model.add(color, new ExtrudeGeometry(outline, { depth, bevelEnabled: false })
+      .rotateX(-Math.PI / 2).translate(0, bottom, 0));
+  }
+}
+
+function facade(model: SceneMesh, width: number, floors: number, bays: number,
+  [x, z]: Point = [0, 0], yaw = 0) {
+  function detail(color: number, offset: number, y: number, depth: number,
+    dimensions: [number, number, number]) {
+    model.add(color, new BoxGeometry(...dimensions).translate(offset, y, depth)
+      .rotateY(yaw).translate(x, 0, z));
+  }
+  detail(trim, 0, 3, 0, [width, 0.8, 0.55]);
+  detail(trim, 0, 5 + floors * 4, 0, [width, 1.4, 0.85]);
+  for (let bay = 0; bay < bays; bay++) {
+    const offset = (bay - (bays - 1) / 2) * (width - 2) / bays;
+    detail(trim, offset, 12, 0, [2.8, 16, 0.85]);
+    for (let floor = 0; floor < floors; floor++) {
+      detail(glass, offset, 6.5 + floor * 4, 0.48, [1.75, 2.55, 0.14]);
     }
   }
-  return height;
 }
 
 function profile(model: SceneMesh, color: number, ring: [number, number][], z: number, widthRatio = 1, segments = 32) {
@@ -32,76 +47,79 @@ function profile(model: SceneMesh, color: number, ring: [number, number][], z: n
   model.add(color, shell.scale(widthRatio, 1, 1).translate(0, 0, z));
 }
 
-export function createBundCustoms() {
+export function createBundCustoms(layout: LandmarkFootprint) {
   const model = new SceneMesh();
-  const roof = cornicedBlock(model, 36, 24, 5, 7);
-  model.box(stone, [0, 19, -3], [14, 38, 14]);
-  model.box(trim, [0, 40, 5.6], [11.8, 30, 11.8]);
-  model.box(stone, [0, 49, 5.6], [10.7, 11, 10.7]);
-  model.box(trim, [0, 55, 5.6], [13.4, 1.4, 13.4]);
-  model.box(slate, [0, 61, 5.6], [4.4, 1.8, 4.4]);
-  const cap = new CylinderGeometry(2.7, 6.1, 5.6, 4).rotateY(Math.PI / 4);
-  model.add(slate, cap.translate(0, 58, 5.6));
-  model.box(trim, [0, 33, 5.6], [12.8, 0.9, 12.8]);
+  const roof = 25;
+  footprintBlock(model, layout.rings, roof);
+  facade(model, layout.facadeWidth, 5, 7);
+  if (!layout.tower) throw new Error('Missing Customs House clock tower position.');
+  const [x, z] = layout.tower;
+  model.box(stone, [x, 30.5, z], [11.5, 11, 11.5]);
+  model.box(trim, [x, 40, z], [10, 30, 10]);
+  model.box(stone, [x, 49, z], [9.3, 11, 9.3]);
+  model.box(trim, [x, 55, z], [11.6, 1.4, 11.6]);
+  model.box(slate, [x, 61, z], [4.4, 1.8, 4.4]);
+  const cap = new CylinderGeometry(2.7, 5.1, 5.6, 4).rotateY(Math.PI / 4);
+  model.add(slate, cap.translate(x, 58, z));
+  model.box(trim, [x, 33, z], [11, 0.9, 11]);
 
   for (let side = 0; side < 4; side++) {
     const angle = side * Math.PI / 2;
-    for (const [radius, depth, distance, color] of [[4, 0.35, 5.44, glass], [3.15, 0.17, 5.68, 0xf2e7c8]] as const) {
+    for (const [radius, depth, distance, color] of [[3.75, 0.35, 5.0, glass], [3.0, 0.17, 5.24, 0xf2e7c8]] as const) {
       model.add(color, new CylinderGeometry(radius, radius, depth, 24).rotateX(Math.PI / 2)
-        .translate(0, 0, distance).rotateY(angle).translate(0, 49, 5.6));
+        .translate(0, 0, distance).rotateY(angle).translate(x, 49, z));
     }
-    for (const [width, height, x, y] of [[0.46, 3.4, 0, 0.8], [2.75, 0.46, -0.7, 0]] as const) {
+    for (const [width, height, handX, y] of [[0.46, 3.4, 0, 0.8], [2.75, 0.46, -0.7, 0]] as const) {
       model.add(glass, new BoxGeometry(width, height, 0.14)
-        .translate(x, y, 5.83).rotateY(angle).translate(0, 49, 5.6));
+        .translate(handX, y, 5.39).rotateY(angle).translate(x, 49, z));
     }
   }
-  for (const x of [-13, 13]) model.box(trim, [x, roof + 3.3, 8], [5, 5.6, 6]);
-  const landmark = model.build();
-  landmark.rotation.y = 1.46;
-  return landmark;
+  for (const offset of [-13, 13]) model.box(trim, [offset, roof + 3.3, -3], [5, 5.6, 6]);
+  return model.build();
 }
 
-export function createBundBank() {
+export function createBundBank(layout: LandmarkFootprint) {
   const model = new SceneMesh();
-  const roof = cornicedBlock(model, 84, 57, 4, 13);
-  model.box(trim, [0, 16.8, 29.5], [31, 1.7, 3]);
-  model.box(stone, [0, 14.4, 29.6], [29, 3.2, 2.7]);
-  model.box(trim, [0, 12.9, 29.4], [31, 0.9, 2.5]);
+  const roof = 21;
+  footprintBlock(model, layout.rings, roof);
+  facade(model, layout.facadeWidth, 4, 13);
+  model.box(trim, [0, 16.8, 0.85], [31, 1.7, 3]);
+  model.box(stone, [0, 14.4, 0.95], [29, 3.2, 2.7]);
+  model.box(trim, [0, 12.9, 0.85], [31, 0.9, 2.5]);
   for (const x of [-11, -6.6, -2.2, 2.2, 6.6, 11]) {
-    model.add(trim, new CylinderGeometry(0.83, 1.12, 11.9, 10).translate(x, 6.8, 30.8));
-    model.box(trim, [x, 0.8, 30.8], [2.5, 1.8, 2.6]);
+    model.add(trim, new CylinderGeometry(0.83, 1.12, 11.9, 10).translate(x, 6.8, 1.55));
+    model.box(trim, [x, 0.8, 1.55], [2.5, 1.8, 2.6]);
   }
-  profile(model, stone, [[14.8, roof], [14.8, 30], [15.2, 31]], 12);
-  profile(model, 0x61877e, [[15.2, 31], [14.45, 36], [11.7, 40.3], [7.5, 43.1], [2.6, 44.8]], 12);
-  profile(model, trim, [[2.6, 44.5], [2.6, 47], [0.3, 49]], 12, 1, 16);
-  const landmark = model.build();
-  landmark.rotation.y = 1.41;
-  return landmark;
+  profile(model, stone, [[12, roof], [12, 30], [12.4, 31]], -13);
+  profile(model, 0x61877e, [[12.4, 31], [11.8, 36], [9.6, 40.3], [6.1, 43.1], [2.6, 44.8]], -13);
+  profile(model, trim, [[2.6, 44.5], [2.6, 47], [0.3, 49]], -13, 1, 16);
+  return model.build();
 }
 
-export function createPeaceHotel() {
+export function createPeaceHotel(layout: LandmarkFootprint) {
   const model = new SceneMesh();
-  cornicedBlock(model, 69, 110, 6, 11);
-  model.box(stone, [0, 17, -43], [68, 34, 45]);
-  model.box(slate, [0, 35, -43], [66, 1, 43]);
-  const towerX = -17;
-  const towerZ = 46;
-  model.box(stone, [towerX, 19, towerZ], [29, 38, 23]);
-  model.box(trim, [towerX, 31, towerZ], [30.5, 1.25, 24.5]);
-  model.box(trim, [towerX, 38, towerZ], [30.5, 1.3, 24.5]);
-  model.box(stone, [towerX, 40, towerZ], [19, 5, 19]);
-  model.box(trim, [towerX, 43, towerZ], [19.5, 1.4, 19.5]);
-  for (let floor = 0; floor < 7; floor++) {
-    for (const bay of [-1, 0, 1]) {
-      model.box(glass, [towerX + bay * 6.4, 6 + floor * 4.2, 57.55], [2.3, 2.4, 0.22]);
+  footprintBlock(model, layout.rings, 34);
+  facade(model, layout.facadeWidth, 7, 5);
+  const outer = layout.rings[0]!;
+  for (const [index, [x, z]] of outer.entries()) {
+    const [nextX, nextZ] = outer[(index + 1) % outer.length]!;
+    if (x < 0 && nextX < 0 && nextZ - z > 50) {
+      const width = Math.hypot(nextX - x, nextZ - z);
+      facade(model, width, 7, Math.round(width / 6), [(x + nextX) / 2, (z + nextZ) / 2],
+        Math.atan2(z - nextZ, nextX - x));
     }
   }
-  model.add(copper, new CylinderGeometry(1.4, 13.3, 30, 4).rotateY(Math.PI / 4)
-    .translate(towerX, 58.2, towerZ));
-  model.box(trim, [towerX, 73.8, towerZ], [1.6, 2.8, 1.6]);
-  const landmark = model.build();
-  landmark.rotation.y = 1.39;
-  return landmark;
+  // The crown occupies the river end on the Nanjing Road side of the footprint.
+  const x = -2;
+  const z = -11;
+  model.box(stone, [x, 37, z], [18, 8, 18]);
+  model.box(trim, [x, 41, z], [18.5, 1.3, 18.5]);
+  model.box(stone, [x, 42, z], [15, 4, 15]);
+  model.box(trim, [x, 44, z], [15.5, 1.4, 15.5]);
+  model.add(copper, new CylinderGeometry(1.4, 11.0, 29, 4).rotateY(Math.PI / 4)
+    .translate(x, 58.5, z));
+  model.box(trim, [x, 74, z], [1.6, 2.8, 1.6]);
+  return model.build();
 }
 
 export function createChinaArtMuseum() {

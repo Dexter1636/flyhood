@@ -138,10 +138,13 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     last_z = max(last_z, *(z for _, z in tiles))
     world = (*tile_bounds((first_x, first_z))[:2], *tile_bounds((last_x, last_z))[2:])
     grid = read_heights(dem, crs, origin, world)
+    landmark_footprints = features.get("landmarkFootprints", {})
     elevated = {}
     graded_sites = {}
     if visuals:
-        graded_sites = grade_landmark_sites(grid, world, landmarks, visuals.get("landmarkGrades", {}))
+        graded_sites = grade_landmark_sites(
+            grid, world, landmarks, visuals.get("landmarkGrades", {}), landmark_footprints,
+        )
 
         def height_at(x, z):
             return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
@@ -172,6 +175,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         report["tools"]["pyosmium"] = version("osmium")
     if visuals:
         report["landmarks"] = landmarks
+    if landmark_footprints:
+        report["landmarkFootprints"] = landmark_footprints
     if graded_sites:
         report["landmarkGrades"] = graded_sites
     if elevated:
@@ -189,6 +194,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             identifier = f"{x}_{z}"
             bounds = tile_bounds(index)
             tile = tile_with_terrain(tiles.get(index, empty), bounds, grid, world)
+            if layouts := {name: landmark_footprints[name]
+                           for name in tile["landmarks"] if name in landmark_footprints}:
+                tile["landmarkFootprints"] = layouts
             tile.update(elevated.get(index, {}))
             name = f"{identifier}.tile"
             file = staged / name

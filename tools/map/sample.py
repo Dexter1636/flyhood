@@ -16,6 +16,7 @@ from shapely import LineString, Polygon, box, transform, unary_union
 from shapely.ops import polygonize_full
 
 from areas import CORE, CORE_FILES, CRS, LANDMARK_WAYS, NEIGHBORHOOD
+from landmark_layout import layout_for_frontage
 
 PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
 ORIGIN = PROJECT.transform(121.5, 31.236)
@@ -173,6 +174,23 @@ def aeroway_width(properties):
     return tagged if tagged is not None and 5 <= tagged <= 120 else default
 
 
+def landmark_footprint(name, parts, placement, elements, project):
+    if len(parts) != 1:
+        raise ValueError(f"Expected one footprint for landmark {name}")
+    polygon = parts[0]
+    nodes = (elements["node"][node_id] for node_id in placement["nodes"])
+    start, end = [project(float(node.attrib["lon"]), float(node.attrib["lat"])) for node in nodes]
+    if any(polygon.exterior.distance(shapely.Point(point)) > 0.02 for point in (start, end)):
+        raise ValueError(f"Landmark frontage does not align with the footprint: {name}")
+    anchor, layout, local = layout_for_frontage(polygon, start, end)
+    if tower_way := placement.get("towerWay"):
+        tower = feature_polygon(elements["way"][tower_way], elements)
+        if tower is None or not tower.is_valid:
+            raise ValueError(f"Invalid tower footprint for landmark {name}")
+        layout["tower"] = local(*project(*tower.centroid.coords[0]))
+    return anchor, layout
+
+
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
             river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None):
     elements, raw_counts = read_osm(paths)
@@ -185,6 +203,9 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
     replacements = visuals["buildingReplacements"] if visuals else {}
     elevated_ways = visuals["elevatedWays"] if visuals else {}
+    frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
+    if frontages:
+        layers["landmarkFootprints"] = {}
     if elevated_ways:
         layers["elevatedRoads"] = {}
     if include_aeroways:
@@ -252,7 +273,14 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     feature_id = f"{kind}/{key}"
                     if feature_id in replacements:
                         if replacement := replacements[feature_id]:
-                            landmarks[replacement] = points([projected.centroid.coords[0]])[0]
+                            if replacement in frontages:
+                                anchor, layout = landmark_footprint(
+                                    replacement, parts, frontages[replacement], elements, project,
+                                )
+                                landmarks[replacement] = anchor
+                                layers["landmarkFootprints"][replacement] = layout
+                            else:
+                                landmarks[replacement] = points([projected.centroid.coords[0]])[0]
                         # Preserve the palette sequence of the surrounding buildings.
                         layers[layer].extend({"replaced": True} for _ in parts)
                         continue

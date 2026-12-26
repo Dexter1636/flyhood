@@ -1,0 +1,195 @@
+{
+  "layouts": {
+    "bund-customs": {
+      "sourceOuterOsmWay": 178407318,
+      "facadeNodes": [
+        1887554991,
+        1887554973
+      ],
+      "facadeMidpointMetres": [
+        -1371.5900000000001,
+        -309.97
+      ],
+      "previousYawDegrees": 83.65,
+      "correctedYawDegrees": 95.79,
+      "courtyards": 0,
+      "footprintOverlap": 0.99953,
+      "distanceToZhongshanRoadCentrelineMetres": 21.7
+    },
+    "bund-bank": {
+      "sourceOuterOsmWay": 178407325,
+      "facadeNodes": [
+        1887554933,
+        1887555014
+      ],
+      "facadeMidpointMetres": [
+        -1361.0700000000002,
+        -238.32000000000005
+      ],
+      "previousYawDegrees": 80.79,
+      "correctedYawDegrees": 96.37,
+      "courtyards": 1,
+      "footprintOverlap": 0.99955,
+      "distanceToZhongshanRoadCentrelineMetres": 18.7
+    },
+    "peace-hotel": {
+      "sourceOuterOsmWay": 177998986,
+      "facadeNodes": [
+        13886804647,
+        1883880247
+      ],
+      "facadeMidpointMetres": [
+        -1390.72,
+        -587.15
+      ],
+      "previousYawDegrees": 79.64,
+      "correctedYawDegrees": 90.26,
+      "courtyards": 3,
+      "footprintOverlap": 0.99967,
+      "distanceToZhongshanRoadCentrelineMetres": 18.4
+    }
+  },
+  "browser": {
+    "canvas": [
+      1920,
+      1080
+    ],
+    "grounding": [
+      {
+        "name": "bund-customs",
+        "level": 5.4,
+        "points": [
+          [
+            -1383,
+            -309
+          ],
+          [
+            -1394,
+            -325
+          ],
+          [
+            -1373,
+            -296
+          ]
+        ],
+        "sampled": [
+          5.4,
+          5.4,
+          5.4
+        ]
+      },
+      {
+        "name": "bund-bank",
+        "level": 5.4,
+        "points": [
+          [
+            -1392,
+            -237
+          ],
+          [
+            -1410,
+            -269
+          ],
+          [
+            -1369,
+            -209
+          ]
+        ],
+        "sampled": [
+          5.4,
+          5.4,
+          5.4
+        ]
+      },
+      {
+        "name": "peace-hotel",
+        "level": 5.4,
+        "points": [
+          [
+            -1469,
+            -586
+          ],
+          [
+            -1515,
+            -607
+          ],
+          [
+            -1424,
+            -575
+          ]
+        ],
+        "sampled": [
+          5.4,
+          5.4,
+          5.4
+        ]
+      },
+      {
+        "name": "china-art-museum",
+        "level": 4.4,
+        "points": [
+          [
+            -1034,
+            5476
+          ],
+          [
+            -1092,
+            5429
+          ],
+          [
+            -976,
+            5522
+          ]
+        ],
+        "sampled": [
+          4.4,
+          4.4,
+          4.4
+        ]
+      },
+      {
+        "name": "expo-arena",
+        "level": 5.1,
+        "points": [
+          [
+            -1147,
+            4973
+          ],
+          [
+            -1204,
+            4970
+          ],
+          [
+            -1090,
+            4978
+          ]
+        ],
+        "sampled": [
+          5.1,
+          5.1,
+          5.1
+        ]
+      }
+    ],
+    "run": {
+      "route": "nanpu",
+      "startedMs": 2857.1,
+      "endedMs": 20157.1,
+      "frames": 1038,
+      "p50Ms": 16.69999999999891,
+      "p95Ms": 17.900000000000546,
+      "maxMs": 18.700000000000728,
+      "over50Ms": 0,
+      "maxDrawCalls": 100,
+      "maxTriangles": 166088,
+      "uncoveredFrames": 0,
+      "peakTiles": 38
+    },
+    "errors": []
+  },
+  "package": {
+    "packageBytes": 34112092,
+    "seamsChecked": 4981,
+    "connectedCrossTileDeckEdges": 32
+  }
+}
