@@ -49,4 +49,4 @@ out geom;
 
 ## 03 实际使用
 
-- 天空渐变、驾驶舱几何与仪表盘为程序化原创，沿用系统字体。发动机脉冲、气流噪声及接地反馈由 Web Audio 在运行时生成。 [驾驶舱](../src/flight/cockpit.ts) · [声音](../src/flight/audio.ts)
+- 天空渐变、驾驶舱几何与六联仪表为程序化原创，沿用系统字体。发动机脉冲、气流噪声及接地反馈由 Web Audio 在运行时生成。 [驾驶舱](../src/flight/cockpit.ts) · [仪表](../src/flight/instruments.ts) · [声音](../src/flight/audio.ts)

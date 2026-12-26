@@ -81,6 +81,7 @@ async page => {
     const ground = await read();
     assert(ground.view === 'chase' && ground.paused && ground.audio.context === 'uninitialized',
       'cold start should be paused in chase with audio uninitialized');
+    assert(eyeDistance(ground) > 18 && ground.render.fov === 58, 'chase camera is too tight on the aircraft');
 
     checkpoint = 'cockpit, ground roll and takeoff';
     await sample.keyboard.press('c');
@@ -115,14 +116,17 @@ async page => {
     const chase = await sampleFrames(150);
     await sample.keyboard.up('d');
     const turning = await read();
-    assert(turning.state.bank > 0.25 && eyeDistance(turning) > 12 && chase.largestAngle < 4,
-      'chase did not follow the turn continuously');
+    assert(turning.state.bank > 0.5 && eyeDistance(turning) > 17 && chase.largestAngle < 4,
+      'chase did not follow the bank continuously at the wider distance');
+    assert(turning.state.turnPitch > 0.01 && turning.state.turnPitch < 0.04,
+      'bank did not add partial back pressure');
     await shot('chase');
     await sample.keyboard.press('c');
     await waitForView('cockpit');
     const switched = await read();
     assert(eyeDistance(switched) < 2.2 && switched.steps >= turning.steps && switched.seconds > 2,
       'in-flight switch restarted the clock or misplaced the cockpit');
+    await shot('cockpit-right');
     const cockpit = await sampleFrames(120);
     assert(cockpit.largestAngle < 4, 'cockpit flicked during roll-out');
     const hud = await sample.evaluate(() => Object.fromEntries(
@@ -133,6 +137,14 @@ async page => {
       && Math.abs(Number(hud.height) - inCruise.readings.height) < 3
       && /^\d{3}$/.test(hud.heading), 'HUD does not reflect flight readings');
     await shot('cockpit');
+    const compass = await sample.locator('.compass-strip').evaluate(strip => strip.style.transform);
+    assert(compass.startsWith('translateX(') && parseFloat(compass.slice(11)) < -180,
+      'heading tape did not follow the turn');
+    await sample.keyboard.down('a');
+    await wait(() => window.flyhoodFlight().state.bank < -0.42);
+    await shot('cockpit-left');
+    await sample.keyboard.up('a');
+    await wait(() => Math.abs(window.flyhoodFlight().state.bank) < 0.025);
 
     checkpoint = 'mute, pause, and acceleration';
     await click('#flight-sound');
@@ -177,10 +189,18 @@ async page => {
     const reset = await read();
     assert(reset.steps === 0 && reset.paused && reset.view === 'cockpit', 'reset lost the cockpit or failed to pause');
 
+    checkpoint = 'compact cockpit framing';
+    await sample.setViewportSize({ width: 1280, height: 720 });
+    await wait(() => document.querySelector('canvas').width === 1280);
+    const dockRight = await sample.locator('.flight-dock').evaluate(dock => dock.getBoundingClientRect().right);
+    assert(dockRight < 360, 'compact cockpit controls cover the lower instruments');
+    await shot('compact');
+
     const thirdParty = [...requests].filter(url => !url.startsWith(origin + '/'));
     assert(!errors.length && !thirdParty.length, JSON.stringify({ errors, thirdParty }));
     return {
       environment, chase, cockpit, fast, approach, hud,
+      framing: { eyeDistance: eyeDistance(ground), verticalFov: ground.render.fov, compass, compactDockRight: dockRight },
       audio: {
         idle, powered, mutedRms: muted.audio.rms, pausedRms: paused.audio.rms,
         engineHzAt5x: fastAudio.engineHz, touchdowns: landed.audio.feedbackCount,

@@ -76,9 +76,10 @@ test('mixed rudder turns the nose during bank-in and stays coordinated through r
     const firstStep = step(spawns.cruise, { roll: side });
     assert.ok(firstStep.rollRate * side > 0 && firstStep.rollRate * side < trainer.controls.maxRollRate / 4);
     assert.ok(firstStep.yawRate * side > 0 && firstStep.yawRate * side < radians(0.5));
-    const entry = fly(spawns.cruise, 0.4, () => ({ roll: side }));
-    assert.ok(entry.bank * side > radians(8));
+    const entry = fly(spawns.cruise, 0.5, () => ({ roll: side }));
+    assert.ok(entry.bank * side > radians(7) && entry.bank * side < radians(13));
     assert.ok(Math.sin(entry.heading) * side > radians(0.4));
+    assert.ok(Math.sin(entry.heading) * side < radians(1));
     const turning = fly(spawns.cruise, 6, state => {
       record(state);
       return { roll: side };
@@ -111,12 +112,31 @@ test('short taps and reversals limit yaw without a flat spin across north', () =
   assert.ok(settled.heading > radians(357));
 
   const right = fly(spawns.cruise, 3, () => ({ roll: 1 }));
-  const reversed = fly(right, 3, state => {
+  const crossover = fly(right, 1, () => ({ roll: -1 }));
+  assert.ok(crossover.bank > 0 && crossover.yawRate > 0);
+  const reversed = fly(crossover, 2.5, state => {
     assert.ok(Math.abs(state.yawRate) <= trainer.controls.rudder.maxYawRate);
     return { roll: -1 };
   });
   assert.ok(reversed.bank < radians(-30) && reversed.yawRate < radians(-4));
   assert.ok(reversed.heading < right.heading);
+});
+
+test('a bank adds partial back pressure and releases it on roll-out without changing pitch trim', () => {
+  const turn = { ...neutral, roll: 1 };
+  const bareAircraft = { ...trainer, controls: { ...trainer.controls, turnPitchGain: 0 } };
+  let bare = spawns.cruise;
+  for (let i = 0; i < 360; i++) bare = stepFlight(bare, turn, bareAircraft, surface, fixedStep);
+
+  const banked = fly(spawns.cruise, 6, () => turn);
+  assert.ok(banked.pitch > bare.pitch + radians(1) && banked.pitch < bare.pitch + radians(2));
+  assert.ok(banked.position[1] > bare.position[1] + 2 && banked.position[1] < spawns.cruise.position[1]);
+  assert.ok(Math.abs(fly(banked, 4).pitch - spawns.cruise.pitch) < radians(0.03));
+  const pressed = fly(banked, 0.5, () => ({ roll: 1, pitch: -1 }));
+  assert.ok(pressed.pitch < banked.pitch - radians(3));
+
+  const alreadyNearStall = { ...banked, velocity: [0, -5, -22], pitch: radians(14), turnPitch: 0 };
+  assert.equal(step(alreadyNearStall, turn).turnPitch, 0);
 });
 
 test('short pitch commands set a new nose angle, which survives speed and vertical velocity changes', () => {
@@ -173,10 +193,14 @@ test('sweep catches a fast descent at the contact point, including on an elevate
 
 test('render interpolation crosses north by the shorter angle without altering simulation state', () => {
   const before = { ...spawns.cruise, heading: radians(359) };
-  const after = { ...spawns.cruise, heading: radians(1), position: [0, 600, 100] };
+  const after = { ...spawns.cruise, heading: radians(1), position: [0, 600, 100], velocity: [4, -2, -41],
+    rollRate: 0.2, yawRate: 0.1 };
   const display = interpolateFlight(before, after, 0.5);
   assert.ok(Math.abs(Math.sin(display.heading)) < 1e-10 && Math.cos(display.heading) > 0.99);
   assert.equal(display.position[2], (before.position[2] + 100) / 2);
+  assert.deepEqual(display.velocity, [2, -1, -43]);
+  assert.equal(display.rollRate, 0.1);
+  assert.equal(display.yawRate, 0.05);
   assert.equal(before.heading, radians(359));
 });
 

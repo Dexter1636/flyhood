@@ -46,14 +46,62 @@
 .flight-telemetry output { font-size: 21px; line-height: 1; font-weight: 550; }
 
 .flight-compass {
-  min-width: 112px;
-  padding: 8px 11px 9px;
+  width: clamp(112px, 23vw, 276px);
+  padding: 4px 0 6px;
   border-radius: 9px;
   text-align: center;
   white-space: nowrap;
 }
 
-.flight-compass output { font-size: 19px; }
+.compass-readout {
+  position: relative;
+  padding-top: 4px;
+  line-height: 1;
+}
+
+.compass-readout::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-bottom-color: #eeca8d;
+}
+
+.compass-tape { position: relative; height: 24px; overflow: hidden; }
+.compass-tape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--flight-glass), transparent 11%, transparent 89%, var(--flight-glass));
+}
+.compass-strip { position: absolute; inset: 0 auto 0 50%; }
+.compass-mark {
+  position: absolute;
+  top: 0;
+  height: 23px;
+  transform: translateX(-50%);
+  color: var(--flight-muted);
+  font: 10px / 1.2 ui-monospace, monospace;
+}
+.compass-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 1px;
+  height: 4px;
+  background: #a4b7ab;
+}
+.compass-major::after { height: 7px; background: #dce9db; }
+.flight-compass output { font-size: 18px; }
+#flight-trend { color: #eeca8d; }
+.flight-power-track {
+  display: block;
+  height: 2px;
+  margin-top: 4px;
+  background: linear-gradient(to right, #eeca8d var(--flight-throttle, 0%), #49605a 0);
+}
 #flight-direction { display: inline-block; min-width: 2.3ch; margin-right: 7px; color: #eeca8d; }
 #flight-status {
   justify-self: end;
@@ -121,6 +169,10 @@
 
 @media (min-width: 900px) {
   .flight-panel[data-view="cockpit"] .flight-dock { left: 24px; transform: none; }
+}
+
+@media (min-width: 900px) and (max-width: 1450px) {
+  .flight-panel[data-view="cockpit"] .flight-dock { max-width: clamp(220px, 24vw, 308px); }
 }
 
 @media (max-width: 840px) {

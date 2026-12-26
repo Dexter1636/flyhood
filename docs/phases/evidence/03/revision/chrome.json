@@ -1,0 +1,94 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "visible": "visible",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "transferBytes": 170996
+  },
+  "chase": {
+    "frames": 150,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.100000000002183,
+    "maxMs": 17.599999999998545,
+    "over50Ms": 0,
+    "largestAngle": 0.12958072815817767,
+    "minEye": 535.7585538739795,
+    "maxDrawCalls": 72,
+    "maxTriangles": 7402
+  },
+  "cockpit": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.30000000000291,
+    "maxMs": 17.700000000004366,
+    "over50Ms": 0,
+    "largestAngle": 0.48563690393396847,
+    "minEye": 530.948018114252,
+    "maxDrawCalls": 67,
+    "maxTriangles": 3604
+  },
+  "fast": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.200000000004366,
+    "maxMs": 17.60000000000582,
+    "over50Ms": 0,
+    "largestAngle": 0.08144587662942006,
+    "minEye": 526.3377727526138,
+    "maxDrawCalls": 67,
+    "maxTriangles": 3604
+  },
+  "approach": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.30000000000291,
+    "maxMs": 17.69999999999709,
+    "over50Ms": 0,
+    "largestAngle": 2.4148365394514667e-06,
+    "minEye": 20.01902789660659,
+    "maxDrawCalls": 65,
+    "maxTriangles": 3518
+  },
+  "hud": {
+    "speed": "85",
+    "height": "529",
+    "vertical": "-0.2",
+    "heading": "020",
+    "throttle": "64"
+  },
+  "framing": {
+    "eyeDistance": 18.82153022471871,
+    "verticalFov": 58,
+    "compass": "translateX(-239.07px)",
+    "compactDockRight": 331.1953125
+  },
+  "audio": {
+    "idle": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.011555547106968676,
+      "engineHz": 28,
+      "airGain": 0,
+      "feedbackCount": 0
+    },
+    "powered": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.056323334132972115,
+      "engineHz": 52.04158963196008,
+      "airGain": 0.00014186128483809757,
+      "feedbackCount": 0
+    },
+    "mutedRms": 0.0019762664506266007,
+    "pausedRms": 0.0012612914339747304,
+    "engineHzAt5x": 48.411831736602636,
+    "touchdowns": 1
+  },
+  "thirdParty": [],
+  "errors": []
+}

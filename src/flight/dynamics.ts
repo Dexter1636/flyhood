@@ -11,6 +11,7 @@ export type FlightState = Readonly<{
   pitch: number;
   bank: number;
   pitchRate: number;
+  turnPitch: number;
   rollRate: number;
   yawRate: number;
   throttle: number;
@@ -89,6 +90,9 @@ export function interpolateFlight(previous: FlightState, current: FlightState, a
   return {
     ...current,
     position: lerpVector(previous.position, current.position, alpha),
+    velocity: lerpVector(previous.velocity, current.velocity, alpha),
+    rollRate: lerp(previous.rollRate, current.rollRate, alpha),
+    yawRate: lerp(previous.yawRate, current.yawRate, alpha),
     heading: wrappedHeading(previous.heading + headingDelta * alpha),
     pitch: lerp(previous.pitch, current.pitch, alpha),
     bank: lerp(previous.bank, current.bank, alpha),
@@ -142,7 +146,7 @@ export function stepFlight(
   const bankTarget = onGround ? 0 : input.roll * controls.maxBank;
   const rollCommand = clamp((bankTarget - state.bank) * controls.bankResponse, -controls.maxRollRate, controls.maxRollRate);
   const roll = advanceAttitude(
-    state.bank, state.rollRate, rollCommand, -controls.maxBank, controls.maxBank, controls.angularDamping, dt,
+    state.bank, state.rollRate, rollCommand, -controls.maxBank, controls.maxBank, controls.rollDamping, dt,
   );
   const headingForForces = onGround
     ? wrappedHeading(state.heading + input.roll * gear.steeringRate
@@ -150,6 +154,7 @@ export function stepFlight(
     : state.heading;
 
   let pitchCommand: number;
+  let noseUpMargin = 0;
   if (onGround) {
     const rotationAuthority = clamp((speed - gear.rotationSpeed + 5) / 5, 0, 1);
     const target = Math.max(0, input.pitch) * gear.rotationPitch * rotationAuthority;
@@ -158,6 +163,7 @@ export function stepFlight(
     // Releasing the keys damps angular rate and holds the resulting attitude. Only
     // near the critical AoA does assistance oppose a worsening command or lower the AoA.
     const alpha = airflowAngle(state.velocity, basis(state.heading, state.pitch, state.bank));
+    noseUpMargin = wing.criticalAngle - controls.protectionBand - alpha;
     const direction = alpha < 0 ? -1 : 1;
     const margin = wing.criticalAngle - Math.abs(alpha);
     const allowedRate = controls.maxPitchRate * clamp(margin / controls.protectionBand, 0, 1);
@@ -169,7 +175,16 @@ export function stepFlight(
     -controls.maxPitchDown, controls.maxPitchUp, controls.angularDamping, dt,
   );
   const { angle: bank, rate: rollRate } = roll;
-  const { angle: pitch, rate: pitchRate } = pitchMotion;
+  const { rate: pitchRate } = pitchMotion;
+  // In a bank the pilot normally adds some back pressure to offset the loss of
+  // vertical lift. Apply a fraction of that correction and track it separately
+  // from the pitch the player will return to on roll-out.
+  const targetTurnPitch = onGround ? 0 : controls.turnPitchGain * (1 / Math.cos(bank) - 1);
+  const desiredTurnPitch = settle(state.turnPitch, targetTurnPitch, controls.turnPitchResponse, controls.maxPitchRate / 2, dt);
+  const remainingMargin = Math.max(0, noseUpMargin - Math.max(0, pitchMotion.angle - state.pitch));
+  const turnDelta = Math.min(desiredTurnPitch - state.turnPitch, remainingMargin);
+  const pitch = clamp(pitchMotion.angle + turnDelta, -controls.maxPitchDown, controls.maxPitchUp);
+  const turnPitch = state.turnPitch + (pitch - pitchMotion.angle);
   const orientation = basis(headingForForces, pitch, bank);
   const velocity = onGround ? scale(headingVector(headingForForces), speed) : state.velocity;
   const acceleration = aerodynamicAcceleration(velocity, orientation, aircraft, power);
@@ -179,8 +194,8 @@ export function stepFlight(
     const horizontalSpeedSquared = east * east + south * south;
     const track = Math.atan2(east, -south);
     const { rudder } = controls;
-    // Mix pedal during roll-in and roll-out, anticipate the turn from actual lateral
-    // acceleration, then trim the remaining heading/track error.
+    // A little pedal follows the ailerons. The banked lift supplies the actual
+    // curvature, with the rudder keeping the nose close to the path.
     const trackRate = (east * acceleration[2] - south * acceleration[0]) / Math.max(horizontalSpeedSquared, 1);
     const yawCommand = rudder.rollMix * rollRate + trackRate
       + rudder.trackAlignment * angleDifference(state.heading, track);
@@ -189,7 +204,7 @@ export function stepFlight(
     yawRate = lerp(state.yawRate, target, 1 - Math.exp(-rudder.damping * dt));
   }
   const heading = wrappedHeading(headingForForces + yawRate * dt);
-  const next = { ...state, heading, pitch, bank, pitchRate, rollRate, yawRate, throttle, power };
+  const next = { ...state, heading, pitch, bank, pitchRate, turnPitch, rollRate, yawRate, throttle, power };
 
   const groundDirection = headingVector(heading);
   function rollOnSurface(position: Vector, rollingSpeed: number): FlightState {
@@ -198,6 +213,7 @@ export function stepFlight(
       position: [position[0], surface.elevationAt(position) + gear.height, position[2]],
       velocity: scale(groundDirection, rollingSpeed),
       yawRate: 0,
+      turnPitch: 0,
       phase: 'ground',
     };
   }
@@ -228,6 +244,7 @@ export function stepFlight(
       pitchRate: 0,
       rollRate: 0,
       yawRate: 0,
+      turnPitch: 0,
       phase: 'impact',
     };
   }

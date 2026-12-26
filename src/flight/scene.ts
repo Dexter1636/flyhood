@@ -3,10 +3,11 @@ import {
   HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { radians, trainer } from './aircraft';
 import { createFlightCamera, type FlightView } from './camera';
 import { createCockpit } from './cockpit';
-import { runway } from './scenarios';
-import type { FlightState } from './dynamics';
+import { flightReadings, type FlightState } from './dynamics';
+import { runway, surface } from './scenarios';
 
 function makeTrainer() {
   const aircraft = new Group();
@@ -15,6 +16,7 @@ function makeTrainer() {
   const amber = new MeshStandardMaterial({ color: 0xde9e54, roughness: 0.52 });
   const glass = new MeshStandardMaterial({ color: 0x284c59, roughness: 0.25, metalness: 0.25 });
   const dark = new MeshStandardMaterial({ color: 0x242927, roughness: 0.82 });
+  const controlSurface = new MeshStandardMaterial({ color: 0xd4d8c2, roughness: 0.63 });
 
   function pod(x: number, y: number, z: number, width: number, height: number, length: number, material: MeshStandardMaterial) {
     const mesh = new Mesh(new SphereGeometry(1, 20, 12), material);
@@ -33,14 +35,32 @@ function makeTrainer() {
   pod(0, 0.87, 3.34, 0.18, 1.65, 1.71, green).rotation.x = -0.41;
   pod(0, 0.34, 3.44, 3.55, 0.14, 1.17, ivory);
 
-  for (const side of [-1, 1]) {
+  const rudder = new Group();
+  rudder.position.set(0, 0.78, 3.79);
+  const rudderPanel = new Mesh(new SphereGeometry(1, 12, 8), green);
+  rudderPanel.scale.set(0.059, 0.50, 0.32);
+  rudderPanel.position.set(0, 0, 0.18);
+  rudder.add(rudderPanel);
+  aircraft.add(rudder);
+
+  const ailerons = [-1, 1].map(side => {
     pod(2.57 * side, 0.92, -0.66, 5.85, 0.23, 1.74, ivory);
     pod(5.11 * side, 0.9, -0.62, 0.72, 0.21, 0.76, amber);
+    const hinge = new Group();
+    hinge.rotation.y = side * 0.14;
+    hinge.position.set(side * 3.88, 0.914, 0.005);
+    const aileron = new Group();
+    const panel = new Mesh(new BoxGeometry(1.95, 0.038, 0.22), controlSurface);
+    panel.position.z = 0.096;
+    aileron.add(panel);
+    hinge.add(aileron);
+    aircraft.add(hinge);
     const strut = new Mesh(new CylinderGeometry(0.034, 0.034, 2.75, 8), green);
     strut.position.set(1.83 * side, 0.28, -0.39);
     strut.rotation.z = -side * 1.12;
     aircraft.add(strut);
-  }
+    return { side, aileron };
+  });
 
   for (const [x, z, radius] of [[-1.08, 0.1, 0.29], [1.08, 0.1, 0.29], [0, -2.3, 0.23]] as const) {
     const leg = new Mesh(new CylinderGeometry(0.045, 0.045, 0.79, 8), green);
@@ -63,7 +83,12 @@ function makeTrainer() {
     new MeshBasicMaterial({ color: 0x364847, side: DoubleSide, transparent: true, depthWrite: false }),
   );
   propeller.add(blur, blade);
-  return { aircraft, propeller, blade, blur };
+  function moveSurfaces(rollRate: number): void {
+    const roll = rollRate / trainer.controls.maxRollRate;
+    for (const { side, aileron } of ailerons) aileron.rotation.x = -side * roll * radians(17);
+    rudder.rotation.y = roll * radians(8);
+  }
+  return { aircraft, propeller, blade, blur, moveSurfaces };
 }
 
 function makeRunwayTexture(width: number, length: number, renderer: WebGLRenderer): CanvasTexture {
@@ -213,7 +238,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
     }
   }
 
-  const { aircraft, propeller, blade, blur } = makeTrainer();
+  const { aircraft, propeller, blade, blur, moveSurfaces } = makeTrainer();
   const { cockpit, update: instruments } = createCockpit();
   const plane = new Group();
   plane.add(aircraft, cockpit, propeller);
@@ -229,11 +254,10 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   resize();
 
   return {
-    instruments,
     metrics() {
       return {
         drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
-        eye: camera.position.toArray(), rotation: camera.quaternion.toArray(),
+        eye: camera.position.toArray(), rotation: camera.quaternion.toArray(), fov: camera.fov,
       };
     },
     render(state: FlightState, elapsed: number, simulated: number, view: FlightView, snap: boolean) {
@@ -241,6 +265,12 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
       plane.rotation.set(state.pitch, -state.heading, -state.bank, 'YXZ');
       aircraft.visible = view === 'chase';
       cockpit.visible = view === 'cockpit';
+      if (cockpit.visible) {
+        const { airspeed, height } = flightReadings(state, trainer, surface);
+        instruments(state, airspeed * 1.94384, height);
+      } else {
+        moveSurfaces(state.rollRate);
+      }
       const motionBlur = Math.min(1, Math.max(0, (state.power - 0.08) / 0.17));
       blade.rotation.z = snap ? 1.33 : (blade.rotation.z + simulated * state.power * 132) % (2 * Math.PI);
       blade.material.opacity = 1 - motionBlur;

@@ -8,6 +8,21 @@ import { createFlightScene } from './scene';
 import './lab.css';
 
 const flightKeys = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyR', 'KeyF', 'Space']);
+const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+const compassStart = -60;
+const pixelsPerDegree = 3;
+
+function compassMarks(): string {
+  let marks = '';
+  for (let angle = compassStart; angle <= 420; angle += 5) {
+    const bearing = (angle + 360) % 360;
+    const label = bearing % 90 === 0 ? cardinal[bearing / 45]
+      : bearing % 30 === 0 ? String(bearing).padStart(3, '0') : undefined;
+    marks += `<span class="compass-mark${label === undefined ? '' : ' compass-major'}"
+      style="left:${(angle - compassStart) * pixelsPerDegree}px">${label ?? ''}</span>`;
+  }
+  return marks;
+}
 
 export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams): void {
   const measure = query.has('measure');
@@ -23,11 +38,14 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
       <div class="flight-telemetry" aria-label="飞行读数" aria-live="off">
         <div><span class="flight-label">空速</span><output id="flight-speed"></output> <span class="flight-unit">kt</span></div>
         <div><span class="flight-label">离地</span><output id="flight-height"></output> <span class="flight-unit">m</span></div>
-        <div><span class="flight-label">升降率</span><output id="flight-vertical"></output> <span class="flight-unit">m/s</span></div>
-        <div><span class="flight-label">油门</span><output id="flight-throttle"></output> <span class="flight-unit">%</span></div>
+        <div><span class="flight-label">升降率 <span id="flight-trend" aria-hidden="true"></span></span><output id="flight-vertical"></output> <span class="flight-unit">m/s</span></div>
+        <div class="flight-power"><span class="flight-label">油门</span><output id="flight-throttle"></output> <span class="flight-unit">%</span>
+          <span class="flight-power-track" aria-hidden="true"></span>
+        </div>
       </div>
       <div class="flight-compass" aria-label="航向" aria-live="off">
-        <span id="flight-direction"></span><output id="flight-heading"></output>°
+        <div class="compass-tape" aria-hidden="true"><div class="compass-strip">${compassMarks()}</div></div>
+        <div class="compass-readout"><span id="flight-direction"></span><output id="flight-heading"></output>°</div>
       </div>
       <p id="flight-status" role="status"></p>
     </div>
@@ -64,6 +82,9 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   const viewButton = panel.querySelector<HTMLButtonElement>('#flight-view')!;
   const sound = panel.querySelector<HTMLButtonElement>('#flight-sound')!;
   const direction = panel.querySelector<HTMLSpanElement>('#flight-direction')!;
+  const compassStrip = panel.querySelector<HTMLDivElement>('.compass-strip')!;
+  const trend = panel.querySelector<HTMLSpanElement>('#flight-trend')!;
+  const power = panel.querySelector<HTMLDivElement>('.flight-power')!;
   const status = panel.querySelector<HTMLParagraphElement>('#flight-status')!;
   const speed = panel.querySelector<HTMLOutputElement>('#flight-speed')!;
   const height = panel.querySelector<HTMLOutputElement>('#flight-height')!;
@@ -82,6 +103,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   let snapCamera = true;
   let lastFrame = performance.now();
   let lastReadout = -Infinity;
+  let compassDegrees = NaN;
 
   function setPaused(value: boolean): void {
     paused = value;
@@ -197,11 +219,13 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     height.value = readings.height.toFixed(0);
     const bearing = (Math.round(current.heading * 180 / Math.PI) + 360) % 360;
     heading.value = String(bearing).padStart(3, '0');
-    direction.textContent = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(bearing / 45) % 8]!;
+    direction.textContent = cardinal[Math.round(bearing / 45) % 8]!;
     if (!paused) audio.update(current.power, readings.airspeed, view);
-    if (view === 'cockpit') scene.instruments(knots, readings.height);
     throttle.value = (current.throttle * 100).toFixed(0);
     vertical.value = current.velocity[1].toFixed(1);
+    const trendMark = current.velocity[1] > 0.15 ? '↗' : current.velocity[1] < -0.15 ? '↘' : '—';
+    if (trend.textContent !== trendMark) trend.textContent = trendMark;
+    power.style.setProperty('--flight-throttle', `${(current.throttle * 100).toFixed(1)}%`);
 
     pause.disabled = current.phase === 'impact';
     const stallPrompt = readings.angleOfAttack >= 0 ? '降低机头以恢复空速' : '抬高机头以减小负迎角';
@@ -238,7 +262,13 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
       updateReadout();
       lastReadout = now;
     }
-    scene.render(interpolateFlight(previous, current, alpha), paused ? 0 : elapsed, clock.seconds - before, view, snapCamera);
+    const displayed = interpolateFlight(previous, current, alpha);
+    const degrees = displayed.heading * 180 / Math.PI;
+    if (Math.abs(degrees - compassDegrees) >= 0.1 || Number.isNaN(compassDegrees)) {
+      compassDegrees = degrees;
+      compassStrip.style.transform = `translateX(${(compassStart - degrees) * pixelsPerDegree}px)`;
+    }
+    scene.render(displayed, paused ? 0 : elapsed, clock.seconds - before, view, snapCamera);
     snapCamera = false;
     requestAnimationFrame(tick);
   }
