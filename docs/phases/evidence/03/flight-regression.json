@@ -1,0 +1,140 @@
+{
+  "initialRun": {
+    "message": "Error: time acceleration: 10\u00d7 did not sustain the step budget",
+    "seconds": 16.666666666666668,
+    "rate": 1,
+    "overloaded": true
+  },
+  "separateRetest": {
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "visible": "visible",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "transferBytes": 168461
+    },
+    "normal": {
+      "frames": 180,
+      "rate": 1,
+      "steps": 180,
+      "maxSteps": 1,
+      "maxDrawCalls": 69,
+      "maxTriangles": 7210,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 17.299999999999272,
+      "maxMs": 17.700000000000728,
+      "over50Ms": 0
+    },
+    "fast": {
+      "frames": 150,
+      "rate": 5,
+      "steps": 750,
+      "maxSteps": 5,
+      "maxDrawCalls": 69,
+      "maxTriangles": 7210,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 17.19999999999709,
+      "maxMs": 17.700000000004366,
+      "over50Ms": 0
+    },
+    "stress": {
+      "frames": 180,
+      "rate": 10,
+      "steps": 1800,
+      "maxSteps": 11,
+      "maxDrawCalls": 68,
+      "maxTriangles": 7208,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 17.30000000000291,
+      "maxMs": 17.700000000004366,
+      "over50Ms": 0
+    },
+    "approachFrames": {
+      "frames": 120,
+      "rate": 1,
+      "steps": 120,
+      "maxSteps": 1,
+      "maxDrawCalls": 67,
+      "maxTriangles": 7124,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 17.299999999995634,
+      "maxMs": 17.700000000004366,
+      "over50Ms": 0
+    },
+    "turn": {
+      "entering": {
+        "bankDegrees": 7.137731864435736,
+        "headingDegrees": 0.4027529142549895,
+        "headingTrackErrorDegrees": 0.21057290522092229,
+        "yawDegreesPerSecond": 2.595015041825075
+      },
+      "turning": {
+        "bankDegrees": 37.97094891017966,
+        "headingDegrees": 17.248455253715257,
+        "headingTrackErrorDegrees": -0.005743033290330199,
+        "yawDegreesPerSecond": 8.095415576111312
+      },
+      "level": {
+        "bankDegrees": 0.6737729747488305,
+        "headingDegrees": 22.846507477603346,
+        "headingTrackErrorDegrees": -0.04866653271391717,
+        "yawDegreesPerSecond": 0.2777358860068695
+      },
+      "left": {
+        "bankDegrees": -11.742802034850065,
+        "headingDegrees": 22.064354428454674,
+        "headingTrackErrorDegrees": -0.36036323032405687,
+        "yawDegreesPerSecond": -3.2963599212708683
+      }
+    },
+    "pitch": {
+      "raised": {
+        "angle": 0.1657882167146527,
+        "airspeed": 43.71816849624283
+      },
+      "slowed": {
+        "angle": 0.16580627893909036,
+        "airspeed": 40.708974838846395
+      },
+      "lowered": {
+        "angle": 0.07274001748199539,
+        "airspeed": 39.04429055853663
+      }
+    },
+    "takeoff": {
+      "seconds": 28.9,
+      "airspeed": 28.820669920902937,
+      "angleOfAttack": 0.18906709507015163,
+      "height": 4.006370991291029,
+      "stalled": false
+    },
+    "touchdown": {
+      "seconds": 9.433333333333334,
+      "position": [
+        0,
+        1.18,
+        169.3497851164514
+      ],
+      "airspeed": 32.09359255144426,
+      "angleOfAttack": 0.06108652381980154,
+      "height": 0,
+      "stalled": false
+    },
+    "stopped": {
+      "seconds": 18.483333333333334,
+      "position": [
+        0,
+        1.18,
+        27.333035427458476
+      ]
+    },
+    "pausedAndInjectedBlurCleared": true,
+    "resetAndShanghaiVerified": true,
+    "thirdParty": [],
+    "errors": []
+  }
+}

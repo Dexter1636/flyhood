@@ -1,0 +1,88 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "visible": "visible",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "transferBytes": 168461
+  },
+  "chase": {
+    "frames": 150,
+    "p50Ms": 16.700000000000728,
+    "p95Ms": 17.599999999998545,
+    "maxMs": 17.600000000002183,
+    "over50Ms": 0,
+    "largestAngle": 0.13470738870758706,
+    "minEye": 533.6096197440197,
+    "maxDrawCalls": 69,
+    "maxTriangles": 7210
+  },
+  "cockpit": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.599999999998545,
+    "maxMs": 17.700000000000728,
+    "over50Ms": 0,
+    "largestAngle": 0.6244760817723728,
+    "minEye": 528.8870686896807,
+    "maxDrawCalls": 59,
+    "maxTriangles": 3736
+  },
+  "fast": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.69999999999709,
+    "maxMs": 17.799999999995634,
+    "over50Ms": 0,
+    "largestAngle": 0.01665204428498303,
+    "minEye": 526.162884698928,
+    "maxDrawCalls": 59,
+    "maxTriangles": 3736
+  },
+  "approach": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.69999999999709,
+    "maxMs": 17.799999999995634,
+    "over50Ms": 0,
+    "largestAngle": 2.4148365394514667e-06,
+    "minEye": 20.017881188357762,
+    "maxDrawCalls": 57,
+    "maxTriangles": 3650
+  },
+  "hud": {
+    "speed": "86",
+    "height": "527",
+    "vertical": "-0.2",
+    "heading": "019",
+    "throttle": "64"
+  },
+  "audio": {
+    "idle": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.010656752682609674,
+      "engineHz": 28,
+      "airGain": 0,
+      "feedbackCount": 0
+    },
+    "powered": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.056163056536923585,
+      "engineHz": 52.53163946311693,
+      "airGain": 0.00016062297107488342,
+      "feedbackCount": 0
+    },
+    "mutedRms": 0.0014737955834850324,
+    "pausedRms": 0.0015881010348398259,
+    "engineHzAt5x": 48.438989776245094,
+    "touchdowns": 1
+  },
+  "thirdParty": [],
+  "errors": []
+}

@@ -1,8 +1,10 @@
 import {
-  BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group,
-  HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera,
-  PlaneGeometry, Scene, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer,
+  BackSide, BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group,
+  HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { createFlightCamera, type FlightView } from './camera';
+import { createCockpit } from './cockpit';
 import { runway } from './scenarios';
 import type { FlightState } from './dynamics';
 
@@ -57,12 +59,11 @@ function makeTrainer() {
     new MeshStandardMaterial({ color: 0x242927, transparent: true, depthWrite: false }),
   );
   const blur = new Mesh(
-    new CircleGeometry(0.92, 32),
+    new CircleGeometry(0.92, 48),
     new MeshBasicMaterial({ color: 0x364847, side: DoubleSide, transparent: true, depthWrite: false }),
   );
   propeller.add(blur, blade);
-  aircraft.add(propeller);
-  return { aircraft, blade, blur };
+  return { aircraft, propeller, blade, blur };
 }
 
 function makeRunwayTexture(width: number, length: number, renderer: WebGLRenderer): CanvasTexture {
@@ -97,18 +98,60 @@ function makeRunwayTexture(width: number, length: number, renderer: WebGLRendere
   return texture;
 }
 
+function createSky(horizon: Color, sunDirection: Vector3) {
+  const material = new ShaderMaterial({
+    side: BackSide,
+    depthWrite: false,
+    uniforms: {
+      horizon: { value: horizon },
+      zenith: { value: new Color(0x4988b6) },
+      sunDirection: { value: sunDirection },
+      sunlight: { value: new Color(0xffedce) },
+    },
+    vertexShader: `
+      varying vec3 skyDirection;
+      void main() {
+        skyDirection = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 horizon;
+      uniform vec3 zenith;
+      uniform vec3 sunDirection;
+      uniform vec3 sunlight;
+      varying vec3 skyDirection;
+      void main() {
+        vec3 direction = normalize(skyDirection);
+        float elevation = max(direction.y, 0.0);
+        float glow = max(dot(direction, sunDirection), 0.0);
+        vec3 color = mix(horizon, zenith, 1.0 - exp(-3.2 * elevation));
+        color = mix(color, sunlight, pow(glow, 12.0) * 0.18);
+        color = mix(color, sunlight, smoothstep(0.99982, 0.99994, glow) * 0.85);
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const dome = new Mesh(new SphereGeometry(9000, 32, 16), material);
+  dome.frustumCulled = false;
+  dome.renderOrder = -1;
+  return dome;
+}
+
 export function createFlightScene(viewport: HTMLElement, measure: boolean) {
-  const haze = new Color(0xb9d6dd);
+  const haze = new Color(0xbad0d3);
   const scene = new Scene();
   scene.background = haze;
   scene.fog = new Fog(haze, 1200, 8600);
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(measure ? 1 : Math.min(devicePixelRatio, 1.75));
   viewport.append(renderer.domElement);
-  const camera = new PerspectiveCamera(58, 1, 1.5, 10000);
-  const sun = new DirectionalLight(0xffe6c4, 2.1);
-  sun.position.set(-300, 620, -220);
-  scene.add(sun, new HemisphereLight(0xeaf8ff, 0xa29f74, 2.05));
+  const { camera, update: updateCamera } = createFlightCamera();
+  const sun = new DirectionalLight(0xffe5c1, 1.85);
+  sun.position.set(-380, 410, -650);
+  const sky = createSky(haze, sun.position.clone().normalize());
+  scene.add(sky, sun, new HemisphereLight(0xe2f1ff, 0xa39470, 1.75));
 
   function patch(west: number, east: number, north: number, south: number, material: MeshStandardMaterial) {
     const mesh = new Mesh(new PlaneGeometry(east - west, south - north), material);
@@ -157,11 +200,24 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(4.7, 2.35, 1);
-  const { aircraft, blade, blur } = makeTrainer();
-  scene.add(shadow, aircraft);
+  const markers = new InstancedMesh(
+    new BoxGeometry(0.18, 0.23, 0.28), new MeshStandardMaterial({ color: 0xebddab, roughness: 0.84 }), 38,
+  );
+  const marker = new Object3D();
+  let index = 0;
+  for (const side of [-1, 1]) {
+    for (let z = -864; z <= 864; z += 96) {
+      marker.position.set(side * (runway.width / 2 + 0.55), 0.115, z);
+      marker.updateMatrix();
+      markers.setMatrixAt(index++, marker.matrix);
+    }
+  }
 
-  const focus = new Vector3();
-  let cameraHeading = 0;
+  const { aircraft, propeller, blade, blur } = makeTrainer();
+  const { cockpit, update: instruments } = createCockpit();
+  const plane = new Group();
+  plane.add(aircraft, cockpit, propeller);
+  scene.add(shadow, markers, plane);
 
   function resize(): void {
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
@@ -173,32 +229,31 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   resize();
 
   return {
+    instruments,
     metrics() {
-      return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      return {
+        drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+        eye: camera.position.toArray(), rotation: camera.quaternion.toArray(),
+      };
     },
-    render(state: FlightState, elapsed: number, simulated: number, snap: boolean) {
-      aircraft.position.set(...state.position);
-      aircraft.rotation.set(state.pitch, -state.heading, -state.bank, 'YXZ');
+    render(state: FlightState, elapsed: number, simulated: number, view: FlightView, snap: boolean) {
+      plane.position.set(...state.position);
+      plane.rotation.set(state.pitch, -state.heading, -state.bank, 'YXZ');
+      aircraft.visible = view === 'chase';
+      cockpit.visible = view === 'cockpit';
       const motionBlur = Math.min(1, Math.max(0, (state.power - 0.08) / 0.17));
-      blade.rotation.z = snap ? 0 : (blade.rotation.z + simulated * state.power * 132) % (2 * Math.PI);
+      blade.rotation.z = snap ? 1.33 : (blade.rotation.z + simulated * state.power * 132) % (2 * Math.PI);
       blade.material.opacity = 1 - motionBlur;
       blade.visible = motionBlur < 1;
-      blur.material.opacity = motionBlur * 0.18;
+      blur.material.opacity = motionBlur * (view === 'cockpit' ? 0.055 : 0.18);
       blur.visible = motionBlur > 0;
       shadow.position.set(state.position[0], 0, state.position[2]);
       shadow.rotation.z = -state.heading;
       shadow.material.opacity = 0.28 * Math.max(0, 1 - state.position[1] / 34);
       shadow.visible = shadow.material.opacity > 0;
 
-      const delta = state.heading - cameraHeading;
-      const cameraStep = Math.min(0.1, elapsed);
-      cameraHeading = snap ? state.heading
-        : cameraHeading + Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-cameraStep * 5));
-      const east = Math.sin(cameraHeading);
-      const south = -Math.cos(cameraHeading);
-      camera.position.set(-15.5 * east, 5.4, -15.5 * south).add(aircraft.position);
-      focus.set(11 * east, 0.4, 11 * south).add(aircraft.position);
-      camera.lookAt(focus);
+      updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap);
+      sky.position.copy(camera.position);
       renderer.render(scene, camera);
     },
   };

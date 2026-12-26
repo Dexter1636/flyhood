@@ -1,39 +1,129 @@
-.flight-lab footer, .flight-lab:has(.flight-panel) .loading { display: none; }
+.flight-lab header, .flight-lab footer, .flight-lab:has(.flight-panel) .loading { display: none; }
 
 .flight-panel {
+  --flight-ink: #f6f2e1;
+  --flight-muted: #c6d6cb;
+  --flight-glass: #172c2aeb;
+  --flight-line: #b7caba39;
   position: absolute;
-  inset: auto 24px 24px;
-  width: max-content;
-  max-width: calc(100% - 48px);
-  color: #f4f2e7;
-  background: #172f2deb;
-  border: 1px solid #dcead23d;
-  border-radius: 14px;
-  padding: 14px 17px 12px;
+  inset: 0;
+  pointer-events: none;
+  color: var(--flight-ink);
   font-size: 13px;
 }
 
-.flight-telemetry, .flight-toolbar {
+.flight-hud {
+  position: absolute;
+  inset: 22px 24px auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flight-telemetry, .flight-compass, #flight-status, .flight-dock {
+  background: var(--flight-glass);
+  border: 1px solid var(--flight-line);
+  box-shadow: 0 3px 16px #1428291c;
+}
+
+.flight-telemetry {
+  display: flex;
+  width: max-content;
+  border-radius: 10px;
+}
+
+.flight-telemetry > div {
+  min-width: 75px;
+  padding: 8px 11px 10px;
+  white-space: nowrap;
+}
+
+.flight-telemetry > div + div { border-left: 1px solid var(--flight-line); }
+.flight-label { display: block; margin-bottom: 3px; color: var(--flight-muted); font-size: 11px; }
+.flight-unit { color: var(--flight-muted); font-size: 11px; }
+.flight-telemetry output { font-size: 21px; line-height: 1; font-weight: 550; }
+
+.flight-compass {
+  min-width: 112px;
+  padding: 8px 11px 9px;
+  border-radius: 9px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.flight-compass output { font-size: 19px; }
+#flight-direction { display: inline-block; min-width: 2.3ch; margin-right: 7px; color: #eeca8d; }
+#flight-status {
+  justify-self: end;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: var(--flight-muted);
+}
+
+#flight-status.flight-alert { color: #ffe6ad; background: #674820; }
+
+.flight-dock {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 9px 11px 8px;
+  border-radius: 12px;
+}
+
+.flight-toolbar, .flight-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  justify-content: center;
+  gap: 6px 9px;
 }
 
-.flight-telemetry span, .flight-toolbar label { white-space: nowrap; }
-.flight-telemetry output { font-size: 17px; font-variant-numeric: tabular-nums; color: #fff7d8; }
-#flight-status { margin: 9px 0; color: #e7c27d; }
-
-.flight-toolbar select {
-  margin-left: 4px;
-  padding: 4px 6px;
-  color: inherit;
-  background: #385553;
-  border: 1px solid #a9c0b18a;
-  border-radius: 5px;
+.flight-toolbar label { white-space: nowrap; color: var(--flight-muted); }
+.flight-toolbar select, .flight-toolbar button {
+  min-height: 32px;
+  padding: 4px 9px;
+  color: var(--flight-ink);
+  background: #29443e;
+  border: 1px solid var(--flight-line);
+  border-radius: 6px;
   font: inherit;
 }
-
-.flight-toolbar button { padding: 5px 10px; border: 1px solid #a9c0b18a; }
+.flight-toolbar select { margin-left: 3px; }
+.flight-toolbar button:hover, .flight-toolbar button:focus-visible { background: #476259; }
+.flight-toolbar #flight-pause { background: #efe4c7; color: #223935; font-weight: 650; }
+.flight-toolbar #flight-pause:hover { background: #fff3d3; }
 .flight-toolbar button:disabled { opacity: 0.5; cursor: default; }
-.flight-controls { margin: 10px 0 0; color: #d3ded2; font-size: 12px; }
+.flight-toolbar #flight-sound[aria-pressed="false"] { color: var(--flight-muted); text-decoration: line-through; }
+.flight-toolbar a { margin: 0 3px; color: var(--flight-muted); white-space: nowrap; }
+.flight-controls {
+  gap: 6px 12px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--flight-line);
+  color: var(--flight-muted);
+  font-size: 11px;
+}
+.flight-controls span { white-space: nowrap; }
+.flight-controls kbd {
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid var(--flight-line);
+  font: inherit;
+  color: var(--flight-ink);
+}
+
+@media (min-width: 900px) {
+  .flight-panel[data-view="cockpit"] .flight-dock { left: 24px; transform: none; }
+}
+
+@media (max-width: 840px) {
+  .flight-hud { inset: 12px 14px auto; grid-template-columns: 1fr auto; gap: 8px; }
+  #flight-status { grid-column: 1 / -1; }
+}
