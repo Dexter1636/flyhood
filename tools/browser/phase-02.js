@@ -18,6 +18,16 @@ async page => {
   const choose = (id, value) => sample.locator(id).selectOption(value);
   const pause = () => sample.locator('#flight-pause').click();
   const assert = (condition, reason) => { if (!condition) throw new Error(reason); };
+  const turnSample = ({ state }) => {
+    const track = Math.atan2(state.velocity[0], -state.velocity[2]);
+    const slip = state.heading - track;
+    return {
+      bankDegrees: state.bank * 180 / Math.PI,
+      headingDegrees: state.heading * 180 / Math.PI,
+      headingTrackErrorDegrees: Math.atan2(Math.sin(slip), Math.cos(slip)) * 180 / Math.PI,
+      yawDegreesPerSecond: state.yawRate * 180 / Math.PI,
+    };
+  };
 
   async function sampleFrames(frames) {
     return sample.evaluate(async count => {
@@ -93,11 +103,21 @@ async page => {
     await pause();
     const normal = await sampleFrames(180);
     await sample.keyboard.down('d');
+    await wait(() => window.flyhoodFlight().state.bank > 0.12);
+    const entering = turnSample(await read());
+    assert(entering.yawDegreesPerSecond > 0.5 && entering.headingDegrees > 0.1, 'rudder did not assist turn entry');
     await wait(() => window.flyhoodFlight().state.bank > 0.45 && window.flyhoodFlight().state.heading > 0.3);
+    const turning = turnSample(await read());
+    assert(Math.abs(turning.headingTrackErrorDegrees) < 1.5, 'heading lagged behind the turn');
     await sample.keyboard.up('d');
-    await wait(() => window.flyhoodFlight().state.bank < 0.08);
-    const turned = await read();
-    assert(turned.state.heading > 0.3 && turned.state.velocity[0] > 3, 'turn did not change heading and track');
+    await wait(() => window.flyhoodFlight().state.bank < 0.015 && Math.abs(window.flyhoodFlight().state.yawRate) < 0.005);
+    const level = turnSample(await read());
+    assert(level.headingDegrees > turning.headingDegrees && Math.abs(level.headingTrackErrorDegrees) < 0.5,
+      'roll-out did not retain the new track');
+    await sample.keyboard.down('a');
+    await wait(() => window.flyhoodFlight().state.bank < -0.2 && window.flyhoodFlight().state.yawRate < -0.02);
+    const left = turnSample(await read());
+    await sample.keyboard.up('a');
 
     checkpoint = 'Escape and blur';
     await sample.keyboard.press('Escape');
@@ -182,6 +202,7 @@ async page => {
     assert(!thirdParty.length && !errors.length, JSON.stringify({ thirdParty, errors }));
     return {
       environment, normal, fast, stress, approachFrames,
+      turn: { entering, turning, level, left },
       pitch: {
         raised: { angle: raised.state.pitch, airspeed: raised.readings.airspeed },
         slowed: { angle: slowed.state.pitch, airspeed: slowed.readings.airspeed },

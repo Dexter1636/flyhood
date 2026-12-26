@@ -14,16 +14,17 @@ const ground = trainer.gear.height;
 export const spawns: Readonly<Record<Scenario, FlightState>> = {
   takeoff: {
     position: [0, ground, 675], velocity: [0, 0, 0],
-    heading: 0, pitch: 0, bank: 0, pitchRate: 0, rollRate: 0, throttle: 0, power: 0, phase: 'ground',
+    heading: 0, pitch: 0, bank: 0, pitchRate: 0, rollRate: 0, yawRate: 0,
+    throttle: 0, power: 0, phase: 'ground',
   },
   cruise: {
     position: [0, ground + 530, 675], velocity: [0, 0, -45],
-    heading: 0, pitch: radians(3), bank: 0, pitchRate: 0, rollRate: 0,
+    heading: 0, pitch: radians(3), bank: 0, pitchRate: 0, rollRate: 0, yawRate: 0,
     throttle: 0.64, power: 0.64, phase: 'airborne',
   },
   approach: {
     position: [0, ground + 23, 480], velocity: [0, -2.1, -34],
-    heading: 0, pitch: radians(3.5), bank: 0, pitchRate: 0, rollRate: 0,
+    heading: 0, pitch: radians(3.5), bank: 0, pitchRate: 0, rollRate: 0, yawRate: 0,
     throttle: 0.12, power: 0.12, phase: 'airborne',
   },
 };

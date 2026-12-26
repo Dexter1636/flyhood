@@ -12,6 +12,7 @@ export type FlightState = Readonly<{
   bank: number;
   pitchRate: number;
   rollRate: number;
+  yawRate: number;
   throttle: number;
   power: number;
   phase: 'ground' | 'airborne' | 'impact';
@@ -143,12 +144,10 @@ export function stepFlight(
   const roll = advanceAttitude(
     state.bank, state.rollRate, rollCommand, -controls.maxBank, controls.maxBank, controls.angularDamping, dt,
   );
-  const track = Math.atan2(state.velocity[0], -state.velocity[2]);
-  // The banked lift turns the velocity. Yaw then follows the changing track like a fin in the airflow.
-  const turnRate = onGround
-    ? input.roll * gear.steeringRate * clamp(speed / 7, 0, 1) * clamp(18 / Math.max(speed, 1), 0.24, 1)
-    : angleDifference(state.heading, track) * controls.yawAlignment * clamp(speed / gear.rotationSpeed, 0, 1);
-  const heading = wrappedHeading(state.heading + turnRate * dt);
+  const headingForForces = onGround
+    ? wrappedHeading(state.heading + input.roll * gear.steeringRate
+      * clamp(speed / 7, 0, 1) * clamp(18 / Math.max(speed, 1), 0.24, 1) * dt)
+    : state.heading;
 
   let pitchCommand: number;
   if (onGround) {
@@ -171,17 +170,34 @@ export function stepFlight(
   );
   const { angle: bank, rate: rollRate } = roll;
   const { angle: pitch, rate: pitchRate } = pitchMotion;
-  const orientation = basis(heading, pitch, bank);
-  const groundDirection = headingVector(heading);
-  const velocity = onGround ? scale(groundDirection, speed) : state.velocity;
+  const orientation = basis(headingForForces, pitch, bank);
+  const velocity = onGround ? scale(headingVector(headingForForces), speed) : state.velocity;
   const acceleration = aerodynamicAcceleration(velocity, orientation, aircraft, power);
-  const next = { ...state, heading, pitch, bank, pitchRate, rollRate, throttle, power };
+  let yawRate = 0;
+  if (!onGround) {
+    const [east, , south] = velocity;
+    const horizontalSpeedSquared = east * east + south * south;
+    const track = Math.atan2(east, -south);
+    const { rudder } = controls;
+    // Mix pedal during roll-in and roll-out, anticipate the turn from actual lateral
+    // acceleration, then trim the remaining heading/track error.
+    const trackRate = (east * acceleration[2] - south * acceleration[0]) / Math.max(horizontalSpeedSquared, 1);
+    const yawCommand = rudder.rollMix * rollRate + trackRate
+      + rudder.trackAlignment * angleDifference(state.heading, track);
+    const authority = clamp(horizontalSpeedSquared / gear.rotationSpeed ** 2, 0, 1);
+    const target = clamp(yawCommand, -rudder.maxYawRate, rudder.maxYawRate) * authority;
+    yawRate = lerp(state.yawRate, target, 1 - Math.exp(-rudder.damping * dt));
+  }
+  const heading = wrappedHeading(headingForForces + yawRate * dt);
+  const next = { ...state, heading, pitch, bank, pitchRate, rollRate, yawRate, throttle, power };
 
+  const groundDirection = headingVector(heading);
   function rollOnSurface(position: Vector, rollingSpeed: number): FlightState {
     return {
       ...next,
       position: [position[0], surface.elevationAt(position) + gear.height, position[2]],
       velocity: scale(groundDirection, rollingSpeed),
+      yawRate: 0,
       phase: 'ground',
     };
   }
@@ -211,6 +227,7 @@ export function stepFlight(
       bank: impactBank,
       pitchRate: 0,
       rollRate: 0,
+      yawRate: 0,
       phase: 'impact',
     };
   }

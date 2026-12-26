@@ -23,7 +23,12 @@ export const trainer = {
     maxPitchRate: radians(10),
     bankResponse: 2,
     angularDamping: 9,
-    yawAlignment: 3.2,
+    rudder: {
+      rollMix: 0.085,
+      trackAlignment: 4.5,
+      damping: 8,
+      maxYawRate: radians(23),
+    },
     protectionBand: radians(3),
     stallRecoveryResponse: 3.5,
   },

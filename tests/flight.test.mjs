@@ -64,27 +64,59 @@ test('idle glide trades height for sustained forward motion', () => {
   assert.equal(readings.stalled, false);
 });
 
-test('roll eases in, bank bends the track before yaw follows, and release levels the wings', () => {
+test('mixed rudder turns the nose during bank-in and stays coordinated through roll-out', () => {
+  const trackError = state => {
+    const error = state.heading - Math.atan2(state.velocity[0], -state.velocity[2]);
+    return Math.atan2(Math.sin(error), Math.cos(error));
+  };
   for (const side of [-1, 1]) {
+    const record = state => {
+      assert.ok(Math.abs(trackError(state)) < radians(1.5));
+    };
     const firstStep = step(spawns.cruise, { roll: side });
     assert.ok(firstStep.rollRate * side > 0 && firstStep.rollRate * side < trainer.controls.maxRollRate / 4);
-    assert.equal(firstStep.heading, spawns.cruise.heading);
+    assert.ok(firstStep.yawRate * side > 0 && firstStep.yawRate * side < radians(0.5));
     const entry = fly(spawns.cruise, 0.4, () => ({ roll: side }));
-    const track = Math.atan2(entry.velocity[0], -entry.velocity[2]);
-    const heading = Math.atan2(Math.sin(entry.heading), Math.cos(entry.heading));
     assert.ok(entry.bank * side > radians(8));
-    assert.ok(track * side > heading * side && heading * side < radians(1));
-    const turning = fly(spawns.cruise, 6, () => ({ roll: side }));
+    assert.ok(Math.sin(entry.heading) * side > radians(0.4));
+    const turning = fly(spawns.cruise, 6, state => {
+      record(state);
+      return { roll: side };
+    });
     assert.ok(turning.position[0] * side > 50);
     assert.ok(turning.velocity[0] * side > 20);
     assert.ok(turning.bank * side > radians(34));
     assert.ok(Math.sin(turning.heading) * side > 0.5);
     assert.ok(turning.position[1] < spawns.cruise.position[1]);
     assert.ok(spawns.cruise.position[1] - turning.position[1] < 22);
-    const firstRelease = step(turning);
-    assert.ok(Math.abs(firstRelease.rollRate) < trainer.controls.maxRollRate / 4);
-    assert.ok(Math.abs(fly(firstRelease, 3).bank) < radians(0.5));
+    assert.ok(Math.abs(trackError(turning)) < radians(0.5));
+    const rolledOut = fly(turning, 3, state => {
+      record(state);
+      assert.ok(state.yawRate * side > 0);
+      return neutral;
+    });
+    assert.ok(Math.abs(rolledOut.bank) < radians(0.5));
+    assert.ok(Math.abs(rolledOut.yawRate) < radians(0.1));
+    assert.ok(Math.sin(rolledOut.heading) * side > Math.sin(turning.heading) * side);
   }
+});
+
+test('short taps and reversals limit yaw without a flat spin across north', () => {
+  const tapped = fly(spawns.cruise, 0.25, () => ({ roll: -1 }));
+  const settled = fly(tapped, 3, state => {
+    assert.ok(state.yawRate < radians(0.2));
+    return neutral;
+  });
+  assert.ok(Math.sin(settled.heading) < -Math.sin(radians(0.5)));
+  assert.ok(settled.heading > radians(357));
+
+  const right = fly(spawns.cruise, 3, () => ({ roll: 1 }));
+  const reversed = fly(right, 3, state => {
+    assert.ok(Math.abs(state.yawRate) <= trainer.controls.rudder.maxYawRate);
+    return { roll: -1 };
+  });
+  assert.ok(reversed.bank < radians(-30) && reversed.yawRate < radians(-4));
+  assert.ok(reversed.heading < right.heading);
 });
 
 test('short pitch commands set a new nose angle, which survives speed and vertical velocity changes', () => {
