@@ -94,3 +94,7 @@ playwright-cli --session flyhood-03 run-code --filename tools/browser/phase-02.j
 
 - 第一人称驾驶舱补建实体地板与脚部前后封板，使地板同仪表台下沿、门板和后隔板接合。
 - 15 项飞行测试、5 项地图回归、类型检查和生产构建通过。Chrome 对比跑道与空中巡航中的正下方、左下方及右下方画面。在各视角抽样的 800 像素内，RGB 任一通道变化超过 12 的像素为 0。起飞、巡航、进近、着陆和刹停通过。 [低头](evidence/03/controls/cabin-bottom.jpg) · [侧下方](evidence/03/controls/cabin-bottom-side.jpg) · [Chrome 数据](evidence/03/controls/cabin-bottom.json)
+
+## 人工验收
+
+项目负责人确认 Phase 03 通过，并授权启动 [Phase 04](04-map-pipeline.md)。验收基线为 `f739b53`。

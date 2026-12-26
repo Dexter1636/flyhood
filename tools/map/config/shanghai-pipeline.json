@@ -1,0 +1,14 @@
+{
+  "city": "shanghai",
+  "boundsWGS84": [121.480, 31.224, 121.520, 31.248],
+  "projection": "EPSG:32651",
+  "originLonLat": [121.5, 31.236],
+  "verticalDatum": "EGM2008",
+  "landmarkWays": {
+    "40778038": "oriental-pearl",
+    "10691100": "world-financial-center",
+    "165792123": "shanghai-tower",
+    "376075961": "jin-mao"
+  },
+  "riverWay": 47088277
+}

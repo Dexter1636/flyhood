@@ -1,0 +1,166 @@
+"""Build a versioned city package from local OSM XML and an elevation raster."""
+
+import argparse
+import gzip
+from itertools import product
+import json
+from math import isfinite
+from pathlib import Path
+import platform
+import re
+from tempfile import TemporaryDirectory
+import zlib
+
+import numpy as np
+from pyproj import Transformer, __version__ as pyproj_version
+import rasterio
+import shapely
+from shapely import Polygon
+
+from sample import extract, fingerprint, write_json
+from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
+from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
+
+LAYERS = ("water", "green", "roads", "bridges")
+
+
+def local_rings(rings, west, north):
+    return [[[round(x - west, 2), round(z - north, 2)] for x, z in ring] for ring in rings]
+
+
+def tile_with_terrain(parts, bounds, grid, world):
+    west, north, _, _ = bounds
+    grid_west, grid_north, _, _ = world
+    col, row = round((west - grid_west) / STEP), round((north - grid_north) / STEP)
+    heights = grid[row:row + SEGMENTS + 1, col:col + SEGMENTS + 1]
+    flat = heights.min() == heights.max()
+    tile = {"terrainDm": heights.ravel().tolist(), "buildings": [], "landmarks": {}}
+    for layer in LAYERS:
+        local = [local_rings(rings, west, north) for rings in parts[layer]]
+        tile[layer] = local if flat else [fragment for rings in local for fragment in terrain_fragments(rings)]
+    for name, (x, z) in parts["landmarks"].items():
+        tile["landmarks"][name] = [round(x - west, 2), round(z - north, 2)]
+
+    def height_at(x, z):
+        return triangle_height(grid, (x - grid_west) / STEP, (z - grid_north) / STEP)
+
+    for building in parts["buildings"]:
+        outer, *holes = building["rings"]
+        anchor = Polygon(outer, holes).representative_point()
+        base = min(height_at(anchor.x, anchor.y), *(height_at(x, z) for x, z in outer))
+        tile["buildings"].append({
+            **building,
+            "baseDm": round(base),
+            "rings": local_rings(building["rings"], west, north),
+        })
+    return tile
+
+
+def build(config_path, osm_paths, dem, output, report_path):
+    if output.exists():
+        raise ValueError("Output must be a new directory")
+    inputs = [config_path, *osm_paths, dem]
+    report_location = report_path.resolve()
+    if report_location in {path.resolve() for path in inputs}:
+        raise ValueError("The build report cannot replace an input")
+    if report_location.is_relative_to(output.resolve()):
+        raise ValueError("Keep the build report outside the served directory")
+    if len({path.name for path in inputs}) != len(inputs):
+        raise ValueError("Input file names must be unique for provenance")
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    city, crs = config["city"], config["projection"]
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", city):
+        raise ValueError("Expected a lowercase city ID")
+    if not re.fullmatch(r"EPSG:32[67](0[1-9]|[1-5][0-9]|60)", crs):
+        raise ValueError("Expected a WGS84 UTM CRS in metres")
+    west, south, east, north = config["boundsWGS84"]
+    if not (-180 <= west < east <= 180 and -80 <= south < north <= 84):
+        raise ValueError("Invalid WGS84 bounds for a UTM city")
+    lon, lat = config["originLonLat"]
+    if not west <= lon <= east or not south <= lat <= north:
+        raise ValueError("Projection origin must lie inside the city bounds")
+    datum = config["verticalDatum"]
+    if not isinstance(datum, str) or not datum.strip():
+        raise ValueError("Specify the raster's vertical datum")
+    projection = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+    origin = projection.transform(lon, lat)
+    if not all(isfinite(value) for value in origin):
+        raise ValueError("Invalid projected origin")
+
+    def project(lon, lat):
+        east, north = projection.transform(lon, lat)
+        return east - origin[0], origin[1] - north
+
+    landmark_ways = {int(key): name for key, name in config.get("landmarkWays", {}).items()}
+    features, statistics, landmarks = extract(
+        osm_paths, config["boundsWGS84"], include_surface=True, project=project,
+        landmark_ways=landmark_ways, river_way=config.get("riverWay"),
+    )
+    if missing := set(landmark_ways.values()) - landmarks.keys():
+        raise ValueError(f"Missing landmark footprint: {', '.join(sorted(missing))}")
+    if not any(features.values()) and not landmarks:
+        raise ValueError("No mapped features in the selected extent")
+    tiles = partition({**features, "landmarks": landmarks})
+    left, top, right, bottom = statistics["boundsLocalMetres"]
+    first_x, first_z = tile_index(left, top)
+    last_x, last_z = tile_index(right, bottom)
+    first_x = min(first_x, *(x for x, _ in tiles))
+    first_z = min(first_z, *(z for _, z in tiles))
+    last_x = max(last_x, *(x for x, _ in tiles))
+    last_z = max(last_z, *(z for _, z in tiles))
+    world = (*tile_bounds((first_x, first_z))[:2], *tile_bounds((last_x, last_z))[2:])
+    grid = read_heights(dem, crs, origin, world)
+    empty = {key: [] for key in (*LAYERS, "buildings")} | {"landmarks": {}}
+    manifest = {
+        "version": 2, "city": city, "tileMetres": TILE_METRES, "terrainSegments": SEGMENTS,
+        "projection": {
+            "crs": crs, "originLonLat": [lon, lat], "originProjectedMetres": origin,
+            "verticalDatum": datum,
+        },
+        "bounds": world, "minimumHeightDm": int(grid.min()), "tiles": [],
+    }
+    report = {
+        "inputs": {path.name: fingerprint(path) for path in inputs},
+        "tools": {
+            "python": platform.python_version(), "numpy": np.__version__,
+            "pyproj": pyproj_version, "shapely": shapely.__version__,
+            "rasterio": rasterio.__version__, "gdal": rasterio.__gdal_version__, "zlib": zlib.ZLIB_RUNTIME_VERSION,
+        },
+        "osm": statistics,
+        "terrain": {"samples": int(grid.size), "minDm": int(grid.min()), "maxDm": int(grid.max())},
+        "files": {},
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent, prefix=".map-build-") as temporary:
+        staged = Path(temporary) / "city"
+        staged.mkdir()
+        for x, z in product(range(first_x, last_x + 1), range(first_z, last_z + 1)):
+            index = x, z
+            identifier = f"{x}_{z}"
+            bounds = tile_bounds(index)
+            tile = tile_with_terrain(tiles.get(index, empty), bounds, grid, world)
+            name = f"{identifier}.tile"
+            file = staged / name
+            file.write_bytes(gzip.compress(tile_payload(tile), compresslevel=9, mtime=0))
+            manifest["tiles"].append({"id": identifier, "bounds": bounds})
+            report["files"][name] = fingerprint(file)
+        write_json(staged / "index.json", manifest)
+        report["files"]["index.json"] = fingerprint(staged / "index.json")
+        report["packageBytes"] = sum(item["bytes"] for item in report["files"].values())
+        staged.rename(output)
+    write_json(report_path, report, pretty=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--dem", type=Path, required=True)
+    parser.add_argument("--osm", type=Path, nargs="+", required=True)
+    args = parser.parse_args()
+    build(args.config, args.osm, args.dem, args.output, args.report)
+
+
+if __name__ == "__main__":
+    main()

@@ -145,7 +145,7 @@ def layers_for(properties):
         yield "green"
 
 
-def extract(paths, bounds, include_surface):
+def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS, river_way=47088277):
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
     buildings = Counter({
@@ -154,6 +154,7 @@ def extract(paths, bounds, include_surface):
         "tag": 0, "levels": 0, "estimated": 0, "unresolved_height": 0,
     })
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
+    rejected = Counter()
     buildings["tagged_nodes_without_footprint"] = sum(
         "buildings" in layers_for(tags(node))
         and area.covers(shapely.Point(float(node.attrib["lon"]), float(node.attrib["lat"])))
@@ -177,11 +178,12 @@ def extract(paths, bounds, include_surface):
                         continue
                 polygon = feature_polygon(element, elements)
                 if polygon is None or not polygon.is_valid or polygon.is_empty:
+                    rejected[layer] += 1
                     if is_building:
                         buildings["invalid_or_missing"] += 1
                     continue
                 clipped = polygon.intersection(area)
-                projected = transform(clipped, local_xy, interleaved=False).normalize()
+                projected = transform(clipped, project, interleaved=False).normalize()
                 parts = list(components(projected, "Polygon"))
                 if not parts:
                     if is_building:
@@ -202,7 +204,7 @@ def extract(paths, bounds, include_surface):
                     height, source = building_height(properties, projected.area)
                     buildings["valid_unique"] += 1
                     buildings[source] += 1
-                    landmark_id = LANDMARK_WAYS.get(key) if include_surface and kind == "way" else None
+                    landmark_id = landmark_ways.get(key) if include_surface and kind == "way" else None
                     if landmark_id:
                         landmarks[landmark_id] = points([projected.centroid.coords[0]])[0]
                         continue
@@ -220,20 +222,22 @@ def extract(paths, bounds, include_surface):
                 if line is not None:
                     width = 14 if properties["highway"] in {"motorway", "trunk", "primary"} else 7
                     bridge = properties.get("bridge", "no") != "no"
-                    route = transform(line.intersection(area), local_xy, interleaved=False).simplify(0.6)
+                    route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
                     layers["roads"].extend(
                         {"line": points(part.coords), "width": width, "bridge": bridge}
                         for part in components(route, "LineString") if part.length > 1
                     )
-    local_extent = transform(area, local_xy, interleaved=False).bounds
+                else:
+                    rejected["roads"] += 1
+    local_extent = transform(area.segmentize(0.01), project, interleaved=False).bounds
     river = {}
     if include_surface:
-        centerline = way_line(elements["way"].get(47088277), elements["node"])
+        centerline = way_line(elements["way"].get(river_way), elements["node"])
         water = unary_union([Polygon(rings[0], rings[1:]) for rings in layers["water"]])
         if centerline is not None:
-            clipped = transform(centerline.intersection(area), local_xy, interleaved=False)
+            clipped = transform(centerline.intersection(area), project, interleaved=False)
             river = {
-                "centerlineOsmWay": 47088277,
+                "centerlineOsmWay": river_way,
                 "windowLengthM": round(clipped.length, 2),
                 "coveredByMappedWaterM": round(clipped.intersection(water).length, 2),
             }
@@ -249,6 +253,7 @@ def extract(paths, bounds, include_surface):
         "lastElementEdit": max((element.get("timestamp", "") for group in elements.values() for element in group.values()), default=""),
         "buildings": buildings,
         "renderedParts": {name: len(features) for name, features in layers.items()},
+        "invalidOrIncomplete": rejected,
         "bridgeSegments": sum(road["bridge"] for road in layers["roads"]),
         "largestWaterPartM2": round(max((Polygon(rings[0], rings[1:]).area for rings in layers["water"]), default=0)),
         "waterCheck": river,

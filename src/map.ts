@@ -5,6 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createOrientalPearl } from './oriental-pearl';
 import { createJinMao, createShanghaiTower, createWorldFinancialCenter } from './lujiazui-towers';
+import { TerrainGrid } from './terrain-grid';
 
 const createLandmark = {
   'oriental-pearl': createOrientalPearl,
@@ -20,6 +21,7 @@ type Building = {
   rings: Rings;
   height: number;
   tone: 0 | 1 | 2 | 3;
+  baseDm?: number;
 };
 
 export type MapTile = {
@@ -29,7 +31,31 @@ export type MapTile = {
   green: Rings[];
   roads: Rings[];
   bridges: Rings[];
+  terrainDm?: number[];
 };
+
+function validPoint(point: unknown): point is Point {
+  return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
+}
+
+function validPolygon(polygon: unknown): polygon is Rings {
+  return Array.isArray(polygon) && polygon.length > 0 &&
+    polygon.every(ring => Array.isArray(ring) && ring.length >= 3 && ring.every(validPoint));
+}
+
+export function readMapTile(value: unknown): MapTile {
+  const tile = value as Partial<MapTile> | null;
+  if (!tile || !tile.landmarks || typeof tile.landmarks !== 'object' ||
+      !Object.values(tile.landmarks).every(validPoint) ||
+      ![tile.water, tile.green, tile.roads, tile.bridges].every(layer => Array.isArray(layer) && layer.every(validPolygon)) ||
+      !Array.isArray(tile.buildings) || !tile.buildings.every(building =>
+        building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
+        Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
+        (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)))) {
+    throw new Error('Invalid map tile geometry.');
+  }
+  return tile as MapTile;
+}
 
 function polygonShape([outer, ...holes]: Rings): Shape {
   if (!outer?.length) throw new Error('Empty polygon in map tile.');
@@ -49,8 +75,17 @@ function addBatch(map: Group, parts: BufferGeometry[], makeMaterial: () => MeshS
   map.add(mesh);
 }
 
-function groundLayer(map: Group, polygons: Rings[], color: number, y: number): void {
-  const parts = polygons.map(rings => new ShapeGeometry(polygonShape(rings)).translate(0, 0, y));
+function groundLayer(map: Group, polygons: Rings[], color: number, y: number, terrain?: TerrainGrid): void {
+  const parts = polygons.map(rings => {
+    const geometry = new ShapeGeometry(polygonShape(rings));
+    if (!terrain) return geometry.translate(0, 0, y);
+    const vertices = geometry.getAttribute('position');
+    for (let index = 0; index < vertices.count; index++) {
+      vertices.setZ(index, y + terrain.height(vertices.getX(index), -vertices.getY(index)));
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  });
   addBatch(map, parts, () => new MeshStandardMaterial({ color, roughness: 0.92 }));
 }
 
@@ -73,27 +108,52 @@ function coloredBuilding(building: Building, facade: Color): ExtrudeGeometry {
   return geometry;
 }
 
-export function createGround(): Mesh {
+export function createGround(height = 0): Mesh {
   const ground = new Mesh(
     new PlaneGeometry(20_000, 20_000),
     new MeshStandardMaterial({ color: 0xa1aa93, roughness: 1 }),
   );
   ground.rotation.x = -Math.PI / 2;
+  ground.position.y = height;
   return ground;
 }
 
-export function createMapTile(tile: MapTile): Group {
+function createTerrain(grid: TerrainGrid): Mesh {
+  const { segments, step } = grid;
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= segments; row++) {
+    for (let column = 0; column <= segments; column++) {
+      vertices.push(column * step, grid.vertex(column, row), row * step);
+      if (row === segments || column === segments) continue;
+      const nw = row * (segments + 1) + column;
+      const ne = nw + 1;
+      const sw = nw + segments + 1;
+      const se = sw + 1;
+      indices.push(nw, sw, ne, ne, sw, se);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  return new Mesh(geometry, new MeshStandardMaterial({ color: 0xa1aa93, roughness: 1, flatShading: true }));
+}
+
+export function createMapTile(tile: MapTile, terrain?: TerrainGrid): Group {
   const map = new Group();
-  groundLayer(map, tile.green, 0x748e69, 0.18);
-  groundLayer(map, tile.roads, 0xb2b5a7, 0.26);
-  groundLayer(map, tile.water, 0x527d82, 0.45);
-  groundLayer(map, tile.bridges, 0x9faba3, 5);
+  if (terrain) map.add(createTerrain(terrain));
+  groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
+  groundLayer(map, tile.roads, 0xb2b5a7, 0.26, terrain);
+  groundLayer(map, tile.water, 0x527d82, 0.45, terrain);
+  groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
 
   const low: BufferGeometry[] = [];
   const tall: BufferGeometry[] = [];
   for (const building of tile.buildings) {
-    if (building.height > 90) tall.push(coloredBuilding(building, towerFacade));
-    else low.push(coloredBuilding(building, facades[building.tone]));
+    const isTall = building.height > 90;
+    const geometry = coloredBuilding(building, isTall ? towerFacade : facades[building.tone]);
+    if (building.baseDm) geometry.translate(0, 0, building.baseDm / 10);
+    (isTall ? tall : low).push(geometry);
   }
   addBatch(map, low, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   addBatch(map, tall, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
@@ -102,7 +162,7 @@ export function createMapTile(tile: MapTile): Group {
     const point = tile.landmarks[id];
     if (!point) continue;
     const landmark = createLandmark[id]();
-    landmark.position.set(point[0], 0, point[1]);
+    landmark.position.set(point[0], terrain?.height(...point) ?? 0, point[1]);
     map.add(landmark);
   }
   return map;

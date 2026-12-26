@@ -37,7 +37,8 @@ function summarize(samples: Samples, ended: number) {
 }
 
 async function start(): Promise<void> {
-  const mapUrl = new URL(`${import.meta.env.BASE_URL}maps/shanghai-sample/`, location.href);
+  const packageName = query.get('map') === 'pipeline' ? 'shanghai-pipeline-v2' : 'shanghai-sample';
+  const mapUrl = new URL(`${import.meta.env.BASE_URL}maps/${packageName}/`, location.href);
   const map = await MapStream.open(mapUrl);
   const scene = new Scene();
   scene.background = new Color(0xc0d3d6);
@@ -55,7 +56,7 @@ async function start(): Promise<void> {
   const sky = new HemisphereLight(0xe8f2ff, 0xa69376, 2.05);
   const sun = new DirectionalLight(0xffe3c5, 2.0);
   sun.position.set(-600, 920, -580);
-  scene.add(sky, sun, createGround(), map.group);
+  scene.add(sky, sun, createGround(map.backdropHeight), map.group);
 
   let active: Run | undefined;
   let fixedView = true;
@@ -114,6 +115,7 @@ async function start(): Promise<void> {
     map.update(camera.position, fixedView ? controls.target : undefined);
     const failures = map.failures.length;
     const message = failures ? `${failures} 个地图分块加载失败。`
+      : map.outside ? '已离开地图样本范围。'
       : !map.ready ? '正在加载场景…'
       : map.missing ? '正在加载周边地图…' : '';
     if (status.textContent !== message) status.textContent = message;
@@ -171,6 +173,10 @@ async function start(): Promise<void> {
         textures: renderer.info.memory.textures,
         canvas: [renderer.domElement.width, renderer.domElement.height],
         run: lastRun,
+      }),
+      flyhoodTerrain: (from: { x: number; z: number }, to = from) => ({
+        heights: [map.terrainAt(from), map.terrainAt(to)],
+        covered: map.coversTerrain(from, to),
       }),
     });
   }

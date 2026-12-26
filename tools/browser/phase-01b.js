@@ -1,5 +1,6 @@
 async page => {
   const origin = page.url().split('/').slice(0, 3).join('/');
+  const usingPipeline = /[?&]map=pipeline(?:&|$)/.test(page.url());
   const browser = page.context().browser();
   const runs = [];
   const viewport = { width: 1920, height: 1080 };
@@ -18,7 +19,7 @@ async page => {
           if (['warning', 'error'].includes(message.type())) warnings.push(message.text());
         });
         await sample.bringToFront();
-        await sample.goto(`${origin}/?measure=1&route=${route}`);
+        await sample.goto(`${origin}/?measure=1&route=${route}${usingPipeline ? '&map=pipeline' : ''}`);
         await sample.waitForFunction(() => window.flyhoodMeasure?.().run, null, { timeout: 60000 });
         await sample.waitForFunction(() => window.flyhoodMeasure().map.pending === 0);
         const result = await sample.evaluate(() => {

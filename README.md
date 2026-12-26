@@ -22,7 +22,7 @@ pnpm build
 pnpm preview --host 127.0.0.1
 ```
 
-生产产物输出到 `dist/`。地图开发环境使用 Python `3.14.3` 和 uv `0.9.8`，依赖以 `tools/map/uv.lock` 为准。地图构建、样本测试、实际浏览器证据见阶段页。Cloudflare Pages 预览待获得外部部署授权。 [Phase 01 验证](docs/phases/01-feasibility.md)
+生产产物输出到 `dist/`。地图开发环境使用 Python `3.14.3` 和 uv `0.9.8`，依赖以 `tools/map/uv.lock` 为准。使用 `/?map=pipeline` 打开含地形的上海构建样本。地图构建命令、样本测试和浏览器证据见 [Phase 04](docs/phases/04-map-pipeline.md)。Cloudflare Pages 预览待获得外部部署授权。 [Phase 01 验证](docs/phases/01-feasibility.md)
 
 ## 项目入口
 

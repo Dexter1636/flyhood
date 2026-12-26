@@ -1,24 +1,12 @@
 import { BufferGeometry, Group, Material, Mesh } from 'three';
-import { createMapTile, type MapTile } from './map';
-
-type TileEntry = {
-  id: string;
-  bounds: readonly [west: number, north: number, east: number, south: number];
-};
-
-type Manifest = {
-  version: number;
-  tiles: TileEntry[];
-};
+import { createMapTile, readMapTile } from './map';
+import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
+import { TerrainGrid, type Position } from './terrain-grid';
 
 const loadRadius = 1350;
 const retainRadius = 1750;
 const concurrency = 2;
-type Position = Readonly<{ x: number; z: number }>;
-
-function distanceToTile({ bounds: [west, north, east, south] }: TileEntry, { x, z }: Position): number {
-  return Math.hypot(Math.max(west - x, x - east, 0), Math.max(north - z, z - south, 0));
-}
+type Tile = { group: Group; terrain?: TerrainGrid };
 
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
@@ -35,7 +23,7 @@ function releaseTile(tile: Group): void {
 
 export class MapStream {
   readonly group = new Group();
-  private readonly loaded = new Map<string, Group>();
+  private readonly loaded = new Map<string, Tile>();
   private readonly pending = new Map<string, AbortController>();
   private readonly failed = new Set<string>();
   private loadingPeak = 0;
@@ -45,43 +33,68 @@ export class MapStream {
   private activeMissing = 0;
   private nearestId = '';
 
-  private constructor(private readonly base: URL, private readonly manifest: Manifest) {}
+  private constructor(
+    private readonly base: URL,
+    private readonly entries: TileEntry[],
+    private readonly grid?: TileGrid,
+  ) {}
 
   static async open(base: URL): Promise<MapStream> {
     const response = await fetch(new URL('index.json', base));
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
-    const manifest: Manifest = await response.json();
-    if (manifest.version !== 1 || !manifest.tiles.length) throw new Error('Unsupported map index.');
-    return new MapStream(base, manifest);
+    const { tiles, grid } = readMapIndex(await response.json());
+    return new MapStream(base, tiles, grid);
   }
 
   update(eye: Position, focus?: Position): void {
-    const ranked = this.manifest.tiles.map(tile => {
+    const candidates = this.grid
+      ? [...new Set([...this.grid.nearby(eye, retainRadius), ...(focus ? this.grid.nearby(focus, retainRadius) : [])])]
+      : this.entries;
+    const ranked = candidates.map(tile => {
       const eyeDistance = distanceToTile(tile, eye);
       const distance = focus ? Math.min(eyeDistance, distanceToTile(tile, focus)) : eyeDistance;
-      return { id: tile.id, distance, eyeDistance };
+      return { tile, distance, eyeDistance };
     }).sort((a, b) => a.distance - b.distance || a.eyeDistance - b.eyeDistance);
-    this.nearestId = ranked[0]?.id ?? '';
+    this.nearestId = (this.grid ? this.grid.at(eye) : ranked[0]?.tile)?.id ?? '';
     this.activeFailures = [];
     this.activeMissing = 0;
 
-    for (const { id, distance } of ranked) {
-      if (distance > retainRadius) {
-        this.pending.get(id)?.abort();
-        this.release(id);
-      }
+    const retained = new Set(ranked.filter(({ distance }) => distance <= retainRadius).map(({ tile }) => tile.id));
+    for (const [id, pending] of this.pending) if (!retained.has(id)) pending.abort();
+    for (const id of this.loaded.keys()) if (!retained.has(id)) this.release(id);
+    for (const { tile, distance } of ranked) {
+      const { id } = tile;
       if (distance > loadRadius || this.loaded.has(id)) continue;
       if (this.failed.has(id)) {
         this.activeFailures.push(id);
       } else {
         this.activeMissing++;
-        if (!this.pending.has(id) && this.pending.size < concurrency) void this.load(id);
+        if (!this.pending.has(id) && this.pending.size < concurrency) void this.load(tile);
       }
     }
   }
 
   get ready(): boolean {
     return this.loaded.has(this.nearestId);
+  }
+
+  get outside(): boolean {
+    return this.grid !== undefined && this.nearestId === '';
+  }
+
+  get backdropHeight(): number {
+    return this.grid ? this.grid.minimumHeight - 0.5 : 0;
+  }
+
+  terrainAt(point: Position): number | undefined {
+    const entry = this.grid?.at(point);
+    if (!entry) return undefined;
+    const [west, north] = entry.bounds;
+    return this.loaded.get(entry.id)?.terrain?.height(point.x - west, point.z - north);
+  }
+
+  coversTerrain(from: Position, to: Position): boolean {
+    return this.grid?.coversSegment(from, to, id => this.loaded.get(id)?.terrain !== undefined) ?? false;
   }
 
   get missing(): number {
@@ -118,12 +131,12 @@ export class MapStream {
   private release(id: string): void {
     const tile = this.loaded.get(id);
     if (!tile) return;
-    releaseTile(tile);
+    releaseTile(tile.group);
     this.loaded.delete(id);
     this.releases++;
   }
 
-  private async load(id: string): Promise<void> {
+  private async load({ id, bounds }: TileEntry): Promise<void> {
     const request = new AbortController();
     this.pending.set(id, request);
     this.loadingPeak = Math.max(this.loadingPeak, this.pending.size);
@@ -131,11 +144,14 @@ export class MapStream {
       const response = await fetch(new URL(`${id}.tile`, this.base), { signal: request.signal });
       if (!response.ok || !response.body) throw new Error(`Tile ${id} request failed (${response.status}).`);
       const decoded = response.body.pipeThrough(new DecompressionStream('gzip'));
-      const tile: MapTile = await new Response(decoded).json();
+      const value: unknown = await new Response(decoded).json();
       if (request.signal.aborted) return;
-      const group = createMapTile(tile);
+      const tile = readMapTile(value);
+      const terrain = this.grid && new TerrainGrid(this.grid.tileMetres, this.grid.segments, tile.terrainDm);
+      const group = createMapTile(tile, terrain);
+      if (terrain) group.position.set(bounds[0], 0, bounds[1]);
       this.group.add(group);
-      this.loaded.set(id, group);
+      this.loaded.set(id, { group, terrain });
       this.loads++;
     } catch {
       if (!request.signal.aborted) this.failed.add(id);

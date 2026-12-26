@@ -1,0 +1,163 @@
+{
+  "files": {
+    "-1_-1.tile": {
+      "bytes": 41928,
+      "sha256": "7493c2dbbb1577613a49875a75a6f1f7f1690292201071023ae154778a3a73b9"
+    },
+    "-1_-2.tile": {
+      "bytes": 6492,
+      "sha256": "729017a596493f51354ea0f0a82c87cee0091bf91dc9c6f7e607a6180a0288e2"
+    },
+    "-1_0.tile": {
+      "bytes": 37428,
+      "sha256": "a462bf12e552ebde4807b3fe3068fd58a30eb1b29a966f5b4b3db89e913f4957"
+    },
+    "-1_1.tile": {
+      "bytes": 15939,
+      "sha256": "35fe253164bca51c9a7b9fc52ae8c06f72ec905cdb01791889e670180763cf75"
+    },
+    "-2_-1.tile": {
+      "bytes": 45435,
+      "sha256": "93f895c8b7c5cf5f0ce2080967d66b6a0446fac36dcf7227240371c246ac5843"
+    },
+    "-2_-2.tile": {
+      "bytes": 20726,
+      "sha256": "af74b0ad0cc01050fba4f3d66c06a44db003299820fa827d18a4b58a947b48e5"
+    },
+    "-2_0.tile": {
+      "bytes": 61731,
+      "sha256": "c06db93705479190fc777313c7270655d2c33c94bb489daa18c86c2620f11d62"
+    },
+    "-2_1.tile": {
+      "bytes": 11071,
+      "sha256": "f3e8768d0fddc05148185b62fba37a425b4eb130a86dd79abc1f704867e824c0"
+    },
+    "0_-1.tile": {
+      "bytes": 47601,
+      "sha256": "fa79ff0d1b13fa48d3d113aaa85f36c80ce1da2c77e3ff606116b1bbb77a626a"
+    },
+    "0_-2.tile": {
+      "bytes": 10090,
+      "sha256": "47868e4a8cc606302674ddfa462cc861fe59f3806e72de9e5715d635dd9939ed"
+    },
+    "0_0.tile": {
+      "bytes": 43075,
+      "sha256": "3b3fb21cb4549afcfa2336ccfb8ecd058863fbb9cc4cafad3fab848852ccea53"
+    },
+    "0_1.tile": {
+      "bytes": 9734,
+      "sha256": "a96e286e8c22ecc78a1264e5bd064f3615b56de1f30271f3946f914adf0c9195"
+    },
+    "1_-1.tile": {
+      "bytes": 42137,
+      "sha256": "4e30b6a9282a4a85fcf3022f54db715e6eb0e035af72a631e18c71c1a4392b96"
+    },
+    "1_-2.tile": {
+      "bytes": 9330,
+      "sha256": "91ac75463f13d8e818b0e18d9caeb2714c802e011c5ee8f2d73f353b41c342ce"
+    },
+    "1_0.tile": {
+      "bytes": 37933,
+      "sha256": "175ad3b6e5c4b361906f5dc5c7d775ea41f534c63335517730c2ec699d7b0003"
+    },
+    "1_1.tile": {
+      "bytes": 15050,
+      "sha256": "92136ca8c481874f3efcd669f8b52dfa6ffffd15f46b5346e40c69d6fc4636bf"
+    },
+    "index.json": {
+      "bytes": 986,
+      "sha256": "f893a6d1a2b59dd03e60ad795544046bfb86ee1546802a27bd309d94d8decba7"
+    }
+  },
+  "inputs": {
+    "core-east.osm": {
+      "bytes": 7471251,
+      "sha256": "abbe674940e6fe217ffb798cf75348dc6426ef6cd757dc0fb195dcc72b3b9bd7"
+    },
+    "core-water.osm": {
+      "bytes": 61807,
+      "sha256": "aabef7f8665043794c746486c1a485a292e86d23e442818631220dcbc006b68f"
+    },
+    "core-west.osm": {
+      "bytes": 7860154,
+      "sha256": "e5eef28bc5c0155f0345d4a9b640572dfe2aaf197b08c2fd8dac13bce9550f9e"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    },
+    "shanghai-pipeline.json": {
+      "bytes": 360,
+      "sha256": "f59c3282ce9c662aa2d1b069a04f6c3f36a40b6322ed6502c969b5bc1c1523a7"
+    }
+  },
+  "osm": {
+    "boundsLocalMetres": [
+      -1923.21,
+      -1356.21,
+      1922.73,
+      1355.85
+    ],
+    "boundsWGS84": [
+      121.48,
+      31.224,
+      121.52,
+      31.248
+    ],
+    "bridgeSegments": 5,
+    "buildings": {
+      "candidates": 2529,
+      "duplicate_geometry": 2,
+      "estimated": 1899,
+      "invalid_or_missing": 4,
+      "levels": 590,
+      "outside_or_zero_area": 0,
+      "tag": 34,
+      "tagged_nodes_without_footprint": 2,
+      "unresolved_height": 0,
+      "valid_unique": 2523
+    },
+    "invalidOrIncomplete": {
+      "buildings": 4
+    },
+    "largestWaterPartM2": 1735835,
+    "lastElementEdit": "2026-12-25T14:43:47Z",
+    "rawElements": {
+      "node": 52827,
+      "relation": 1007,
+      "way": 6855
+    },
+    "renderedParts": {
+      "buildings": 2524,
+      "green": 145,
+      "roads": 723,
+      "water": 38
+    },
+    "uniqueElements": {
+      "node": 49371,
+      "relation": 811,
+      "way": 6741
+    },
+    "waterCheck": {
+      "bridgeSegmentsOverMappedWater": 3,
+      "centerlineOsmWay": 47088277,
+      "coveredByMappedWaterM": 3815.26,
+      "windowLengthM": 3815.26
+    }
+  },
+  "packageBytes": 456686,
+  "terrain": {
+    "maxDm": 348,
+    "minDm": -23,
+    "samples": 16641
+  },
+  "tools": {
+    "gdal": "3.12.2",
+    "numpy": "2.5.5",
+    "pyproj": "3.8.0",
+    "python": "3.14.3",
+    "rasterio": "1.5.2",
+    "shapely": "2.2.0",
+    "zlib": "1.2.12"
+  }
+}

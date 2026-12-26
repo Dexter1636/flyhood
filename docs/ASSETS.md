@@ -50,3 +50,7 @@ out geom;
 ## 03 实际使用
 
 - 天空渐变、驾驶舱几何与六联仪表为程序化原创，沿用系统字体。发动机脉冲、气流噪声及接地反馈由 Web Audio 在运行时生成。 [驾驶舱](../src/flight/cockpit.ts) · [仪表](../src/flight/instruments.ts) · [声音](../src/flight/audio.ts)
+
+## 04 实际使用
+
+- 版本 2 样本复用 01A 冻结的 `core-west.osm`、`core-east.osm`、`core-water.osm` 和 N31 E121 高程瓦片。构建报告提供逐文件校验值。Copernicus DEM 使用 EGM2008 高程基准，样本进行了投影、平均重采样、中值滤波和分块。保留同一项目 OSM 署名及四个原创地标。公开分发按本页发布要求复核。 [Copernicus DEM 产品说明](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
