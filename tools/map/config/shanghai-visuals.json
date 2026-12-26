@@ -1,5 +1,7 @@
 {
   "city": "shanghai",
+  "elevatedCorridors": ["内环高架路", "南北高架路", "延安高架路"],
+  "trussWays": {"27498117": 7.8},
   "buildingReplacements": {
     "way/178407318": "bund-customs",
     "way/178407323": null,
@@ -10,19 +12,34 @@
     "relation/2380996": "bund-bank",
     "relation/2376366": "peace-hotel",
     "way/206382288": "china-art-museum",
-    "way/137230485": "expo-arena"
+    "way/137230485": "expo-arena",
+    "way/40778072": "convention-centre",
+    "way/488961017": "broadway-mansions",
+    "way/293504494": "astor-house",
+    "way/11629370": "general-post-office",
+    "way/164970992": "aurora-plaza"
   },
   "landmarkFrontages": {
     "bund-customs": {"nodes": [1887554991, 1887554973], "towerWay": 178407326},
     "bund-bank": {"nodes": [1887554933, 1887555014]},
-    "peace-hotel": {"nodes": [13886804647, 1883880247]}
+    "peace-hotel": {"nodes": [13886804647, 1883880247]},
+    "convention-centre": {"nodes": [495627989, 495627980]},
+    "broadway-mansions": {"nodes": [2971114301, 2971114288]},
+    "astor-house": {"nodes": [2971114285, 2971114280]},
+    "general-post-office": {"nodes": [103849931, 2971114310]},
+    "aurora-plaza": {"nodes": [1765621173, 1765621156]}
   },
   "landmarkGrades": {
     "bund-customs": {"heightDm": 54},
     "bund-bank": {"heightDm": 54},
     "peace-hotel": {"heightDm": 54},
     "china-art-museum": {"extentM": [132, 132], "yaw": 0.17, "heightDm": 44},
-    "expo-arena": {"extentM": [156, 128], "yaw": 0.74, "heightDm": 51}
+    "expo-arena": {"extentM": [156, 128], "yaw": 0.74, "heightDm": 51},
+    "convention-centre": {"heightDm": 52},
+    "broadway-mansions": {"heightDm": 54},
+    "astor-house": {"heightDm": 54},
+    "general-post-office": {"heightDm": 54},
+    "aurora-plaza": {"heightDm": 52}
   },
   "cableBridges": {
     "nanpu": {
@@ -60,6 +77,7 @@
     "11635117": [8, 1.4],
     "11635146": [11.5, 1.65],
     "15525299": [8, 1.4],
+    "27498117": [18.4, 1.1],
     "39752628": [10, 1.65],
     "39839093": [8, 1.4],
     "39839107": [8, 1.4],
@@ -141,6 +159,8 @@
     "64841428": 14,
     "65563955": 21,
     "68685065": null,
+    "78589076": 7.2,
+    "266105773": 7.2,
     "71121975": 14,
     "71121976": 24,
     "71121979": 24,

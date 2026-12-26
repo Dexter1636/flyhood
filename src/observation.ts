@@ -13,6 +13,9 @@ export const presets = [
   { eye: [-635, 272, 3700], focus: [-110, 76, 3120] },
   { eye: [4620, 302, -2440], focus: [3982, 96, -2281] },
   { eye: [-2910, 181, 1330], focus: [-3370, 18, 1030] },
+  { eye: [-970, 136, -964], focus: [-1470, 32, -1100] },
+  { eye: [-1120, 161, -355], focus: [-420, 105, -461] },
+  { eye: [-6240, 144, 1970], focus: [-5510, 21, 1440] },
 ] as const;
 
 export const routes = {
@@ -40,6 +43,11 @@ export const routes = {
     speed: 82,
     eye: [[-690, 235, 3510], [-220, 243, 3760], [320, 235, 3840], [640, 228, 3725]],
     focus: [-55, 82, 3125],
+  },
+  'viaduct': {
+    speed: 125,
+    eye: [[-7310, 156, 1330], [-6110, 166, 1180], [-4900, 175, 1140], [-3270, 167, 1290]],
+    lookOffset: [[870, -148, -260], [235, -133, -420]],
   },
 } satisfies Record<string, { speed: number; eye: Point3[]; focus?: Point3; lookOffset?: [Point3, Point3] }>;
 

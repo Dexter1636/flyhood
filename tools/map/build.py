@@ -149,7 +149,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         def height_at(x, z):
             return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
 
-        elevated = build_elevated(features.get("elevatedRoads", {}), visuals, height_at)
+        elevated = build_elevated(
+            features.get("elevatedRoads", {}), visuals, height_at, features.get("elevatedSurfaceNodes", ()),
+        )
     empty = {key: [] for key in (*LAYERS, "buildings")} | {"landmarks": {}}
     manifest = {
         "version": 2, "city": city, "tileMetres": TILE_METRES, "terrainSegments": SEGMENTS,
@@ -180,10 +182,13 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     if graded_sites:
         report["landmarkGrades"] = graded_sites
     if elevated:
+        ways = features["elevatedRoads"]
         report["elevated"] = {
             "tiles": len(elevated),
+            "authoredWays": len(visuals["elevatedWays"]),
+            "corridorWays": len(ways.keys() - visuals["elevatedWays"].keys()),
             **{layer: sum(len(parts.get(layer, [])) for parts in elevated.values())
-               for layer in ("decks", "piers", "cableTowers")},
+               for layer in ("decks", "piers", "cableTowers", "trussBridges")},
         }
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".map-build-") as temporary:

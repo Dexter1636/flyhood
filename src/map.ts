@@ -6,7 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createOrientalPearl } from './oriental-pearl';
 import { createJinMao, createShanghaiTower, createWorldFinancialCenter } from './lujiazui-towers';
 import {
-  createBundBank, createBundCustoms, createChinaArtMuseum, createExpoArena, createPeaceHotel, type LandmarkFootprint,
+  createAstorHouse, createAuroraPlaza, createBroadwayMansions, createBundBank, createBundCustoms, createChinaArtMuseum,
+  createConventionCentre, createExpoArena, createGeneralPostOffice, createPeaceHotel, type LandmarkFootprint,
 } from './shanghai-landmarks';
 import { polygonShape, type Point, type Rings } from './map-shape';
 import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elevated-roads';
@@ -26,6 +27,11 @@ const createFootprintLandmark = {
   'bund-customs': createBundCustoms,
   'bund-bank': createBundBank,
   'peace-hotel': createPeaceHotel,
+  'convention-centre': createConventionCentre,
+  'broadway-mansions': createBroadwayMansions,
+  'astor-house': createAstorHouse,
+  'general-post-office': createGeneralPostOffice,
+  'aurora-plaza': createAuroraPlaza,
 };
 
 type FootprintLandmarkId = keyof typeof createFootprintLandmark;

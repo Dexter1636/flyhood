@@ -1,8 +1,9 @@
-"""Build visual road decks from selected OSM ways and authored junction heights."""
+"""Build visual road decks from OSM centrelines and relative grade estimates."""
 
 from collections import defaultdict
 from itertools import accumulate, pairwise
 from math import ceil, hypot
+from statistics import mean
 
 from tile_sample import tile_index, tile_bounds
 
@@ -26,12 +27,26 @@ def interpolate(a, b, fraction):
     return tuple(start + (end - start) * fraction for start, end in zip(a, b, strict=True))
 
 
-def build_elevated(roads, visuals, height_at):
+def corridor_style(tags, corridors):
+    if (tags.get("name") not in corridors or tags.get("highway") not in {"trunk", "motorway"}
+            or tags.get("bridge") not in {"yes", "viaduct"} or tags.get("tunnel", "no") != "no"):
+        return None
+    layer = tags.get("layer", "1")
+    if layer not in {"1", "2", "3", "4", "5"}:
+        return None
+    lanes = tags.get("lanes", "")
+    lanes = int(lanes) if lanes in {"2", "3", "4", "5", "6"} else 3
+    return [lanes * 3.35 + 1.75, 1.65], int(layer)
+
+
+def build_elevated(roads, visuals, height_at, surface_nodes=()):
     if missing := visuals["elevatedWays"].keys() - roads.keys():
         raise ValueError(f"Missing elevated road ways: {', '.join(sorted(missing))}")
 
+    styles = dict(visuals["elevatedWays"])
+    node_levels = defaultdict(list)
     junctions = defaultdict(list)
-    layers = defaultdict(lambda: {"decks": [], "piers": [], "cableTowers": []})
+    layers = defaultdict(lambda: defaultdict(list))
 
     def add(layer, point, geometry):
         tile = tile_index(*point)
@@ -47,15 +62,28 @@ def build_elevated(roads, visuals, height_at):
             geometry = [round(x - west, 2), round(y, 2), round(z - north, 2), *parameters]
         layers[tile][layer].append(geometry)
 
-    def elevation(node, point):
-        level = visuals["deckJunctions"][node]
-        return level if level is not None else round(height_at(*point) / 10 + 5, 2)
-
     for key, road in roads.items():
         coordinates, nodes = road["line"], road["nodes"]
-        width, _ = visuals["elevatedWays"][key][:2]
+        if key not in styles:
+            styles[key], layer = road["corridor"]
+            # OSM layers describe relative order. These heights use a flat urban
+            # reference and a storey of clearance per layer, both visual estimates.
+            for node in nodes:
+                node_levels[node].append(13 + 5 * (layer - 1))
+        width, _ = styles[key][:2]
         for i, adjacent in [(0, 1), (-1, -2)]:
             junctions[nodes[i]].append((key, width, direction(coordinates[i], coordinates[adjacent])))
+
+    authored = visuals["deckJunctions"]
+
+    def elevation(node, point):
+        if node in authored:
+            level = authored[node]
+            return level if level is not None else round(height_at(*point) / 10 + 5, 2)
+        level = mean(node_levels[node])
+        if node in surface_nodes and len(junctions[node]) == 1:
+            return min(level, height_at(*point) / 10 + 0.45)
+        return level
 
     def entrance(key, node, outbound, width):
         # On a straight-through pair both ways receive the same edge at the node.
@@ -70,14 +98,16 @@ def build_elevated(roads, visuals, height_at):
 
     for key, road in roads.items():
         coordinates, nodes = road["line"], road["nodes"]
-        width, thickness, *bridge_id = visuals["elevatedWays"][key]
+        width, thickness, *bridge_id = styles[key]
         bridge = visuals["cableBridges"][bridge_id[0]] if bridge_id else None
+        truss = visuals.get("trussWays", {}).get(key)
         lengths = [hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(coordinates)]
         directions = [direction(a, b) for a, b in pairwise(coordinates)]
         stations = [0, *accumulate(lengths)]
         controls = [
             (i, elevation(node, coordinates[i]))
-            for i, node in enumerate(nodes) if node in visuals["deckJunctions"]
+            for i, node in enumerate(nodes)
+            if node in authored or (i in {0, len(nodes) - 1} and node in node_levels)
         ]
         if not controls or controls[0][0] != 0 or controls[-1][0] != len(nodes) - 1:
             raise ValueError(f"Elevated way {key} is missing its endpoint elevation")
@@ -95,8 +125,8 @@ def build_elevated(roads, visuals, height_at):
         cross_sections.append(tuple(-axis for axis in last))
         along = 0
         # Set the first support half a bay from the join and avoid short final bays.
-        bay = total / max(1, round(total / (58 if bridge else 37)))
-        next_pier = bay / 2
+        bay = total / max(1, round(total / (58 if bridge else 37 if key in visuals["elevatedWays"] else 47)))
+        next_pier = total / 2 if truss else bay / 2
         for i, (a, b) in enumerate(pairwise(coordinates)):
             length = lengths[i]
             sections = []
@@ -116,8 +146,14 @@ def build_elevated(roads, visuals, height_at):
                 y = heights[i] + (heights[i + 1] - heights[i]) * fraction - thickness
                 if not bridge or not in_bridge_span(x, z, bridge):
                     add("piers", (x, z), (x, y, z, max(2.2, width * 0.23)))
-                next_pier += bay
+                next_pier += total if truss else bay
             along += length
+        if truss:
+            if len(coordinates) != 2 or heights[0] != heights[-1]:
+                raise ValueError(f"Truss way {key} requires a straight, level deck")
+            x, z = interpolate(coordinates[0], coordinates[-1], 0.5)
+            dx, dz = directions[0]
+            add("trussBridges", (x, z), (x, heights[0], z, dx, dz, total, width, truss))
 
     for bridge in visuals["cableBridges"].values():
         (ax, az), (bx, bz) = bridge["towers"]

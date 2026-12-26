@@ -1,0 +1,238 @@
+{
+  "baseline": {
+    "commit": "934cf35",
+    "packageBytes": 34112092,
+    "viaduct": {
+      "p50Ms": 16.7,
+      "p95Ms": 18.1,
+      "maxMs": 18.8,
+      "maxDrawCalls": 118
+    }
+  },
+  "build": {
+    "inputs": {
+      "shanghai-261201.osm.pbf": {
+        "bytes": 26244130,
+        "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+      },
+      "shanghai-city.json": {
+        "bytes": 415,
+        "sha256": "a2ffcf3d8816aeffe92e96f90cfaae3b7d7b9b5249741bbc84f4cc5db37b4d46"
+      },
+      "shanghai-dem.tif": {
+        "bytes": 40911271,
+        "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+      },
+      "shanghai-visuals.json": {
+        "bytes": 6462,
+        "sha256": "492b1fc79b6d120e261184f25b17c11c43dd225c2b53a0f8add6cd6bdec4e8e4"
+      }
+    },
+    "packageBytes": 34008258,
+    "tiles": 2542,
+    "changedTiles": 109,
+    "terrainSeams": 4981,
+    "connectedCrossTileDeckEdges": 226,
+    "byteIdenticalIndependentRebuild": true,
+    "elevated": {
+      "authoredWays": 79,
+      "cableTowers": 4,
+      "corridorWays": 214,
+      "decks": 5497,
+      "piers": 3786,
+      "tiles": 107,
+      "trussBridges": 1
+    },
+    "newCorridors": {
+      "内环高架路": {
+        "ways": 84,
+        "carriagewayMetres": 73426
+      },
+      "南北高架路": {
+        "ways": 99,
+        "carriagewayMetres": 53359
+      },
+      "延安高架路": {
+        "ways": 31,
+        "carriagewayMetres": 23890
+      }
+    },
+    "landmarks": 14
+  },
+  "browser": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "canvas": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "name": "bund",
+        "tile": "-2_-1",
+        "residentTiles": 42,
+        "geometries": 279
+      },
+      {
+        "name": "expo",
+        "tile": "-2_5",
+        "residentTiles": 41,
+        "geometries": 131
+      },
+      {
+        "name": "nanpu",
+        "tile": "0_3",
+        "residentTiles": 43,
+        "geometries": 205
+      },
+      {
+        "name": "yangpu",
+        "tile": "3_-3",
+        "residentTiles": 38,
+        "geometries": 98
+      },
+      {
+        "name": "interchange",
+        "tile": "-4_1",
+        "residentTiles": 34,
+        "geometries": 102
+      },
+      {
+        "name": "suzhou",
+        "tile": "-2_-2",
+        "residentTiles": 39,
+        "geometries": 163
+      },
+      {
+        "name": "lujiazui",
+        "tile": "-1_-1",
+        "residentTiles": 44,
+        "geometries": 282
+      },
+      {
+        "name": "viaduct",
+        "tile": "-6_1",
+        "residentTiles": 41,
+        "geometries": 159
+      }
+    ],
+    "groundingPositions": 30,
+    "runs": [
+      {
+        "route": "nanpu",
+        "frames": 997,
+        "p50Ms": 16.7,
+        "p95Ms": 18.7,
+        "maxMs": 49.6,
+        "over50Ms": 0,
+        "maxDrawCalls": 101,
+        "maxTriangles": 167595,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      },
+      {
+        "route": "viaduct",
+        "frames": 1905,
+        "p50Ms": 16.7,
+        "p95Ms": 18.7,
+        "maxMs": 67.3,
+        "over50Ms": 2,
+        "maxDrawCalls": 133,
+        "maxTriangles": 219689,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "reset": {
+      "residentTiles": 42,
+      "geometries": 160,
+      "textures": 1
+    },
+    "externalRequests": [],
+    "errors": [],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "cityRegression": {
+      "initialBytes": 2400,
+      "runs": [
+        {
+          "route": "river",
+          "frames": 1643,
+          "p50Ms": 16.7,
+          "p95Ms": 51.5,
+          "maxMs": 450.3,
+          "over50Ms": 92,
+          "maxDrawCalls": 187,
+          "maxTriangles": 205867,
+          "uncoveredFrames": 0,
+          "firstUseBytes": 338596,
+          "totalTransferBytes": 2333845,
+          "mapLoads": 55,
+          "mapReleases": 19
+        },
+        {
+          "route": "hongqiao",
+          "frames": 2282,
+          "p50Ms": 16.7,
+          "p95Ms": 66.7,
+          "maxMs": 500.8,
+          "over50Ms": 158,
+          "maxDrawCalls": 179,
+          "maxTriangles": 252973,
+          "uncoveredFrames": 0,
+          "firstUseBytes": 296757,
+          "totalTransferBytes": 4694561,
+          "mapLoads": 132,
+          "mapReleases": 96
+        },
+        {
+          "route": "pudong",
+          "frames": 4889,
+          "p50Ms": 16.7,
+          "p95Ms": 51.2,
+          "maxMs": 483.9,
+          "over50Ms": 286,
+          "maxDrawCalls": 189,
+          "maxTriangles": 176183,
+          "uncoveredFrames": 0,
+          "firstUseBytes": 295905,
+          "totalTransferBytes": 4883238,
+          "mapLoads": 235,
+          "mapReleases": 202
+        }
+      ]
+    },
+    "riverSameTabComparison": [
+      {
+        "variant": "baseline",
+        "route": "river",
+        "frames": 2328,
+        "p50Ms": 16.7,
+        "p95Ms": 17.6,
+        "maxMs": 33.4,
+        "over50Ms": 0,
+        "maxDrawCalls": 176,
+        "maxTriangles": 198288,
+        "uncoveredFrames": 0,
+        "peakTiles": 39,
+        "visible": true,
+        "mapLoads": 55,
+        "mapReleases": 19
+      },
+      {
+        "variant": "updated",
+        "route": "river",
+        "frames": 2328,
+        "p50Ms": 16.7,
+        "p95Ms": 17.6,
+        "maxMs": 33.3,
+        "over50Ms": 0,
+        "maxDrawCalls": 187,
+        "maxTriangles": 205867,
+        "uncoveredFrames": 0,
+        "peakTiles": 39,
+        "visible": true,
+        "mapLoads": 55,
+        "mapReleases": 19
+      }
+    ]
+  }
+}

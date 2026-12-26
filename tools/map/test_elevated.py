@@ -1,6 +1,6 @@
 import unittest
 
-from elevated import build_elevated
+from elevated import build_elevated, corridor_style
 
 
 class ElevatedRoadTests(unittest.TestCase):
@@ -36,6 +36,37 @@ class ElevatedRoadTests(unittest.TestCase):
         levels = build_elevated(roads, visuals, lambda x, z: 0)[0, 0]
         self.assertEqual([[point[1] for point in deck] for deck, _ in levels["decks"]], [[13] * 4, [25] * 4])
         self.assertEqual([pier[1] for pier in levels["piers"]], [11, 23])
+
+    def test_corridor_uses_one_height_at_a_layer_change_and_meets_surface(self):
+        tags = {"name": "Viaduct", "highway": "trunk", "bridge": "yes", "layer": "2", "lanes": "4"}
+        width_and_thickness, layer = corridor_style(tags, {"Viaduct"})
+        self.assertAlmostEqual(width_and_thickness[0], 15.15)
+        self.assertIsNone(corridor_style(tags | {"tunnel": "yes"}, {"Viaduct"}))
+        self.assertIsNone(corridor_style(tags | {"highway": "trunk_link"}, {"Viaduct"}))
+        roads = {
+            "1": {"line": [(400, 20), (480, 20)], "nodes": ["10", "11"],
+                  "corridor": (width_and_thickness, layer)},
+            "2": {"line": [(480, 20), (560, 20)], "nodes": ["11", "12"],
+                  "corridor": (width_and_thickness, 1)},
+        }
+        visuals = {"deckJunctions": {}, "elevatedWays": {}, "cableBridges": {}}
+        decks = build_elevated(roads, visuals, lambda *_: 50, {"10"})[0, 0]["decks"]
+        self.assertEqual(decks[0][0][0][1], 5.45)
+        self.assertEqual(decks[1][0][1:3], list(reversed([decks[2][0][3], decks[2][0][0]])))
+        self.assertEqual(decks[1][0][1][1], 15.5)
+
+    def test_level_truss_keeps_one_pier_between_its_two_spans(self):
+        roads = {"1": {"line": [(950, 20), (1058, 20)], "nodes": ["10", "11"]}}
+        visuals = {
+            "deckJunctions": {"10": 7.2, "11": 7.2},
+            "elevatedWays": {"1": [18.4, 1.1]},
+            "cableBridges": {},
+            "trussWays": {"1": 7.8},
+        }
+        tiles = build_elevated(roads, visuals, lambda *_: 9)
+        self.assertEqual(sum(len(tile.get("piers", ())) for tile in tiles.values()), 1)
+        self.assertEqual(tiles[1, 0]["trussBridges"], [[4, 7.2, 20, 1, 0, 108, 18.4, 7.8]])
+        self.assertEqual(tiles[1, 0]["piers"][0][:3], [4, 6.1, 20])
 
 
 if __name__ == "__main__":

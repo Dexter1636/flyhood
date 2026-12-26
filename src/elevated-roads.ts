@@ -9,10 +9,17 @@ type CableTower = readonly [
   x: number, deckY: number, z: number, dx: number, dz: number, span: number,
   towerTop: number, deckWidth: number, taper: number,
 ];
-export type ElevatedRoads = { decks?: Deck[]; piers?: Pier[]; cableTowers?: CableTower[] };
+type TrussBridge = readonly [
+  x: number, deckY: number, z: number, dx: number, dz: number, span: number, width: number, height: number,
+];
+export type ElevatedRoads = { decks?: Deck[]; piers?: Pier[]; cableTowers?: CableTower[]; trussBridges?: TrussBridge[] };
 
 function validTuple(value: unknown, length: number): value is number[] {
   return Array.isArray(value) && value.length === length && Array.from(value).every(Number.isFinite);
+}
+
+function validSpan(value: unknown, length: number): value is number[] {
+  return validTuple(value, length) && Math.abs(Math.hypot(value[3]!, value[4]!) - 1) < 0.001 && value[5]! > 0;
 }
 
 export function validElevatedRoads(tile: ElevatedRoads): boolean {
@@ -22,9 +29,10 @@ export function validElevatedRoads(tile: ElevatedRoads): boolean {
     (tile.piers === undefined || Array.isArray(tile.piers) &&
       tile.piers.every(pier => validTuple(pier, 4) && pier[3] > 0)) &&
     (tile.cableTowers === undefined || Array.isArray(tile.cableTowers) &&
-      tile.cableTowers.every(tower => validTuple(tower, 9) &&
-        Math.abs(Math.hypot(tower[3], tower[4]) - 1) < 0.001 &&
-        tower[5] > 0 && tower[6] > tower[1] && tower[7] > 0 && tower[8] >= 0 && tower[8] < 1));
+      tile.cableTowers.every(tower => validSpan(tower, 9) &&
+        tower[6] > tower[1] && tower[7] > 0 && tower[8] >= 0 && tower[8] < 1)) &&
+    (tile.trussBridges === undefined || Array.isArray(tile.trussBridges) &&
+      tile.trussBridges.every(bridge => validSpan(bridge, 8) && bridge[6] > 0 && bridge[7] > 0));
 }
 
 const deckColor = 0x636b6a;
@@ -109,6 +117,44 @@ function createCableTower(tower: CableTower, terrain?: TerrainGrid): Group {
   return group;
 }
 
+function createTrussBridge([x, y, z, dx, dz, span, width, height]: TrussBridge): Group {
+  const structure = new SceneMesh();
+  const steel = 0x667678;
+  const halfWidth = width / 2 - 2;
+  const bay = span / 12;
+
+  // Two six-bay through spans. The upper chord runs flat over the middle
+  // four bays and drops to the deck at each abutment and the river pier.
+  for (const start of [-span / 2, 0]) {
+    for (let i = 0; i < 6; i++) {
+      const a = start + i * bay, b = a + bay;
+      const low = 0.5;
+      const upperA = i === 0 ? low : height;
+      const upperB = i === 5 ? low : height;
+      for (const side of [-halfWidth, halfWidth]) {
+        member(structure, steel, [a, low, side], [b, low, side], 0.35);
+        member(structure, steel, [a, upperA, side], [b, upperB, side], 0.34);
+        if (i > 0 && i < 5) {
+          member(structure, steel, [a, low, side], [a, height, side], 0.23);
+          if (i < 3) member(structure, steel, [a, height, side], [b, low, side], 0.22);
+          else member(structure, steel, [a, low, side], [b, height, side], 0.22);
+        }
+      }
+      if (i < 5) {
+        member(structure, steel, [b, height, -halfWidth], [b, height, halfWidth], 0.25);
+      }
+      if (i > 0 && i < 5) {
+        member(structure, steel, [a, height, -halfWidth], [b, height, halfWidth], 0.15);
+        member(structure, steel, [a, height, halfWidth], [b, height, -halfWidth], 0.15);
+      }
+    }
+  }
+  const group = structure.build();
+  group.position.set(x, y, z);
+  group.rotation.y = -Math.atan2(dz, dx);
+  return group;
+}
+
 export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: TerrainGrid): void {
   if (roads.decks?.length) map.add(makeDecks(roads.decks));
   if (roads.piers?.length) {
@@ -122,4 +168,5 @@ export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: Ter
     map.add(supports.build());
   }
   for (const tower of roads.cableTowers ?? []) map.add(createCableTower(tower, terrain));
+  for (const bridge of roads.trussBridges ?? []) map.add(createTrussBridge(bridge));
 }

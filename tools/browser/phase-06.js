@@ -32,6 +32,15 @@ async page => {
       { name: 'china-art-museum', level: 4.4, points: [[-1034, 5476], [-1092, 5429], [-976, 5522]] },
       { name: 'expo-arena', level: 5.1, points: [[-1147, 4973], [-1204, 4970], [-1090, 4978]] },
     ],
+    10: [
+      { name: 'broadway-mansions', level: 5.4, points: [[-1369, -1148], [-1364, -1160], [-1391, -1167]] },
+      { name: 'astor-house', level: 5.4, points: [[-1283, -1133], [-1295, -1142], [-1261, -1153]] },
+      { name: 'general-post-office', level: 5.4, points: [[-1827, -1154], [-1840, -1173], [-1799, -1193]] },
+    ],
+    11: [
+      { name: 'convention-centre', level: 5.2, points: [[-689, -590], [-696, -664], [-776, -566]] },
+      { name: 'aurora-plaza', level: 5.2, points: [[-464, -67], [-449, -64], [-437, -52]] },
+    ],
   };
   const initial = await settled('-2_0');
   await screenshot('city-centre');
@@ -40,6 +49,7 @@ async page => {
   for (const [value, name, tile] of [
     ['5', 'bund', '-2_-1'], ['6', 'expo', '-2_5'], ['7', 'nanpu', '0_3'],
     ['8', 'yangpu', '3_-3'], ['9', 'interchange', '-4_1'],
+    ['10', 'suzhou', '-2_-2'], ['11', 'lujiazui', '-1_-1'], ['12', 'viaduct', '-6_1'],
   ]) {
     await selector.selectOption(value);
     await page.evaluate(async () => {
@@ -73,19 +83,24 @@ async page => {
       }
     }
   }
-  await selector.selectOption('nanpu');
-  await page.waitForFunction(() => window.flyhoodMeasure()?.run?.route === 'nanpu', undefined, { timeout: 30000 });
-  const { run } = await settled('-1_3');
+  const runs = [];
+  for (const [route, tile] of [['nanpu', '-1_3'], ['viaduct', '-4_1']]) {
+    await selector.selectOption(route);
+    await page.waitForFunction(id => window.flyhoodMeasure()?.run?.route === id, route, { timeout: 60000 });
+    const { run } = await settled(tile);
+    if (run.uncoveredFrames || run.p95Ms > 33.3) throw new Error(JSON.stringify(run));
+    runs.push(run);
+  }
   await page.getByRole('button', { name: '重置', exact: true }).click();
   const restored = await settled('-2_0');
-  if (await selector.inputValue() || run.uncoveredFrames || run.p95Ms > 33.3 ||
+  if (await selector.inputValue() ||
       JSON.stringify(initial.map.tiles) !== JSON.stringify(restored.map.tiles) ||
       initial.geometries !== restored.geometries || initial.textures !== restored.textures ||
       restored.map.failed.length || restored.map.peakPending > 2 || external.length || errors.length) {
-    throw new Error(JSON.stringify({ run, initial, restored, external, errors }));
+    throw new Error(JSON.stringify({ runs, initial, restored, external, errors }));
   }
   return {
-    canvas: restored.canvas, views, grounding, run, residentTiles: restored.map.tiles.length,
+    canvas: restored.canvas, views, grounding, runs, residentTiles: restored.map.tiles.length,
     geometries: restored.geometries, textures: restored.textures, external, errors,
     userAgent: await page.evaluate(() => navigator.userAgent),
   };

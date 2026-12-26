@@ -193,6 +193,8 @@ def landmark_footprint(name, parts, placement, elements, project):
 
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
             river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None):
+    from elevated import corridor_style
+
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
     buildings = Counter({
@@ -203,11 +205,13 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
     replacements = visuals["buildingReplacements"] if visuals else {}
     elevated_ways = visuals["elevatedWays"] if visuals else {}
+    corridors = set(visuals.get("elevatedCorridors", ())) if visuals else set()
     frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
     if frontages:
         layers["landmarkFootprints"] = {}
-    if elevated_ways:
+    if elevated_ways or corridors:
         layers["elevatedRoads"] = {}
+    surface_nodes = set()
     if include_aeroways:
         layers.update(pavement=[], aeroways=[])
     rejected = Counter()
@@ -292,15 +296,19 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
             if include_surface and kind == "way":
-                if str(key) in elevated_ways:
+                style = corridor_style(properties, corridors)
+                if str(key) in elevated_ways or style:
                     line = way_line(element, elements["node"])
-                    if line is None or not area.covers(line):
+                    if line is not None and area.covers(line):
+                        layers["elevatedRoads"][str(key)] = {
+                            "line": points(transform(line, project, interleaved=False).coords),
+                            "nodes": [child.attrib["ref"] for child in element.findall("nd")],
+                        }
+                        if style:
+                            layers["elevatedRoads"][str(key)]["corridor"] = style
+                        continue
+                    if str(key) in elevated_ways:
                         raise ValueError(f"Elevated way {key} needs a complete centreline inside the map")
-                    layers["elevatedRoads"][str(key)] = {
-                        "line": points(transform(line, project, interleaved=False).coords),
-                        "nodes": [child.attrib["ref"] for child in element.findall("nd")],
-                    }
-                    continue
                 width = road_width(properties)
                 layer = "roads"
                 if width is None and include_aeroways and not aeroway_area:
@@ -313,11 +321,15 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     rejected[layer] += 1
                     continue
                 bridge = layer == "roads" and properties.get("bridge", "no") != "no"
+                if layer == "roads" and not bridge and properties.get("name") in corridors:
+                    surface_nodes.update(child.attrib["ref"] for child in element.findall("nd"))
                 route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
                 layers[layer].extend(
                     {"line": points(part.coords), "width": width, "bridge": bridge}
                     for part in components(route, "LineString") if part.length > 1
                 )
+    if surface_nodes:
+        layers["elevatedSurfaceNodes"] = surface_nodes
     coast = {}
     if include_coastline:
         from coastline import ocean_polygons

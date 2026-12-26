@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Vector2 } from 'three';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, SphereGeometry, Vector2 } from 'three';
 import { polygonShape, type Point, type Rings } from './map-shape';
 import { SceneMesh } from './scene-mesh';
 
@@ -16,9 +16,9 @@ export type LandmarkFootprint = {
   tower?: Point;
 };
 
-function footprintBlock(model: SceneMesh, rings: Rings, height: number) {
+function footprintBlock(model: SceneMesh, rings: Rings, height: number, wallColor = stone, roofColor = slate) {
   const outline = polygonShape(rings);
-  for (const [color, bottom, depth] of [[stone, 0, height], [slate, height, 0.65]] as const) {
+  for (const [color, bottom, depth] of [[wallColor, 0, height], [roofColor, height, 0.65]] as const) {
     model.add(color, new ExtrudeGeometry(outline, { depth, bevelEnabled: false })
       .rotateX(-Math.PI / 2).translate(0, bottom, 0));
   }
@@ -45,6 +45,119 @@ function facade(model: SceneMesh, width: number, floors: number, bays: number,
 function profile(model: SceneMesh, color: number, ring: [number, number][], z: number, widthRatio = 1, segments = 32) {
   const shell = new LatheGeometry(ring.map(([radius, height]) => new Vector2(radius, height)), segments);
   model.add(color, shell.scale(widthRatio, 1, 1).translate(0, 0, z));
+}
+
+export function createConventionCentre(layout: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const limestone = 0xd5d0b8;
+  const glazing = 0x71959e;
+  footprintBlock(model, layout.rings, 18, limestone, 0xadaf9f);
+  for (const [x, z, radius, y] of [[-31, 72, 19, 20], [87, 22, 25, 25]] as const) {
+    model.add(glazing, new SphereGeometry(radius, 32, 20).translate(x, y, z));
+    for (const fraction of [-0.4, 0, 0.4, 0.72]) {
+      const level = y + fraction * radius;
+      const ringRadius = radius * Math.sqrt(1 - fraction ** 2);
+      const ring = [[ringRadius + 0.22, level - 0.21], [ringRadius + 0.22, level + 0.21]];
+      model.add(limestone, new LatheGeometry(ring.map(([r, h]) => new Vector2(r, h)), 32).translate(x, 0, z));
+    }
+    model.add(limestone, new CylinderGeometry(radius * 0.83, radius * 0.88, 8, 32).translate(x, 4, z));
+    model.add(limestone, new CylinderGeometry(radius * 0.91, radius * 0.91, 1.25, 32).translate(x, 8, z));
+  }
+  const riverFront = [[2.41, 83.46], [29.65, 78.12], [51.61, 68.86], [69.16, 57.02], [82.29, 42.85]] as const;
+  for (let i = 1; i < riverFront.length; i++) {
+    const [ax, az] = riverFront[i - 1]!;
+    const [bx, bz] = riverFront[i]!;
+    const yaw = Math.atan2(az - bz, bx - ax);
+    const bays = Math.round(Math.hypot(bx - ax, bz - az) / 6);
+    for (let bay = 0; bay < bays; bay++) {
+      const along = (bay + 0.5) / bays;
+      const x = ax + along * (bx - ax), z = az + along * (bz - az);
+      model.add(glazing, new BoxGeometry(3, 9, 0.4).translate(0, 7.9, 0.38).rotateY(yaw).translate(x, 0, z));
+      model.add(glazing, new CylinderGeometry(1.5, 1.5, 0.4, 12).rotateX(Math.PI / 2)
+        .translate(0, 12.35, 0.38).rotateY(yaw).translate(x, 0, z));
+      model.add(limestone, new BoxGeometry(0.7, 13, 0.8)
+        .translate(-2.2, 8.3, 0.38).rotateY(yaw).translate(x, 0, z));
+    }
+  }
+  model.box(0xc4c7b8, [8, 20.8, 31], [58, 5.6, 34]);
+  model.box(glazing, [8, 23.8, 33], [46, 1.2, 21]);
+  return model.build();
+}
+
+export function createAuroraPlaza(layout: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const outline = polygonShape(layout.rings);
+  const bands = [
+    [0, 8, 0x9c937d], [8, 144, 0xc8b581], [144, 153, 0x887e65],
+    [153, 172, 0xbda570], [172, 185, 0xd6c69d],
+  ] as const;
+  for (const [bottom, top, color] of bands) {
+    model.add(color, new ExtrudeGeometry(outline, { depth: top - bottom, bevelEnabled: false })
+      .rotateX(-Math.PI / 2).translate(0, bottom, 0));
+  }
+  return model.build();
+}
+
+export function createBroadwayMansions(layout: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const brick = 0xa77e58;
+  const band = 0xbc9773;
+  footprintBlock(model, layout.rings, 39, brick, 0x8e8b7a);
+  const width = layout.facadeWidth;
+  for (const [bottom, top, w, depth] of [[39, 49, 48, 27], [49, 58, 41, 23], [58, 67, 34, 21], [67, 77, 26, 16]] as const) {
+    const centreZ = -17;
+    model.box(brick, [1, (bottom + top) / 2, centreZ], [w, top - bottom, depth]);
+    model.box(band, [1, top, centreZ], [w + 0.6, 0.65, depth + 0.6]);
+    for (let x = -w / 2 + 3.5; x < w / 2 - 2; x += 5.1) {
+      for (let y = bottom + 2.6; y < top - 1; y += 4) {
+        model.box(glass, [x + 1, y, centreZ + depth / 2], [1.55, 2.45, 0.26]);
+      }
+    }
+  }
+  for (const y of [7, 20, 35]) model.box(band, [0, y, 0], [width, 0.6, 0.65]);
+  for (let bay = -5; bay <= 5; bay++) {
+    const x = bay * (width - 3) / 12;
+    model.box(band, [x - 1.05, 22, 0.18], [0.42, 31, 0.62]);
+    for (let y = 9; y < 38; y += 4) model.box(glass, [x, y, 0.21], [1.55, 2.45, 0.18]);
+  }
+  model.box(band, [-5, 77.5, -17], [10, 3.6, 8]);
+  return model.build();
+}
+
+export function createAstorHouse(layout: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const masonry = 0xc1a783;
+  footprintBlock(model, layout.rings, 22, masonry, 0x686963);
+  facade(model, layout.facadeWidth, 4, 11);
+  model.box(trim, [0, 4.9, 2], [12, 1.25, 5]);
+  for (const x of [-4.4, 4.4]) model.box(masonry, [x, 2.2, 3.8], [0.85, 4.4, 0.85]);
+  for (const x of [-8.3, 8.3]) model.box(0x8f443d, [x, 3.9, 1.1], [3.5, 0.85, 2.2]);
+  for (const x of [-20, 0, 20]) {
+    model.box(trim, [x, 23, -3.2], [7.5, 2.2, 6]);
+    model.add(0x6b6a63, new CylinderGeometry(2, 4.4, 3.7, 4)
+      .rotateY(Math.PI / 4).translate(x, 25.7, -3.2));
+  }
+  return model.build();
+}
+
+export function createGeneralPostOffice(layout: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const masonry = 0xb6ad98;
+  footprintBlock(model, layout.rings, 22, masonry, slate);
+  facade(model, layout.facadeWidth, 4, 14);
+  const x = 33, z = -7;
+  model.box(masonry, [x, 28, z], [13, 16, 13]);
+  model.box(trim, [x, 33.5, z], [14, 1.1, 14]);
+  model.add(0x667268, new CylinderGeometry(1.7, 7, 8, 12).translate(x, 40, z));
+  model.box(trim, [x, 45, z], [1.4, 2, 1.4]);
+  for (let side = 0; side < 4; side++) {
+    const angle = side * Math.PI / 2;
+    model.add(0xede3ca, new CylinderGeometry(2.2, 2.2, 0.3, 20)
+      .rotateX(Math.PI / 2).translate(0, 29.5, 6.6).rotateY(angle).translate(x, 0, z));
+    model.add(glass, new BoxGeometry(0.4, 2.6, 0.2)
+      .translate(0, 30, 6.8).rotateY(angle).translate(x, 0, z));
+  }
+  return model.build();
 }
 
 export function createBundCustoms(layout: LandmarkFootprint) {
