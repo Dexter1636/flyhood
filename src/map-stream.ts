@@ -3,8 +3,8 @@ import { createMapTile, readMapTile } from './map';
 import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
 import { TerrainGrid, type Position } from './terrain-grid';
 
-const loadRadius = 1350;
-const retainRadius = 1750;
+const defaultLoadRadius = 1350;
+const retainMargin = 400;
 const concurrency = 2;
 type Tile = { group: Group; terrain?: TerrainGrid };
 
@@ -36,17 +36,19 @@ export class MapStream {
   private constructor(
     private readonly base: URL,
     private readonly entries: TileEntry[],
-    private readonly grid?: TileGrid,
+    private readonly grid: TileGrid | undefined,
+    private readonly loadRadius: number,
   ) {}
 
-  static async open(base: URL): Promise<MapStream> {
+  static async open(base: URL, loadRadius = defaultLoadRadius): Promise<MapStream> {
     const response = await fetch(new URL('index.json', base));
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
     const { tiles, grid } = readMapIndex(await response.json());
-    return new MapStream(base, tiles, grid);
+    return new MapStream(base, tiles, grid, loadRadius);
   }
 
   update(eye: Position, focus?: Position): void {
+    const retainRadius = this.loadRadius + retainMargin;
     const candidates = this.grid
       ? [...new Set([...this.grid.nearby(eye, retainRadius), ...(focus ? this.grid.nearby(focus, retainRadius) : [])])]
       : this.entries;
@@ -64,7 +66,7 @@ export class MapStream {
     for (const id of this.loaded.keys()) if (!retained.has(id)) this.release(id);
     for (const { tile, distance } of ranked) {
       const { id } = tile;
-      if (distance > loadRadius || this.loaded.has(id)) continue;
+      if (distance > this.loadRadius || this.loaded.has(id)) continue;
       if (this.failed.has(id)) {
         this.activeFailures.push(id);
       } else {
@@ -72,6 +74,10 @@ export class MapStream {
         if (!this.pending.has(id) && this.pending.size < concurrency) void this.load(tile);
       }
     }
+  }
+
+  get loadedCount(): number {
+    return this.loaded.size;
   }
 
   get ready(): boolean {

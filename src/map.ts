@@ -31,6 +31,7 @@ export type MapTile = {
   green: Rings[];
   roads: Rings[];
   bridges: Rings[];
+  pavement?: Rings[];
   terrainDm?: number[];
 };
 
@@ -48,6 +49,7 @@ export function readMapTile(value: unknown): MapTile {
   if (!tile || !tile.landmarks || typeof tile.landmarks !== 'object' ||
       !Object.values(tile.landmarks).every(validPoint) ||
       ![tile.water, tile.green, tile.roads, tile.bridges].every(layer => Array.isArray(layer) && layer.every(validPolygon)) ||
+      (tile.pavement !== undefined && (!Array.isArray(tile.pavement) || !tile.pavement.every(validPolygon))) ||
       !Array.isArray(tile.buildings) || !tile.buildings.every(building =>
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
@@ -144,6 +146,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid): Group {
   if (terrain) map.add(createTerrain(terrain));
   groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
   groundLayer(map, tile.roads, 0xb2b5a7, 0.26, terrain);
+  if (tile.pavement) groundLayer(map, tile.pavement, 0x707976, 0.38, terrain);
   groundLayer(map, tile.water, 0x527d82, 0.45, terrain);
   groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
 

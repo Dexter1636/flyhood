@@ -8,7 +8,7 @@ import json
 from math import ceil, floor, hypot
 from pathlib import Path
 
-from shapely import Polygon, box
+from shapely import LineString, Polygon, box, unary_union
 
 from sample import components, packed_polygon, write_json
 
@@ -71,6 +71,18 @@ def partition(sample):
         for surface in road_surfaces(road):
             for index, rings in clip_surface(surface):
                 tiles[index][layer].append(rings)
+
+    pavement = [Polygon(outer, holes) for outer, *holes in sample.get("pavement", [])]
+    pavement.extend(
+        LineString(aeroway["line"]).buffer(aeroway["width"] / 2, quad_segs=4, cap_style="flat")
+        for aeroway in sample.get("aeroways", [])
+    )
+    if pavement:
+        # Join curves and overlapping apron/centreline surfaces before triangulation.
+        joined = unary_union([polygon if polygon.is_valid else polygon.buffer(0) for polygon in pavement])
+        for surface in components(joined.normalize(), "Polygon"):
+            for index, rings in clip_surface(surface):
+                tiles[index].setdefault("pavement", []).append(rings)
 
     return dict(sorted(tiles.items()))
 

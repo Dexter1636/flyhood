@@ -5,6 +5,9 @@ export type Point3 = readonly [number, number, number];
 export const presets = [
   { eye: [-1470, 520, 50], focus: [-110, 145, -315] },
   { eye: [-850, 930, 1535], focus: [50, 105, -155] },
+  { eye: [-16600, 560, 4660], focus: [-15636, 0, 4000] },
+  { eye: [30180, 590, 11020], focus: [29256, 0, 10344] },
+  { eye: [2550, 650, -16200], focus: [1020, 35, -17000] },
 ] as const;
 
 export const routes = {
@@ -18,12 +21,22 @@ export const routes = {
     eye: [[-370, 405, 1190], [-820, 405, 215], [-1050, 430, -570], [-560, 450, -1140], [470, 450, -1300]],
     focus: [-120, 135, -280],
   },
-} satisfies Record<string, { speed: number; eye: Point3[]; focus: Point3 }>;
+  'hongqiao': {
+    speed: 280,
+    eye: [presets[2].eye, [-11300, 555, 3840], [-4600, 510, 2450], [-1200, 480, 540]],
+    lookOffset: [[964, -560, -660], [1460, -410, -480]],
+  },
+  'pudong': {
+    speed: 280,
+    eye: [presets[3].eye, [24400, 600, 9000], [10900, 570, 6700], [690, 530, 940]],
+    lookOffset: [[-924, -590, -676], [-900, -410, -1200]],
+  },
+} satisfies Record<string, { speed: number; eye: Point3[]; focus?: Point3; lookOffset?: [Point3, Point3] }>;
 
 export type RouteId = keyof typeof routes;
 
 export function isRouteId(value: string | null | undefined): value is RouteId {
-  return value === 'skyline' || value === 'river';
+  return value != null && Object.hasOwn(routes, value);
 }
 
 export function createObservation(id: RouteId) {
@@ -34,10 +47,16 @@ export function createObservation(id: RouteId) {
     return { start, end, length: end.distanceTo(start) };
   });
   const length = segments.reduce((total, segment) => total + segment.length, 0);
+  const duration = length * 1000 / route.speed;
+  const offset = 'lookOffset' in route
+    ? [new Vector3(...route.lookOffset[0]), new Vector3(...route.lookOffset[1])] as const : undefined;
   return {
     id,
-    duration: length * 1000 / route.speed,
-    focus: route.focus,
+    duration,
+    aim(target: Vector3, eye: Vector3, elapsed: number) {
+      if (offset) target.lerpVectors(...offset, Math.min(elapsed / duration, 1)).add(eye);
+      else if ('focus' in route) target.set(...route.focus);
+    },
     move(eye: Vector3, elapsed: number) {
       let remaining = elapsed * route.speed / 1000;
       for (const segment of segments) {

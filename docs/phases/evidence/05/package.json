@@ -1,0 +1,91 @@
+{
+  "airportDistanceMetres": {
+    "geodesic": 45345.85,
+    "projected": 45338.15
+  },
+  "anchors": {
+    "hongqiao": {
+      "features": {
+        "bridges": 60,
+        "buildings": 4,
+        "green": 1058,
+        "landmarks": 0,
+        "pavement": 1064,
+        "roads": 154,
+        "water": 0
+      },
+      "tile": "-16_4",
+      "x": -15636.46,
+      "z": 4000.41
+    },
+    "lujiazui": {
+      "features": {
+        "bridges": 0,
+        "buildings": 141,
+        "green": 562,
+        "landmarks": 2,
+        "pavement": 0,
+        "roads": 1769,
+        "water": 39
+      },
+      "tile": "0_-1",
+      "x": 148.88,
+      "z": -441.45
+    },
+    "pudong": {
+      "features": {
+        "bridges": 80,
+        "buildings": 1,
+        "green": 582,
+        "landmarks": 0,
+        "pavement": 1555,
+        "roads": 40,
+        "water": 0
+      },
+      "tile": "29_10",
+      "x": 29255.65,
+      "z": 10344.38
+    },
+    "wusongkou": {
+      "features": {
+        "bridges": 0,
+        "buildings": 0,
+        "green": 45,
+        "landmarks": 0,
+        "pavement": 0,
+        "roads": 0,
+        "water": 2016
+      },
+      "tile": "1_-18",
+      "x": 1190.73,
+      "z": -17611.93
+    }
+  },
+  "boundsLocalMetres": [
+    -23000,
+    -21000,
+    39000,
+    20000
+  ],
+  "index": {
+    "bytes": 127537,
+    "sha256": "d5ae0fab2eee6a0be1a818a6343401ab47e514eb7e16344f92e2caee53bfc7c4"
+  },
+  "largestFile": {
+    "bytes": 127537,
+    "name": "index.json"
+  },
+  "packageBytes": 34118128,
+  "packageFiles": 2543,
+  "seamsChecked": 4981,
+  "tiles": 2542,
+  "totalTileFeatures": {
+    "bridges": 148321,
+    "buildings": 103214,
+    "green": 239726,
+    "landmarks": 4,
+    "pavement": 33129,
+    "roads": 1105773,
+    "water": 403427
+  }
+}

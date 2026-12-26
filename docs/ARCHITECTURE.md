@@ -1,6 +1,6 @@
 # Flyhood 总体架构
 
-Phase 01 已验证真实比例的上海样本、分块加载与观察路线。Phase 02 的固定步模拟在独立平地试飞场运行。Phase 03 已接入双视角、HUD 和基础声音。Phase 04 提供离线版本 2 地形包、地图流送和可查询的地表。真实机场接触、上海地图上的飞行和全图资源预算还需实测。长期模块边界见下文。 [决策记录](DECISIONS.md) · [Phase 01 验收](phases/01-feasibility.md) · [Phase 02 验收](phases/02-flight.md) · [Phase 03 体验](phases/03-experience.md)
+Phase 01 已验证真实比例的上海样本、分块加载与观察路线。Phase 02 的固定步模拟在独立平地试飞场运行。Phase 03 已接入双视角、HUD 和基础声音。Phase 04 提供离线版本 2 地形包、地图流送和可查询的地表。Phase 05 延用该格式构建上海基础全图，观察场景按格网流送。真实机场接触与上海地图上的飞行仍待对应阶段接入。长期模块边界见下文。 [决策记录](DECISIONS.md) · [Phase 01 验收](phases/01-feasibility.md) · [Phase 02 验收](phases/02-flight.md) · [Phase 03 体验](phases/03-experience.md)
 
 ## 模块与依赖
 

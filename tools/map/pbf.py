@@ -1,0 +1,24 @@
+"""Select renderable OSM features and keep their geometry references."""
+
+import osmium
+
+from sample import aeroway_width, layers_for, road_width
+
+
+def to_xml(source, output, river_way):
+    reader = osmium.FileProcessor(source)
+    metadata = {
+        name: reader.header.get(name)
+        for name in ("osmosis_replication_timestamp", "osmosis_replication_sequence_number")
+    }
+    with osmium.BackReferenceWriter(output, ref_src=source, relation_depth=1) as writer:
+        for entity in reader:
+            tags = entity.tags
+            if any(layers_for(tags)) or tags.get("aeroway") == "apron":
+                writer.add(entity)
+            elif entity.is_way() and (
+                road_width(tags) is not None or aeroway_width(tags) is not None
+                or entity.id == river_way or tags.get("natural") == "coastline"
+            ):
+                writer.add(entity)
+    return metadata

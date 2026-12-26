@@ -35,17 +35,25 @@ def read_osm(paths):
     elements = {kind: {} for kind in ("node", "way", "relation")}
     counts = Counter()
     for path in paths:
-        root = ET.parse(path).getroot()
+        # Keep only the winning version of each element as XML streams in.
+        parser = ET.iterparse(path, events=("start", "end"))
+        _, root = next(parser)
         if root.tag != "osm":
             raise ValueError(f"{path} is not an OSM extract")
-        for element in root:
-            if element.tag not in elements:
+        depth = 0
+        for event, element in parser:
+            if event == "start":
+                depth += 1
                 continue
-            key = int(element.attrib["id"])
-            counts[element.tag] += 1
-            existing = elements[element.tag].get(key)
-            if existing is None or int(element.get("version", "0")) > int(existing.get("version", "0")):
-                elements[element.tag][key] = element
+            if depth == 1:
+                if element.tag in elements:
+                    key = int(element.attrib["id"])
+                    counts[element.tag] += 1
+                    existing = elements[element.tag].get(key)
+                    if existing is None or int(element.get("version", "0")) > int(existing.get("version", "0")):
+                        elements[element.tag][key] = element
+                root.clear()
+            depth -= 1
     return elements, counts
 
 
@@ -145,7 +153,28 @@ def layers_for(properties):
         yield "green"
 
 
-def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS, river_way=47088277):
+def road_width(properties):
+    highway = properties.get("highway")
+    if properties.get("tunnel", "no") != "no":
+        return None
+    if highway in {"motorway", "trunk", "primary"}:
+        return 14
+    if highway in {"secondary", "tertiary", "residential"}:
+        return 7
+    return None
+
+
+def aeroway_width(properties):
+    kind = properties.get("aeroway")
+    default = {"runway": 45, "taxiway": 22}.get(kind)
+    if default is None:
+        return None
+    tagged = positive_number(properties.get("width"), metres=True)
+    return tagged if tagged is not None and 5 <= tagged <= 120 else default
+
+
+def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
+            river_way=47088277, include_aeroways=False, include_coastline=False):
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
     buildings = Counter({
@@ -154,6 +183,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         "tag": 0, "levels": 0, "estimated": 0, "unresolved_height": 0,
     })
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
+    if include_aeroways:
+        layers.update(pavement=[], aeroways=[])
     rejected = Counter()
     buildings["tagged_nodes_without_footprint"] = sum(
         "buildings" in layers_for(tags(node))
@@ -167,7 +198,13 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     for kind in ("relation", "way"):
         for key, element in sorted(elements[kind].items()):
             properties = tags(element)
-            for layer in layers_for(properties):
+            feature_layers = list(layers_for(properties))
+            aeroway_area = properties.get("aeroway") == "apron" or (
+                properties.get("area") == "yes" and aeroway_width(properties) is not None
+            )
+            if include_aeroways and aeroway_area:
+                feature_layers.append("pavement")
+            for layer in feature_layers:
                 if layer != "buildings" and not include_surface:
                     continue
                 is_building = layer == "buildings"
@@ -215,20 +252,40 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                 else:
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
-            if include_surface and kind == "way" and properties.get("highway") in {
-                "motorway", "trunk", "primary", "secondary", "tertiary", "residential",
-            } and properties.get("tunnel", "no") == "no":
+            if include_surface and kind == "way":
+                width = road_width(properties)
+                layer = "roads"
+                if width is None and include_aeroways and not aeroway_area:
+                    width = aeroway_width(properties)
+                    layer = "aeroways"
+                if width is None:
+                    continue
                 line = way_line(element, elements["node"])
-                if line is not None:
-                    width = 14 if properties["highway"] in {"motorway", "trunk", "primary"} else 7
-                    bridge = properties.get("bridge", "no") != "no"
-                    route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
-                    layers["roads"].extend(
-                        {"line": points(part.coords), "width": width, "bridge": bridge}
-                        for part in components(route, "LineString") if part.length > 1
-                    )
-                else:
-                    rejected["roads"] += 1
+                if line is None:
+                    rejected[layer] += 1
+                    continue
+                bridge = layer == "roads" and properties.get("bridge", "no") != "no"
+                route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
+                layers[layer].extend(
+                    {"line": points(part.coords), "width": width, "bridge": bridge}
+                    for part in components(route, "LineString") if part.length > 1
+                )
+    coast = {}
+    if include_coastline:
+        from coastline import ocean_polygons
+        shorelines = []
+        for way in elements["way"].values():
+            if tags(way).get("natural") != "coastline":
+                continue
+            line = way_line(way, elements["node"])
+            if line is not None:
+                shorelines.extend(components(line.intersection(area), "LineString"))
+        ocean, coast = ocean_polygons(shorelines, area)
+        layers["water"].extend(
+            packed_polygon(part)
+            for polygon in ocean
+            for part in components(transform(polygon, project, interleaved=False), "Polygon")
+        )
     local_extent = transform(area.segmentize(0.01), project, interleaved=False).bounds
     river = {}
     if include_surface:
@@ -257,6 +314,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         "bridgeSegments": sum(road["bridge"] for road in layers["roads"]),
         "largestWaterPartM2": round(max((Polygon(rings[0], rings[1:]).area for rings in layers["water"]), default=0)),
         "waterCheck": river,
+        **({"coastline": coast} if include_coastline else {}),
     }, landmarks
 
 

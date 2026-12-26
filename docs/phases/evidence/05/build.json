@@ -1,0 +1,114 @@
+{
+  "fileFingerprintsSha256": "bf377e3e9b9082cca88c9a4b74178a0abbec5c822f1bbdeb52b4231855d46703",
+  "inputs": {
+    "shanghai-261201.osm.pbf": {
+      "bytes": 26244130,
+      "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+    },
+    "shanghai-city.json": {
+      "bytes": 415,
+      "sha256": "a2ffcf3d8816aeffe92e96f90cfaae3b7d7b9b5249741bbc84f4cc5db37b4d46"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    }
+  },
+  "osm": {
+    "boundsLocalMetres": [
+      -22211.79,
+      -20163.18,
+      38294.72,
+      19955.67
+    ],
+    "boundsWGS84": [
+      121.27,
+      31.06,
+      121.9,
+      31.415
+    ],
+    "bridgeSegments": 8312,
+    "buildings": {
+      "candidates": 155198,
+      "duplicate_geometry": 22,
+      "estimated": 95655,
+      "invalid_or_missing": 19,
+      "levels": 6719,
+      "outside_or_zero_area": 51971,
+      "tag": 812,
+      "tagged_nodes_without_footprint": 79,
+      "unresolved_height": 0,
+      "valid_unique": 103186
+    },
+    "coastline": {
+      "ambiguousFaces": 0,
+      "incompleteParts": 0,
+      "oceanFaces": 1,
+      "shorelineParts": 38
+    },
+    "invalidOrIncomplete": {
+      "buildings": 19,
+      "green": 2,
+      "water": 5
+    },
+    "largestWaterPartM2": 418638905,
+    "lastElementEdit": "2026-12-01T18:31:18Z",
+    "rawElements": {
+      "node": 1599080,
+      "relation": 1201,
+      "way": 274484
+    },
+    "renderedParts": {
+      "aeroways": 1349,
+      "buildings": 103214,
+      "green": 3374,
+      "pavement": 33,
+      "roads": 47136,
+      "water": 1929
+    },
+    "uniqueElements": {
+      "node": 1599080,
+      "relation": 1201,
+      "way": 274484
+    },
+    "waterCheck": {
+      "bridgeSegmentsOverMappedWater": 1644,
+      "centerlineOsmWay": 47088277,
+      "coveredByMappedWaterM": 50913.82,
+      "windowLengthM": 50913.83
+    }
+  },
+  "packageBytes": 34118128,
+  "provenance": {
+    "extractBoundarySha256": "c34d551f02a2d42f327e2f123fd2f28399fd914b36ab46f0c099e15b68ae0f59",
+    "geofabrikMd5": "7e5927efeef173bc8139227573161bb9"
+  },
+  "snapshots": {
+    "shanghai-261201.osm.pbf": {
+      "osmosis_replication_sequence_number": "863",
+      "osmosis_replication_timestamp": "2026-12-01T20:58:13Z"
+    }
+  },
+  "terrain": {
+    "maxDm": 495,
+    "minDm": -66,
+    "samples": 2606305
+  },
+  "tools": {
+    "gdal": "3.12.2",
+    "numpy": "2.5.5",
+    "pyosmium": "4.4.0",
+    "pyproj": "3.8.0",
+    "python": "3.14.3",
+    "rasterio": "1.5.2",
+    "shapely": "2.2.0",
+    "zlib": "1.2.12"
+  },
+  "verification": {
+    "allPackageFilesByteIdentical": true,
+    "fullBuildReportsByteIdentical": true,
+    "productionStaticFiles": 2582,
+    "rebuildMaximumResidentBytes": 3343925248,
+    "rebuildWallSeconds": 145.51
+  }
+}

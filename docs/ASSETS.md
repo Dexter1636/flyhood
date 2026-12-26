@@ -54,3 +54,9 @@ out geom;
 ## 04 实际使用
 
 - 版本 2 样本复用 01A 冻结的 `core-west.osm`、`core-east.osm`、`core-water.osm` 和 N31 E121 高程瓦片。构建报告提供逐文件校验值。Copernicus DEM 使用 EGM2008 高程基准，样本进行了投影、平均重采样、中值滤波和分块。保留同一项目 OSM 署名及四个原创地标。公开分发按本页发布要求复核。 [Copernicus DEM 产品说明](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
+
+## 05 实际使用
+
+- 上海 OSM 采用 Geofabrik 有日期的 `shanghai-261201.osm.pbf`，数据同步时间为 `2026-12-01T20:58:13Z`，序号 863。下载后与发布方 MD5 比对，SHA-256 见阶段构建证据。提取范围以该快照的边界多边形对照，交付包仅保留游戏图层。沿用场景内 OSM 署名。 [快照](https://download.geofabrik.de/asia/china/shanghai/shanghai-261201.osm.pbf) · [校验文件](https://download.geofabrik.de/asia/china/shanghai/shanghai-261201.osm.pbf.md5) · [区域页面](https://download.geofabrik.de/asia/china/shanghai.html)
+- 高程继续使用 01A 的 `shanghai-dem.tif`（Copernicus GLO-30 N31 E121，EGM2008）。沿用 04 的重采样和滤波。保持地理真比例，基础机场铺面和水面随地表网格。 [输入登记](#01a-实际使用)
+- 跑道、滑行道和停机坪来自 OSM。宽度优先采用合理的 OSM 标注，缺失时分别以 45 m 和 22 m 表现跑道与滑行道。机场观测机位按地理位置配置，各跑道准确的阈值、高程和运行资料留待机场阶段核验。

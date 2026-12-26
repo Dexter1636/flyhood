@@ -16,7 +16,7 @@ const resetButton = document.querySelector<HTMLButtonElement>('#reset')!;
 const retryButton = document.querySelector<HTMLButtonElement>('#retry')!;
 const query = new URLSearchParams(location.search);
 
-type Samples = { name: RouteId; start: number; last: number; times: number[]; calls: number; triangles: number };
+type Samples = { name: RouteId; start: number; last: number; times: number[]; calls: number; triangles: number; uncovered: number; peakTiles: number };
 type Run = { path: ReturnType<typeof createObservation>; samples?: Samples; started?: number };
 
 function summarize(samples: Samples, ended: number) {
@@ -33,16 +33,21 @@ function summarize(samples: Samples, ended: number) {
     over50Ms: times.filter(time => time > 50).length,
     maxDrawCalls: samples.calls,
     maxTriangles: samples.triangles,
+    uncoveredFrames: samples.uncovered,
+    peakTiles: samples.peakTiles,
   };
 }
 
 async function start(): Promise<void> {
-  const packageName = query.get('map') === 'pipeline' ? 'shanghai-pipeline-v2' : 'shanghai-sample';
+  const selectedMap = query.get('map');
+  const city = selectedMap === 'city';
+  const packageName = city ? 'shanghai-city-v2'
+    : selectedMap === 'pipeline' ? 'shanghai-pipeline-v2' : 'shanghai-sample';
   const mapUrl = new URL(`${import.meta.env.BASE_URL}maps/${packageName}/`, location.href);
-  const map = await MapStream.open(mapUrl);
+  const map = await MapStream.open(mapUrl, city ? 2400 : undefined);
   const scene = new Scene();
   scene.background = new Color(0xc0d3d6);
-  scene.fog = new Fog(0xc0d3d6, 1500, 4900);
+  scene.fog = new Fog(0xc0d3d6, city ? 1250 : 1500, city ? 3150 : 4900);
   const camera = new PerspectiveCamera(49, 1, 5, 9500);
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(query.has('measure') ? 1 : Math.min(window.devicePixelRatio, 1.75));
@@ -56,7 +61,8 @@ async function start(): Promise<void> {
   const sky = new HemisphereLight(0xe8f2ff, 0xa69376, 2.05);
   const sun = new DirectionalLight(0xffe3c5, 2.0);
   sun.position.set(-600, 920, -580);
-  scene.add(sky, sun, createGround(map.backdropHeight), map.group);
+  const ground = createGround(map.backdropHeight);
+  scene.add(sky, sun, ground, map.group);
 
   let active: Run | undefined;
   let fixedView = true;
@@ -88,7 +94,7 @@ async function start(): Promise<void> {
     fixedView = false;
     controls.enabled = false;
     path.move(camera.position, 0);
-    controls.target.set(...path.focus);
+    path.aim(controls.target, camera.position, 0);
     controls.update();
     showSelection(undefined, id);
   }
@@ -101,21 +107,23 @@ async function start(): Promise<void> {
 
   function tick(now: number): void {
     const run = active;
-    if (run) {
+    if (run && (!city || run.started !== undefined || map.terrainAt(camera.position) !== undefined)) {
       if (run.started === undefined) {
         run.started = now;
         if (query.has('measure')) {
-          run.samples = { name: run.path.id, start: now, last: now, times: [], calls: 0, triangles: 0 };
+          run.samples = { name: run.path.id, start: now, last: now, times: [], calls: 0, triangles: 0, uncovered: 0, peakTiles: 0 };
         }
       }
       run.path.move(camera.position, now - run.started);
+      run.path.aim(controls.target, camera.position, now - run.started);
       controls.update();
     }
 
+    if (city) ground.position.set(camera.position.x, ground.position.y, camera.position.z);
     map.update(camera.position, fixedView ? controls.target : undefined);
     const failures = map.failures.length;
     const message = failures ? `${failures} 个地图分块加载失败。`
-      : map.outside ? '已离开地图样本范围。'
+      : map.outside ? '已离开地图范围。'
       : !map.ready ? '正在加载场景…'
       : map.missing ? '正在加载周边地图…' : '';
     if (status.textContent !== message) status.textContent = message;
@@ -130,6 +138,8 @@ async function start(): Promise<void> {
       const interval = now - samples.last;
       if (interval > 0) samples.times.push(interval);
       samples.last = now;
+      if (!map.ready) samples.uncovered++;
+      samples.peakTiles = Math.max(samples.peakTiles, map.loadedCount);
       samples.calls = Math.max(samples.calls, renderer.info.render.calls);
       samples.triangles = Math.max(samples.triangles, renderer.info.render.triangles);
     }
@@ -143,7 +153,7 @@ async function start(): Promise<void> {
 
   viewport.append(renderer.domElement);
   const route = query.get('route');
-  if (isRouteId(route)) startRoute(route);
+  if (isRouteId(route) && (city || route === 'skyline' || route === 'river')) startRoute(route);
   else setView(0);
   resize();
   window.addEventListener('resize', resize);
@@ -179,6 +189,10 @@ async function start(): Promise<void> {
         covered: map.coversTerrain(from, to),
       }),
     });
+  }
+  if (city) {
+    views.querySelectorAll<HTMLElement>('[data-city]').forEach(button => { button.hidden = false; });
+    document.querySelector<HTMLElement>('#city-link')!.hidden = true;
   }
   views.hidden = false;
   requestAnimationFrame(tick);

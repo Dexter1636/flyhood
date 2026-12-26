@@ -1,7 +1,8 @@
-"""Build a versioned city package from local OSM XML and an elevation raster."""
+"""Build a versioned city package from local OSM XML or PBF and an elevation raster."""
 
 import argparse
 import gzip
+from importlib.metadata import version
 from itertools import product
 import json
 from math import isfinite
@@ -35,7 +36,8 @@ def tile_with_terrain(parts, bounds, grid, world):
     heights = grid[row:row + SEGMENTS + 1, col:col + SEGMENTS + 1]
     flat = heights.min() == heights.max()
     tile = {"terrainDm": heights.ravel().tolist(), "buildings": [], "landmarks": {}}
-    for layer in LAYERS:
+    layers = (*LAYERS, "pavement") if "pavement" in parts else LAYERS
+    for layer in layers:
         local = [local_rings(rings, west, north) for rings in parts[layer]]
         tile[layer] = local if flat else [fragment for rings in local for fragment in terrain_fragments(rings)]
     for name, (x, z) in parts["landmarks"].items():
@@ -92,10 +94,23 @@ def build(config_path, osm_paths, dem, output, report_path):
         return east - origin[0], origin[1] - north
 
     landmark_ways = {int(key): name for key, name in config.get("landmarkWays", {}).items()}
-    features, statistics, landmarks = extract(
-        osm_paths, config["boundsWGS84"], include_surface=True, project=project,
-        landmark_ways=landmark_ways, river_way=config.get("riverWay"),
-    )
+    snapshots = {}
+    with TemporaryDirectory(prefix="flyhood-osm-") as temporary:
+        xml_paths = []
+        for source in osm_paths:
+            if source.suffix == ".pbf":
+                from pbf import to_xml
+                xml = Path(temporary) / (source.name + ".osm")
+                snapshots[source.name] = to_xml(source, xml, config.get("riverWay"))
+                xml_paths.append(xml)
+            else:
+                xml_paths.append(source)
+        features, statistics, landmarks = extract(
+            xml_paths, config["boundsWGS84"], include_surface=True, project=project,
+            landmark_ways=landmark_ways, river_way=config.get("riverWay"),
+            include_aeroways=config.get("includeAeroways", False),
+            include_coastline=config.get("includeCoastline", False),
+        )
     if missing := set(landmark_ways.values()) - landmarks.keys():
         raise ValueError(f"Missing landmark footprint: {', '.join(sorted(missing))}")
     if not any(features.values()) and not landmarks:
@@ -130,6 +145,9 @@ def build(config_path, osm_paths, dem, output, report_path):
         "terrain": {"samples": int(grid.size), "minDm": int(grid.min()), "maxDm": int(grid.max())},
         "files": {},
     }
+    if snapshots:
+        report["snapshots"] = snapshots
+        report["tools"]["pyosmium"] = version("osmium")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".map-build-") as temporary:
         staged = Path(temporary) / "city"
