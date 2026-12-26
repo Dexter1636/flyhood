@@ -5,25 +5,18 @@ import {
 import { radians } from './aircraft';
 import type { FlightState } from './dynamics';
 
-const width = 1024;
-const height = 392;
-const meterPerPixel = 1.48 / width;
-const radius = 76;
-const ink = '#e0e7db';
-const start = radians(-135);
-const end = radians(135);
+const width = 1440;
+const height = 320;
+const metersPerPixel = 1.48 / width;
+const radius = 115;
+const ink = '#e2e7db';
+const dialStart = radians(-139);
+const dialArc = radians(278);
+const airspeed = [407, 159] as const;
+const attitude = [720, 159] as const;
+const altitude = [1033, 159] as const;
 
 type Point = readonly [number, number];
-type Scale = {
-  center: Point;
-  label: string;
-  min: number;
-  max: number;
-  divisions: number;
-  majorEvery: number;
-  from?: number;
-  to?: number;
-};
 
 function canvasTexture(w: number, h: number) {
   const canvas = document.createElement('canvas');
@@ -36,7 +29,9 @@ function canvasTexture(w: number, h: number) {
   return { paint, map };
 }
 
-function circle(paint: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string): void {
+function circle(
+  paint: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string | CanvasGradient,
+): void {
   paint.fillStyle = color;
   paint.beginPath();
   paint.arc(x, y, radius, 0, 2 * Math.PI);
@@ -50,42 +45,58 @@ function stroke(paint: CanvasRenderingContext2D, x: number, y: number, toX: numb
   paint.stroke();
 }
 
+function screw(paint: CanvasRenderingContext2D, x: number, y: number): void {
+  circle(paint, x, y + 1.4, 7, '#0d1918');
+  circle(paint, x, y, 5.5, '#81918b');
+  paint.strokeStyle = '#2c3a34';
+  paint.lineWidth = 1.8;
+  stroke(paint, x - 3, y + 1.5, x + 3, y - 1.5);
+}
+
 function bezel(paint: CanvasRenderingContext2D, [x, y]: Point): void {
-  circle(paint, x + 1, y + 4, radius + 9, '#0d1818');
-  circle(paint, x, y, radius + 7, '#84948e');
-  circle(paint, x, y + 1, radius + 5, '#263431');
-  circle(paint, x, y, radius + 1, '#0f1919');
-  circle(paint, x, y, radius - 3, '#172322');
+  for (const dx of [-101, 101]) {
+    for (const dy of [-101, 101]) screw(paint, x + dx, y + dy);
+  }
+  const rim = paint.createLinearGradient(x - 40, y - radius, x + 40, y + radius);
+  rim.addColorStop(0, '#a7b3ac');
+  rim.addColorStop(0.18, '#4c5c56');
+  rim.addColorStop(0.52, '#1b2724');
+  rim.addColorStop(0.84, '#45564e');
+  rim.addColorStop(1, '#9ba9a0');
+  circle(paint, x + 1, y + 5, radius + 13, '#111c1c');
+  circle(paint, x, y, radius + 9, rim);
+  circle(paint, x, y, radius + 3, '#101b19');
+  const face = paint.createRadialGradient(x - 24, y - 37, 8, x, y, radius);
+  face.addColorStop(0, '#24332e');
+  face.addColorStop(1, '#101a18');
+  circle(paint, x, y, radius, face);
 }
 
-function scaleAngle(scale: Scale, value: number): number {
-  const amount = Math.min(1, Math.max(0, (value - scale.min) / (scale.max - scale.min)));
-  const from = scale.from ?? start;
-  return from + ((scale.to ?? end) - from) * amount;
-}
-
-function paintScale(paint: CanvasRenderingContext2D, scale: Scale): void {
-  const { center: [x, y], min, max, divisions, majorEvery, label } = scale;
-  bezel(paint, scale.center);
-  paint.font = '600 16px system-ui';
+function paintDial(
+  paint: CanvasRenderingContext2D, center: Point, start: number, arc: number, steps: number, every: number,
+  label: string, numbering: (index: number) => string,
+): void {
+  const [x, y] = center;
+  bezel(paint, center);
+  paint.font = '650 21px ui-monospace, monospace';
   paint.strokeStyle = ink;
-  for (let i = 0; i <= divisions; i++) {
-    const value = min + (max - min) * i / divisions;
-    const angle = scaleAngle(scale, value);
+  const fullCircle = arc === 2 * Math.PI;
+  for (let i = 0; i < steps + (fullCircle ? 0 : 1); i++) {
+    const angle = start + arc * i / steps;
     const sine = Math.sin(angle);
     const cosine = Math.cos(angle);
-    const major = i % majorEvery === 0;
-    const inner = major ? 58 : 65;
-    paint.lineWidth = major ? 2.5 : 1.2;
-    stroke(paint, x + sine * 69, y - cosine * 69, x + sine * inner, y - cosine * inner);
+    const major = i % every === 0;
+    const inner = major ? 91 : 99;
+    paint.lineWidth = major ? 3.2 : 1.5;
+    stroke(paint, x + sine * 107, y - cosine * 107, x + sine * inner, y - cosine * inner);
     if (major) {
       paint.fillStyle = ink;
-      paint.fillText(String(value), x + sine * 47, y - cosine * 47);
+      paint.fillText(numbering(i), x + sine * 73, y - cosine * 73);
     }
   }
-  paint.fillStyle = '#a9bcb4';
-  paint.font = '650 12px system-ui';
-  paint.fillText(label, x, y + 57);
+  paint.fillStyle = '#9eb9ad';
+  paint.font = '650 15px system-ui';
+  paint.fillText(label, x, y + (fullCircle ? 28 : 87));
 }
 
 function drawAttitude(paint: CanvasRenderingContext2D, bank: number, pitch: number): void {
@@ -101,9 +112,15 @@ function drawAttitude(paint: CanvasRenderingContext2D, bank: number, pitch: numb
   paint.save();
   paint.rotate(-bank);
   paint.translate(0, pitch * 380);
-  paint.fillStyle = '#398db2';
+  const sky = paint.createLinearGradient(0, -180, 0, 0);
+  sky.addColorStop(0, '#255071');
+  sky.addColorStop(1, '#58a4bd');
+  paint.fillStyle = sky;
   paint.fillRect(-320, -320, 640, 320);
-  paint.fillStyle = '#9a6341';
+  const ground = paint.createLinearGradient(0, 0, 0, 170);
+  ground.addColorStop(0, '#a8764c');
+  ground.addColorStop(1, '#63442e');
+  paint.fillStyle = ground;
   paint.fillRect(-320, 0, 640, 320);
   paint.strokeStyle = '#f9f4db';
   paint.lineWidth = 5;
@@ -162,142 +179,89 @@ function drawAttitude(paint: CanvasRenderingContext2D, bank: number, pitch: numb
 }
 
 export function createInstruments(fascia: Group) {
-  const airspeed: Scale = { center: [307, 103], label: 'KNOTS', min: 0, max: 160, divisions: 16, majorEvery: 4 };
-  const attitude = [512, 103] as const;
-  const altitude: Scale = { center: [717, 103], label: 'M AGL', min: 0, max: 2000, divisions: 20, majorEvery: 5 };
-  const turn = [307, 283] as const;
-  const compass = [512, 283] as const;
-  const vertical: Scale = {
-    center: [717, 283], label: 'M/S', min: -10, max: 10, divisions: 20, majorEvery: 5,
-    from: radians(-240), to: radians(60),
-  };
-
   const { paint, map } = canvasTexture(width, height);
   const finish = paint.createLinearGradient(0, 0, 0, height);
-  finish.addColorStop(0, '#3d4a46');
-  finish.addColorStop(0.47, '#283734');
-  finish.addColorStop(1, '#1c2a29');
+  finish.addColorStop(0, '#485750');
+  finish.addColorStop(0.38, '#30413b');
+  finish.addColorStop(1, '#1a2827');
   paint.fillStyle = finish;
   paint.fillRect(0, 0, width, height);
-  paint.strokeStyle = '#718079';
-  paint.lineWidth = 1.5;
-  paint.strokeRect(9, 9, width - 18, height - 18);
-
-  for (const x of [24, width - 24]) {
-    for (const y of [24, height / 2, height - 24]) {
-      circle(paint, x, y + 1, 8, '#162422');
-      circle(paint, x, y, 6, '#707b74');
-      paint.strokeStyle = '#323c37';
-      stroke(paint, x - 4, y + 2, x + 4, y - 2);
-    }
+  paint.fillStyle = '#c2d5c614';
+  for (let i = 0; i < 6000; i++) {
+    paint.fillRect((i * 619 + (i % 29) * 451) % width, (i * 193 + (i % 31) * 83) % height, 1, 1);
   }
-  for (const x of [124, 900]) {
-    circle(paint, x, 97, 52, '#5b6a62');
-    circle(paint, x, 97, 46, '#131f1e');
+  paint.strokeStyle = '#879b8e';
+  paint.lineWidth = 1.4;
+  paint.strokeRect(12, 13, width - 24, height - 26);
+  for (const x of [30, width - 30]) {
+    for (const y of [31, height - 31]) screw(paint, x, y);
+  }
+
+  for (const x of [156, 1284]) {
+    const y = 160;
+    circle(paint, x, y + 4, 62, '#101b19');
+    circle(paint, x, y, 61, '#71877b');
+    circle(paint, x, y, 56, '#12201d');
     paint.save();
     paint.beginPath();
-    paint.arc(x, 97, 41, 0, Math.PI * 2);
+    paint.arc(x, y, 50, 0, 2 * Math.PI);
     paint.clip();
-    paint.strokeStyle = '#596961';
-    paint.lineWidth = 3;
-    for (let y = 51; y <= 145; y += 10) stroke(paint, x - 45, y, x + 45, y);
+    const vent = paint.createLinearGradient(x - 46, y - 50, x + 47, y + 50);
+    vent.addColorStop(0, '#93a298');
+    vent.addColorStop(0.39, '#43574d');
+    vent.addColorStop(1, '#374741');
+    paint.strokeStyle = vent;
+    paint.lineWidth = 4;
+    for (let bar = y - 49; bar < y + 54; bar += 12) stroke(paint, x - 55, bar, x + 55, bar);
     paint.restore();
   }
 
   paint.textAlign = 'center';
   paint.textBaseline = 'middle';
-  paintScale(paint, airspeed);
-  paintScale(paint, altitude);
-  paintScale(paint, vertical);
+  paintDial(paint, airspeed, dialStart, dialArc, 32, 8, 'KNOTS', i => String(i * 5));
   bezel(paint, attitude);
-  bezel(paint, compass);
-  bezel(paint, turn);
-
-  // A standard-rate mark gives the player a reference for 3°/s in either direction.
-  paint.strokeStyle = ink;
-  paint.lineWidth = 3;
-  paint.beginPath();
-  paint.arc(turn[0], turn[1], 52, radians(195), radians(345));
-  paint.stroke();
-  for (const angle of [-30, 0, 30].map(radians)) {
-    const x = turn[0] + 52 * Math.sin(angle);
-    const y = turn[1] - 52 * Math.cos(angle);
-    stroke(paint, x, y, x + 8 * Math.sin(angle), y - 8 * Math.cos(angle));
-  }
-  paint.fillStyle = '#c4cec0';
-  paint.font = '650 12px system-ui';
-  paint.fillText('TURN', turn[0], turn[1] + 37);
-  paint.fillText('L', turn[0] - 53, turn[1] + 15);
-  paint.fillText('R', turn[0] + 53, turn[1] + 15);
+  paintDial(paint, altitude, 0, 2 * Math.PI, 50, 5, '×100 M', i => String(i / 5));
+  paint.fillText('AGL', altitude[0], altitude[1] + 48);
 
   const plate = new Mesh(
-    new PlaneGeometry(width * meterPerPixel, height * meterPerPixel),
-    new MeshStandardMaterial({ map, roughness: 0.83 }),
+    new PlaneGeometry(width * metersPerPixel, height * metersPerPixel),
+    new MeshStandardMaterial({ map, roughness: 0.82 }),
   );
   plate.position.z = 0.066;
   fascia.add(plate);
 
   function mount(object: Group | Mesh, [x, y]: Point, z: number): void {
-    object.position.set((x - width / 2) * meterPerPixel, (height / 2 - y) * meterPerPixel, z);
+    object.position.set((x - width / 2) * metersPerPixel, (height / 2 - y) * metersPerPixel, z);
     fascia.add(object);
   }
 
-  const indicator = new MeshBasicMaterial({ color: 0xffd98c });
-  function makeNeedle(scale: Scale) {
+  const yellow = new MeshBasicMaterial({ color: 0xffd98c });
+  const white = new MeshBasicMaterial({ color: 0xecf0db });
+  const graphite = new MeshBasicMaterial({ color: 0x35483e });
+  function makeNeedle(center: Point, tip: number, thickness: number, z: number, material: MeshBasicMaterial) {
     const needle = new Group();
-    const pointer = new Mesh(new BoxGeometry(0.0045, 0.084, 0.002), indicator);
-    pointer.position.y = 0.037;
-    needle.add(pointer, new Mesh(new CircleGeometry(0.008, 16), indicator));
-    mount(needle, scale.center, 0.070);
-    return (value: number) => { needle.rotation.z = -scaleAngle(scale, value); };
+    const pointer = new Mesh(new BoxGeometry(thickness, tip + 0.018, 0.002), material);
+    pointer.position.y = (tip - 0.018) / 2;
+    const cap = new Mesh(new CircleGeometry(0.008, 20), graphite);
+    cap.position.z = 0.0015;
+    needle.add(pointer, cap);
+    mount(needle, center, z);
+    return needle;
   }
-  const setSpeed = makeNeedle(airspeed);
-  const setHeight = makeNeedle(altitude);
-  const setVertical = makeNeedle(vertical);
+  const speedNeedle = makeNeedle(airspeed, 0.100, 0.004, 0.070, yellow);
+  const kilometerNeedle = makeNeedle(altitude, 0.055, 0.007, 0.070, white);
+  const hundredMeterNeedle = makeNeedle(altitude, 0.099, 0.0037, 0.073, yellow);
 
   const horizon = canvasTexture(256, 256);
-  const globe = new Mesh(new CircleGeometry(radius * meterPerPixel, 48), new MeshBasicMaterial({ map: horizon.map }));
+  const globe = new Mesh(new CircleGeometry(radius * metersPerPixel, 48), new MeshBasicMaterial({ map: horizon.map }));
   mount(globe, attitude, 0.069);
-
-  const headingCard = canvasTexture(256, 256);
-  const cardPaint = headingCard.paint;
-  circle(cardPaint, 128, 128, 128, '#172322');
-  cardPaint.textAlign = 'center';
-  cardPaint.textBaseline = 'middle';
-  cardPaint.strokeStyle = ink;
-  cardPaint.fillStyle = ink;
-  cardPaint.font = '650 22px system-ui';
-  for (let i = 0; i < 36; i++) {
-    cardPaint.save();
-    cardPaint.translate(128, 128);
-    cardPaint.rotate(radians(i * 10));
-    const label = i % 9 === 0 ? ['N', 'E', 'S', 'W'][i / 9] : i % 3 === 0 ? String(i) : undefined;
-    cardPaint.lineWidth = label ? 3 : 1.5;
-    stroke(cardPaint, 0, -113, 0, label ? -97 : -105);
-    if (label) cardPaint.fillText(label, 0, -78);
-    cardPaint.restore();
-  }
-  const card = new Mesh(new CircleGeometry(radius * meterPerPixel, 48), new MeshBasicMaterial({ map: headingCard.map }));
-  mount(card, compass, 0.069);
-
-  const centerLine = new Mesh(new BoxGeometry(0.004, 0.026, 0.002), indicator);
-  mount(centerLine, [compass[0], compass[1] - 66], 0.072);
-  const turnPlane = new Group();
-  const wings = new Mesh(new BoxGeometry(0.105, 0.004, 0.003), indicator);
-  const tail = new Mesh(new BoxGeometry(0.006, 0.038, 0.003), indicator);
-  wings.position.y = 0.006;
-  turnPlane.add(wings, tail);
-  mount(turnPlane, [turn[0], turn[1] - 3], 0.071);
 
   let lastBank = Infinity;
   let lastPitch = Infinity;
   return (state: FlightState, speedKnots: number, height: number) => {
-    setSpeed(speedKnots);
-    setHeight(height);
-    setVertical(state.velocity[1]);
-    card.rotation.z = state.heading;
-    const turnRate = state.yawRate + 0.20 * state.rollRate;
-    turnPlane.rotation.z = -Math.min(radians(48), Math.max(radians(-48), 10 * turnRate));
+    speedNeedle.rotation.z = -(dialStart + dialArc * Math.min(speedKnots / 160, 1));
+    kilometerNeedle.rotation.z = -2 * Math.PI * (height % 10000) / 10000;
+    hundredMeterNeedle.rotation.z = -2 * Math.PI * (height % 1000) / 1000;
     if (Math.abs(lastBank - state.bank) >= radians(0.05) || Math.abs(lastPitch - state.pitch) >= radians(0.05)) {
       drawAttitude(horizon.paint, state.bank, state.pitch);
       horizon.map.needsUpdate = true;

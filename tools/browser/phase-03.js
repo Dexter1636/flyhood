@@ -14,8 +14,19 @@ async page => {
   });
   const wait = (predicate, arg) => sample.waitForFunction(predicate, arg, { timeout: 12000 });
   const read = () => sample.evaluate(() => window.flyhoodFlight());
-  const choose = (id, value) => sample.locator(id).selectOption(value);
+  const renderFrame = () => sample.evaluate(() => new Promise(requestAnimationFrame));
   const click = id => sample.locator(id).click();
+  async function openMenu() {
+    if (!await sample.locator('#flight-menu').isVisible()) await click('#flight-menu-toggle');
+  }
+  async function chooseScenario(value) {
+    await openMenu();
+    await sample.locator('#flight-scenario').selectOption(value);
+  }
+  async function menuAction(id) {
+    await openMenu();
+    await click(id);
+  }
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const shot = name => sample.screenshot({
     path: `output/playwright/phase-03-${name}.jpg`, type: 'jpeg', quality: 84,
@@ -83,13 +94,64 @@ async page => {
       'cold start should be paused in chase with audio uninitialized');
     assert(eyeDistance(ground) > 18 && ground.render.fov === 58, 'chase camera is too tight on the aircraft');
 
-    checkpoint = 'cockpit, ground roll and takeoff';
+    checkpoint = 'chase mouse-look, north-up map and HUD controls';
+    const map = () => sample.locator('#flight-minimap').evaluate(canvas => canvas.toDataURL());
+    const firstMap = await map();
+    const distance = () => sample.locator('#flight-runway-distance').evaluate(output => output.value);
+    const runwayDistanceAtSpawn = await distance();
+    assert(runwayDistanceAtSpawn === '680 m', 'runway distance does not match the takeoff spawn');
+    assert(await sample.locator('#flight-pause').textContent() === '已暂停'
+      && await sample.locator('#flight-rate').textContent() === '1×', 'paused session controls are not compact');
+
+    await click('#flight-rate');
+    assert((await read()).requested === 5 && (await read()).rate === 1
+      && (await sample.locator('#flight-rate').getAttribute('title')).includes('实际为 1×'), 'missing ground speed limit');
+    await click('#flight-rate');
+    assert((await read()).requested === 1, 'default rate list did not wrap to 1×');
+
+    await openMenu();
+    assert(await sample.locator('#flight-menu-toggle').getAttribute('aria-expanded') === 'true', 'menu did not open');
+    await sample.keyboard.press('Escape');
+    assert(!await sample.locator('#flight-menu').isVisible() && (await read()).paused, 'Escape should close the menu first');
+    await openMenu();
+    await sample.mouse.click(960, 340);
+    assert(!await sample.locator('#flight-menu').isVisible(), 'outside click did not close the menu');
+
+    await sample.mouse.move(940, 400);
+    await sample.mouse.down({ button: 'right' });
+    await sample.mouse.move(1150, 470, { steps: 6 });
+    await sample.mouse.up({ button: 'right' });
+    await renderFrame();
+    const orbit = await read();
+    assert(Math.hypot(...orbit.render.eye.map((v, i) => v - ground.render.eye[i])) > 5
+      && orbit.steps === 0 && await map() === firstMap, 'chase orbit changed flight or minimap heading');
+    await sample.mouse.move(1300, 370);
+    await renderFrame();
+    assert(JSON.stringify((await read()).render.eye) === JSON.stringify(orbit.render.eye), 'orbit continued after right button release');
+    await sample.keyboard.press('v');
+    await wait(eye => window.flyhoodFlight().render.eye.every((value, axis) => Math.abs(value - eye[axis]) < 0.001), ground.render.eye);
+
+    checkpoint = 'cockpit mouse-look and takeoff';
+
     await sample.keyboard.press('c');
     await waitForView('cockpit');
     await shot('takeoff');
     const cockpitGround = await read();
     assert(eyeDistance(cockpitGround) < 1.15 && cockpitGround.render.eye[1] > 1.5
-      && cockpitGround.steps === 0, 'switch moved the airplane or misplaced its cockpit');
+      && cockpitGround.steps === 0 && await map() === firstMap, 'switch moved the airplane, cockpit or map');
+    await sample.mouse.move(940, 400);
+    await sample.mouse.down({ button: 'right' });
+    await sample.mouse.move(1110, 435, { steps: 6 });
+    await sample.mouse.up({ button: 'right' });
+    await renderFrame();
+    const cockpitLook = await read();
+    assert(Math.abs(cockpitLook.render.rotation[1] - cockpitGround.render.rotation[1]) > 0.20
+      && JSON.stringify(cockpitLook.render.eye) === JSON.stringify(cockpitGround.render.eye),
+      'cockpit look did not pivot around the seat');
+    await shot('mouse-look');
+    await sample.keyboard.press('v');
+    await wait(rotation => window.flyhoodFlight().render.rotation.every((value, axis) => Math.abs(value - rotation[axis]) < 0.001),
+      cockpitGround.render.rotation);
     await click('#flight-pause');
     await wait(() => window.flyhoodFlight().audio.context === 'running' && window.flyhoodFlight().audio.rms > 0.01);
     const idle = (await read()).audio;
@@ -107,15 +169,16 @@ async page => {
     await wait(() => window.flyhoodFlight().readings.height > 4);
 
     checkpoint = 'airborne view switching, chase turn and instruments';
-    await choose('#flight-scenario', 'cruise');
+    await chooseScenario('cruise');
     assert((await read()).view === 'cockpit', 'reset changed the selected view');
-    await click('#flight-view');
+    await menuAction('#flight-view');
     await waitForView('chase');
     await click('#flight-pause');
     await sample.keyboard.down('d');
     const chase = await sampleFrames(150);
     await sample.keyboard.up('d');
     const turning = await read();
+    assert(await distance() !== runwayDistanceAtSpawn && await map() !== firstMap, 'flight did not update the map');
     assert(turning.state.bank > 0.5 && eyeDistance(turning) > 17 && chase.largestAngle < 4,
       'chase did not follow the bank continuously at the wider distance');
     assert(turning.state.turnPitch > 0.01 && turning.state.turnPitch < 0.04,
@@ -147,13 +210,14 @@ async page => {
     await wait(() => Math.abs(window.flyhoodFlight().state.bank) < 0.025);
 
     checkpoint = 'mute, pause, and acceleration';
-    await click('#flight-sound');
+    await menuAction('#flight-sound');
     await wait(() => window.flyhoodFlight().audio.muted && window.flyhoodFlight().audio.rms < 0.002);
     const muted = await read();
     assert(!muted.paused && muted.steps > inCruise.steps, 'mute paused the simulation');
-    await click('#flight-sound');
+    await menuAction('#flight-sound');
     await wait(() => window.flyhoodFlight().audio.rms > 0.012);
-    await choose('#flight-rate', '5');
+    await click('#flight-rate');
+    assert((await read()).requested === 5, 'rate button did not select 5×');
     await wait(() => window.flyhoodFlight().rate === 5);
     const fast = await sampleFrames(120);
     const fastAudio = (await read()).audio;
@@ -161,14 +225,14 @@ async page => {
     await sample.keyboard.press('Escape');
     await wait(() => window.flyhoodFlight().paused && window.flyhoodFlight().audio.rms < 0.002);
     const paused = await read();
-    await click('#flight-view');
+    await menuAction('#flight-view');
     await waitForView('chase');
     const cutWhilePaused = await read();
     assert(cutWhilePaused.steps === paused.steps && eyeDistance(cutWhilePaused) > 12,
       'cut while paused changed simulation state or failed to move the camera');
 
     checkpoint = 'cockpit approach, landing and full stop';
-    await choose('#flight-scenario', 'approach');
+    await chooseScenario('approach');
     await sample.keyboard.press('c');
     await waitForView('cockpit');
     await shot('approach');
@@ -185,22 +249,35 @@ async page => {
     await wait(() => window.flyhoodFlight().readings.airspeed === 0);
     await sample.keyboard.up('Space');
     assert((await read()).audio.feedbackCount === 1, 'touchdown audio repeated on the ground');
-    await click('#flight-reset');
+    await menuAction('#flight-reset');
     const reset = await read();
     assert(reset.steps === 0 && reset.paused && reset.view === 'cockpit', 'reset lost the cockpit or failed to pause');
 
     checkpoint = 'compact cockpit framing';
     await sample.setViewportSize({ width: 1280, height: 720 });
     await wait(() => document.querySelector('canvas').width === 1280);
-    const dockRight = await sample.locator('.flight-dock').evaluate(dock => dock.getBoundingClientRect().right);
-    assert(dockRight < 360, 'compact cockpit controls cover the lower instruments');
+    const geometry = await sample.evaluate(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      const center = selector => (rect(selector).left + rect(selector).right) / 2;
+      return {
+        dockHeight: rect('.flight-controls').height,
+        dockCenterError: Math.abs(center('.flight-controls') - innerWidth / 2),
+        bearingCenterError: Math.abs(center('#flight-heading') - center('.compass-readout')),
+        mapWidth: rect('#flight-minimap').width,
+      };
+    });
+    assert(geometry.dockHeight < 40 && geometry.dockCenterError < 1 && geometry.bearingCenterError < 1
+      && geometry.mapWidth >= 144, 'compact HUD alignment or sizing failed');
     await shot('compact');
+    await openMenu();
+    await shot('menu');
 
     const thirdParty = [...requests].filter(url => !url.startsWith(origin + '/'));
     assert(!errors.length && !thirdParty.length, JSON.stringify({ errors, thirdParty }));
     return {
       environment, chase, cockpit, fast, approach, hud,
-      framing: { eyeDistance: eyeDistance(ground), verticalFov: ground.render.fov, compass, compactDockRight: dockRight },
+      framing: { eyeDistance: eyeDistance(ground), verticalFov: ground.render.fov, compass, ...geometry },
+      navigation: { runwayDistanceAtSpawn, mouseLookInBothViews: true, mapIndependentOfMouseLook: true },
       audio: {
         idle, powered, mutedRms: muted.audio.rms, pausedRms: paused.audio.rms,
         engineHzAt5x: fastAudio.engineHz, touchdowns: landed.audio.feedbackCount,

@@ -7,6 +7,8 @@ async page => {
     try {
       await sample.bringToFront();
       await sample.goto(`http://127.0.0.1:${port}/?mode=flight&measure=1`);
+      const menu = sample.locator('#flight-menu-toggle');
+      if (await menu.count()) await menu.click();
       await sample.locator('#flight-scenario').selectOption('approach');
       await sample.locator('#flight-pause').click();
       await sample.waitForFunction(() => window.flyhoodFlight?.().seconds > 0.65);

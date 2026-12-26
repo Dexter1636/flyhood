@@ -5,6 +5,7 @@ export function createCockpit() {
   const cockpit = new Group();
   const trim = new MeshStandardMaterial({ color: 0x303934, roughness: 0.82 });
   const panel = new MeshStandardMaterial({ color: 0x263b3a, roughness: 0.88 });
+  const lining = new MeshStandardMaterial({ color: 0x36423d, roughness: 0.92 });
   const cowling = new MeshStandardMaterial({ color: 0x246864, roughness: 0.54 });
 
   const nose = new Mesh(new SphereGeometry(1, 24, 16), cowling);
@@ -20,9 +21,11 @@ export function createCockpit() {
   cockpit.add(dash, glareShield);
 
   const fascia = new Group();
-  fascia.position.set(0, 0.302, -1.92);
+  fascia.position.set(0, 0.391, -1.92);
   fascia.rotation.x = -0.18;
-  fascia.add(new Mesh(new BoxGeometry(1.54, 0.58, 0.13), panel));
+  const lowerPanel = new Mesh(new BoxGeometry(1.5, 0.25, 0.125), trim);
+  lowerPanel.position.y = -0.295;
+  fascia.add(new Mesh(new BoxGeometry(1.54, 0.35, 0.13), panel), lowerPanel);
   cockpit.add(fascia);
 
   for (const side of [-1, 1]) {
@@ -33,7 +36,17 @@ export function createCockpit() {
     const post = new Mesh(new CylinderGeometry(0.025, 0.037, direction.length(), 10), trim);
     post.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
     post.position.copy(bottom).lerp(top, 0.5);
-    cockpit.add(post);
+    const door = new Mesh(new BoxGeometry(0.052, 0.56, 2.19), lining);
+    door.position.set(side * 0.747, 0.14, -0.85);
+    const sill = new Mesh(new BoxGeometry(0.077, 0.044, 2.19), trim);
+    sill.position.set(side * 0.739, 0.419, -0.85);
+    const rearPost = new Mesh(new BoxGeometry(0.047, 0.76, 0.053), trim);
+    rearPost.position.set(side * 0.744, 0.79, 0.23);
+    const header = new Mesh(new BoxGeometry(0.047, 0.044, 1.11), trim);
+    header.position.set(side * 0.742, 1.149, -0.30);
+    const armrest = new Mesh(new BoxGeometry(0.074, 0.046, 0.51), panel);
+    armrest.position.set(side * 0.706, 0.226, -0.53);
+    cockpit.add(post, door, sill, rearPost, header, armrest);
   }
 
   return { cockpit, update: createInstruments(fascia) };

@@ -15,7 +15,16 @@ async page => {
   });
   const read = () => sample.evaluate(() => window.flyhoodFlight());
   const wait = (predicate, arg, timeout = 14000) => sample.waitForFunction(predicate, arg, { timeout });
-  const choose = (id, value) => sample.locator(id).selectOption(value);
+  const openMenu = () => sample.locator('#flight-menu-toggle').click();
+  async function chooseScenario(value) {
+    await openMenu();
+    await sample.locator('#flight-scenario').selectOption(value);
+  }
+  async function chooseRate(value) {
+    const rate = sample.locator('#flight-rate');
+    if (await rate.textContent() !== `${value}×`) await rate.click();
+    assert(await rate.textContent() === `${value}×`, 'diagnostic rate cycle is incorrect');
+  }
   const pause = () => sample.locator('#flight-pause').click();
   const assert = (condition, reason) => { if (!condition) throw new Error(reason); };
   const turnSample = ({ state }) => {
@@ -77,11 +86,11 @@ async page => {
       };
     });
     assert(environment.visible === 'visible', 'Chrome page must be visible during measurement');
-    assert(await sample.locator('canvas').count() === 1, 'missing flight canvas');
+    assert(await sample.locator('#viewport canvas').count() === 1, 'missing flight canvas');
 
     // Ground restriction keeps selected 5× at actual 1× during the takeoff roll.
     checkpoint = 'takeoff';
-    await choose('#flight-rate', '5');
+    await chooseRate('5');
     await pause();
     await sample.keyboard.down('r');
     await wait(() => window.flyhoodFlight().state.throttle === 1);
@@ -97,7 +106,7 @@ async page => {
     assert(takeoff.rate === 1 && takeoff.state.velocity[1] > 0, 'takeoff did not keep climbing at 1×');
 
     checkpoint = 'turn and recover';
-    await choose('#flight-scenario', 'cruise');
+    await chooseScenario('cruise');
     const resetCruise = await read();
     assert(resetCruise.paused && resetCruise.steps === 0 && resetCruise.requested === 1, 'scenario reset failed');
     await pause();
@@ -136,7 +145,7 @@ async page => {
     await sample.keyboard.up('w');
 
     checkpoint = 'pitch hold during speed changes';
-    await choose('#flight-scenario', 'cruise');
+    await chooseScenario('cruise');
     await pause();
     await sample.keyboard.down('s');
     await wait(() => window.flyhoodFlight().state.pitch > 0.145);
@@ -157,22 +166,22 @@ async page => {
     assert(lowered.state.pitch < raised.state.pitch - 0.075, 'nose-down input did not hold after release');
 
     checkpoint = 'time acceleration';
-    await choose('#flight-scenario', 'cruise');
-    await choose('#flight-rate', '5');
+    await chooseScenario('cruise');
+    await chooseRate('5');
     await pause();
     await wait(() => window.flyhoodFlight().rate === 5);
     const fast = await sampleFrames(150);
-    await choose('#flight-rate', '10');
+    await chooseRate('10');
     await wait(() => window.flyhoodFlight().rate === 10);
     const stress = await sampleFrames(180);
     assert(stress.rate === 10 && stress.maxSteps <= 24, '10× did not sustain the step budget');
-    await choose('#flight-rate', '1');
+    await chooseRate('1');
     await wait(() => window.flyhoodFlight().rate === 1);
     await sample.screenshot({ path: 'output/playwright/phase-02-cruise.jpg', type: 'jpeg', quality: 82 });
 
     checkpoint = 'approach and braking';
-    await choose('#flight-scenario', 'approach');
-    await choose('#flight-rate', '5');
+    await chooseScenario('approach');
+    await chooseRate('5');
     await sample.screenshot({ path: 'output/playwright/phase-02-approach.jpg', type: 'jpeg', quality: 82 });
     await pause();
     await sample.keyboard.down('f');
@@ -188,14 +197,16 @@ async page => {
     await sample.keyboard.up('Space');
     const stopped = await read();
     assert(stopped.state.position[2] > -900, 'airplane did not stop within the runway');
+    await openMenu();
     await sample.locator('#flight-reset').click();
     assert((await read()).steps === 0 && (await read()).paused, 'reset did not clear the clock');
 
     checkpoint = 'return to Shanghai';
+    await openMenu();
     await sample.getByRole('link', { name: '上海观察' }).click();
     await sample.locator('#views').waitFor({ state: 'visible' });
     await sample.waitForFunction(() => document.querySelector('#status').textContent === '');
-    assert(await sample.locator('canvas').count() === 1, 'Shanghai observation did not reopen');
+    assert(await sample.locator('#viewport canvas').count() === 1, 'Shanghai observation did not reopen');
     assert(await sample.getByRole('link', { name: '进入试飞场' }).count() === 1, 'return link missing');
 
     const thirdParty = [...requests].filter(url => !url.startsWith(origin + '/'));

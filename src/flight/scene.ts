@@ -172,7 +172,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(measure ? 1 : Math.min(devicePixelRatio, 1.75));
   viewport.append(renderer.domElement);
-  const { camera, update: updateCamera } = createFlightCamera();
+  const { camera, update: updateCamera, pan, center } = createFlightCamera();
   const sun = new DirectionalLight(0xffe5c1, 1.85);
   sun.position.set(-380, 410, -650);
   const sky = createSky(haze, sun.position.clone().normalize());
@@ -254,6 +254,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   resize();
 
   return {
+    pan, center,
     metrics() {
       return {
         drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
