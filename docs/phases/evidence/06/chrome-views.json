@@ -1,0 +1,58 @@
+{
+  "canvas": [
+    1920,
+    1080
+  ],
+  "errors": [],
+  "external": [],
+  "geometries": 151,
+  "residentTiles": 42,
+  "run": {
+    "endedMs": 19443.5,
+    "frames": 1038,
+    "maxDrawCalls": 100,
+    "maxMs": 17.80000000000109,
+    "maxTriangles": 166088,
+    "over50Ms": 0,
+    "p50Ms": 16.69999999999891,
+    "p95Ms": 17.699999999999818,
+    "peakTiles": 38,
+    "route": "nanpu",
+    "startedMs": 2144.2,
+    "uncoveredFrames": 0
+  },
+  "textures": 1,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+  "views": [
+    {
+      "geometries": 252,
+      "name": "bund",
+      "residentTiles": 42,
+      "tile": "-2_-1"
+    },
+    {
+      "geometries": 122,
+      "name": "expo",
+      "residentTiles": 41,
+      "tile": "-2_5"
+    },
+    {
+      "geometries": 200,
+      "name": "nanpu",
+      "residentTiles": 43,
+      "tile": "0_3"
+    },
+    {
+      "geometries": 98,
+      "name": "yangpu",
+      "residentTiles": 38,
+      "tile": "3_-3"
+    },
+    {
+      "geometries": 87,
+      "name": "interchange",
+      "residentTiles": 34,
+      "tile": "-4_1"
+    }
+  ]
+}

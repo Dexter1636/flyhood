@@ -60,3 +60,8 @@ out geom;
 - 上海 OSM 采用 Geofabrik 有日期的 `shanghai-261201.osm.pbf`，数据同步时间为 `2026-12-01T20:58:13Z`，序号 863。下载后与发布方 MD5 比对，SHA-256 见阶段构建证据。提取范围以该快照的边界多边形对照，交付包仅保留游戏图层。沿用场景内 OSM 署名。 [快照](https://download.geofabrik.de/asia/china/shanghai/shanghai-261201.osm.pbf) · [校验文件](https://download.geofabrik.de/asia/china/shanghai/shanghai-261201.osm.pbf.md5) · [区域页面](https://download.geofabrik.de/asia/china/shanghai.html)
 - 高程继续使用 01A 的 `shanghai-dem.tif`（Copernicus GLO-30 N31 E121，EGM2008）。沿用 04 的重采样和滤波。保持地理真比例，基础机场铺面和水面随地表网格。 [输入登记](#01a-实际使用)
 - 跑道、滑行道和停机坪来自 OSM。宽度优先采用合理的 OSM 标注，缺失时分别以 45 m 和 22 m 表现跑道与滑行道。机场观测机位按地理位置配置，各跑道准确的阈值、高程和运行资料留待机场阶段核验。
+
+## 06 实际使用
+
+- 上海沿用 Phase 05 的冻结输入及 OSM 署名。五座新地标采用冻结足迹定位，基于标志性轮廓手工构造原创几何。部件尺寸与朝向按足迹和外形估算。 [要素编号与建模配置](../tools/map/config/shanghai-visuals.json)
+- 南浦、杨浦和延安东路立交使用冻结的 OSM 道路和匝道中心线。桥塔、缆索、桥墩、桥面高度与厚度是视觉估算。地标模型、桥塔、水面与天空均由项目生成。场景运行时资源继续同源托管。

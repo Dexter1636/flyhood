@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createGround } from './map';
 import { MapStream } from './map-stream';
 import { createObservation, isRouteId, presets, type RouteId } from './observation';
+import { createSky } from './sky';
 import './style.css';
 
 const viewport = document.querySelector<HTMLDivElement>('#viewport')!;
@@ -14,6 +15,7 @@ const viewButtons = Array.from(views.querySelectorAll<HTMLButtonElement>('button
 const routeButtons = Array.from(views.querySelectorAll<HTMLButtonElement>('button[data-route]'));
 const resetButton = document.querySelector<HTMLButtonElement>('#reset')!;
 const retryButton = document.querySelector<HTMLButtonElement>('#retry')!;
+const landmarkView = document.querySelector<HTMLSelectElement>('#landmark-view')!;
 const query = new URLSearchParams(location.search);
 
 type Samples = { name: RouteId; start: number; last: number; times: number[]; calls: number; triangles: number; uncovered: number; peakTiles: number };
@@ -44,10 +46,12 @@ async function start(): Promise<void> {
   const packageName = city ? 'shanghai-city-v2'
     : selectedMap === 'pipeline' ? 'shanghai-pipeline-v2' : 'shanghai-sample';
   const mapUrl = new URL(`${import.meta.env.BASE_URL}maps/${packageName}/`, location.href);
-  const map = await MapStream.open(mapUrl, city ? 2400 : undefined);
+  const waterTime = city ? { value: 0 } : undefined;
+  const map = await MapStream.open(mapUrl, { loadRadius: city ? 2600 : undefined, waterTime });
   const scene = new Scene();
-  scene.background = new Color(0xc0d3d6);
-  scene.fog = new Fog(0xc0d3d6, city ? 1250 : 1500, city ? 3150 : 4900);
+  const horizon = new Color(city ? 0xb7ced5 : 0xc0d3d6);
+  scene.background = horizon;
+  scene.fog = new Fog(horizon, city ? 1150 : 1500, city ? 3300 : 4900);
   const camera = new PerspectiveCamera(49, 1, 5, 9500);
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(query.has('measure') ? 1 : Math.min(window.devicePixelRatio, 1.75));
@@ -58,11 +62,14 @@ async function start(): Promise<void> {
   controls.maxPolarAngle = Math.PI * 0.47;
   controls.enablePan = false;
 
-  const sky = new HemisphereLight(0xe8f2ff, 0xa69376, 2.05);
-  const sun = new DirectionalLight(0xffe3c5, 2.0);
-  sun.position.set(-600, 920, -580);
+  const ambient = new HemisphereLight(0xe8f2ff, 0xa69376, city ? 1.83 : 2.05);
+  const sun = new DirectionalLight(0xffe3c5, city ? 1.65 : 2.0);
+  if (city) sun.position.set(550, 720, 260);
+  else sun.position.set(-600, 920, -580);
+  const sky = city ? createSky(horizon, sun.position.clone().normalize()) : undefined;
   const ground = createGround(map.backdropHeight);
-  scene.add(sky, sun, ground, map.group);
+  scene.add(ambient, sun, ground, map.group);
+  if (sky) scene.add(sky);
 
   let active: Run | undefined;
   let fixedView = true;
@@ -73,6 +80,8 @@ async function start(): Promise<void> {
   function showSelection(view?: number, route?: RouteId): void {
     viewButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === view)));
     routeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.route === route)));
+    landmarkView.value = route ?? (view === undefined ? '' : String(view));
+    if (landmarkView.selectedIndex < 0) landmarkView.selectedIndex = 0;
   }
 
   function setView(index: number): void {
@@ -120,6 +129,8 @@ async function start(): Promise<void> {
     }
 
     if (city) ground.position.set(camera.position.x, ground.position.y, camera.position.z);
+    if (sky) sky.position.copy(camera.position);
+    if (waterTime) waterTime.value = now / 1000;
     map.update(camera.position, fixedView ? controls.target : undefined);
     const failures = map.failures.length;
     const message = failures ? `${failures} 个地图分块加载失败。`
@@ -166,6 +177,12 @@ async function start(): Promise<void> {
       if (isRouteId(id)) startRoute(id);
     });
   }
+  landmarkView.addEventListener('change', () => {
+    const selection = landmarkView.value;
+    if (isRouteId(selection)) startRoute(selection);
+    else if (selection) setView(Number(selection));
+    else setView(0);
+  });
   resetButton.addEventListener('click', () => {
     map.reset();
     setView(0);
@@ -191,7 +208,7 @@ async function start(): Promise<void> {
     });
   }
   if (city) {
-    views.querySelectorAll<HTMLElement>('[data-city]').forEach(button => { button.hidden = false; });
+    views.querySelectorAll<HTMLElement>('[data-city]').forEach(control => { control.hidden = false; });
     document.querySelector<HTMLElement>('#city-link')!.hidden = true;
   }
   views.hidden = false;

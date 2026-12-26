@@ -18,6 +18,7 @@ import rasterio
 import shapely
 from shapely import Polygon
 
+from elevated import build_elevated
 from sample import extract, fingerprint, write_json
 from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
 from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
@@ -58,10 +59,14 @@ def tile_with_terrain(parts, bounds, grid, world):
     return tile
 
 
-def build(config_path, osm_paths, dem, output, report_path):
+def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     if output.exists():
         raise ValueError("Output must be a new directory")
     inputs = [config_path, *osm_paths, dem]
+    visuals = None
+    if visuals_path:
+        inputs.append(visuals_path)
+        visuals = json.loads(visuals_path.read_text(encoding="utf-8"))
     report_location = report_path.resolve()
     if report_location in {path.resolve() for path in inputs}:
         raise ValueError("The build report cannot replace an input")
@@ -71,6 +76,8 @@ def build(config_path, osm_paths, dem, output, report_path):
         raise ValueError("Input file names must be unique for provenance")
     config = json.loads(config_path.read_text(encoding="utf-8"))
     city, crs = config["city"], config["projection"]
+    if visuals and visuals["city"] != city:
+        raise ValueError("The visual configuration belongs to another city")
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", city):
         raise ValueError("Expected a lowercase city ID")
     if not re.fullmatch(r"EPSG:32[67](0[1-9]|[1-5][0-9]|60)", crs):
@@ -101,7 +108,8 @@ def build(config_path, osm_paths, dem, output, report_path):
             if source.suffix == ".pbf":
                 from pbf import to_xml
                 xml = Path(temporary) / (source.name + ".osm")
-                snapshots[source.name] = to_xml(source, xml, config.get("riverWay"))
+                selected = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
+                snapshots[source.name] = to_xml(source, xml, config.get("riverWay"), selected)
                 xml_paths.append(xml)
             else:
                 xml_paths.append(source)
@@ -110,8 +118,12 @@ def build(config_path, osm_paths, dem, output, report_path):
             landmark_ways=landmark_ways, river_way=config.get("riverWay"),
             include_aeroways=config.get("includeAeroways", False),
             include_coastline=config.get("includeCoastline", False),
+            visuals=visuals,
         )
-    if missing := set(landmark_ways.values()) - landmarks.keys():
+    expected_landmarks = set(landmark_ways.values())
+    if visuals:
+        expected_landmarks.update(name for name in visuals["buildingReplacements"].values() if name)
+    if missing := expected_landmarks - landmarks.keys():
         raise ValueError(f"Missing landmark footprint: {', '.join(sorted(missing))}")
     if not any(features.values()) and not landmarks:
         raise ValueError("No mapped features in the selected extent")
@@ -125,6 +137,12 @@ def build(config_path, osm_paths, dem, output, report_path):
     last_z = max(last_z, *(z for _, z in tiles))
     world = (*tile_bounds((first_x, first_z))[:2], *tile_bounds((last_x, last_z))[2:])
     grid = read_heights(dem, crs, origin, world)
+    elevated = {}
+    if visuals:
+        def height_at(x, z):
+            return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
+
+        elevated = build_elevated(features.get("elevatedRoads", {}), visuals, height_at)
     empty = {key: [] for key in (*LAYERS, "buildings")} | {"landmarks": {}}
     manifest = {
         "version": 2, "city": city, "tileMetres": TILE_METRES, "terrainSegments": SEGMENTS,
@@ -148,6 +166,14 @@ def build(config_path, osm_paths, dem, output, report_path):
     if snapshots:
         report["snapshots"] = snapshots
         report["tools"]["pyosmium"] = version("osmium")
+    if visuals:
+        report["landmarks"] = landmarks
+    if elevated:
+        report["elevated"] = {
+            "tiles": len(elevated),
+            **{layer: sum(len(parts.get(layer, [])) for parts in elevated.values())
+               for layer in ("decks", "piers", "cableTowers")},
+        }
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".map-build-") as temporary:
         staged = Path(temporary) / "city"
@@ -157,6 +183,7 @@ def build(config_path, osm_paths, dem, output, report_path):
             identifier = f"{x}_{z}"
             bounds = tile_bounds(index)
             tile = tile_with_terrain(tiles.get(index, empty), bounds, grid, world)
+            tile.update(elevated.get(index, {}))
             name = f"{identifier}.tile"
             file = staged / name
             file.write_bytes(gzip.compress(tile_payload(tile), compresslevel=9, mtime=0))
@@ -176,8 +203,9 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--dem", type=Path, required=True)
     parser.add_argument("--osm", type=Path, nargs="+", required=True)
+    parser.add_argument("--visuals", type=Path)
     args = parser.parse_args()
-    build(args.config, args.osm, args.dem, args.output, args.report)
+    build(args.config, args.osm, args.dem, args.output, args.report, args.visuals)
 
 
 if __name__ == "__main__":

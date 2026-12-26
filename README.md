@@ -6,14 +6,16 @@ Flyhood（`flyhood`）是一款桌面浏览器 3D 飞行游戏。V1.0 计划让�
 
 ## 本地运行
 
-当前提供上海基础全图、早期观察样本和核心飞行试验场。使用 Node.js `22.18.0`、pnpm `10.28.0` 与桌面 Chrome。
+当前提供上海全图和地标观景、早期观察样本及核心飞行试验场。使用 Node.js `22.18.0`、pnpm `10.28.0` 与桌面 Chrome。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开终端显示的本地地址，点击「上海基础全图」可观察两机场、吴淞口及两条机场至市区路线。上海早期观察场景可切换两个固定机位、拖动旋转、滚轮缩放及播放两条观察路线。「重置」会重新加载初始机位周边分块。点击「进入试飞场」可体验跑道起飞、巡航及进近。试飞出生时暂停，点击右上角「已暂停」开始。按 V 切换视角，按住左键拖动环视，松手 3 秒后视角自动回中。点击右上角倍率可在 1×、5×、10× 间循环。出生点和重置位于底部「菜单」。 [试飞操作与复现](docs/phases/03-experience.md#人工体验)
+打开终端显示的本地地址，点击「上海全图」可观察两机场、吴淞口及两条机场至市区路线。「地标观景」提供外滩、世博滨江、南浦、杨浦和延安东路立交机位。左键拖动旋转，滚轮缩放。「重置」会重新加载初始机位周边分块。 [地标验收](docs/phases/06-city-visuals.md)
+
+点击「进入试飞场」可体验跑道起飞、巡航及进近。试飞出生时暂停，点击右上角「已暂停」开始。按 V 切换视角，按住左键拖动环视，松手 3 秒后视角自动回中。点击右上角倍率可在 1×、5×、10× 间循环。出生点和重置位于底部「菜单」。 [试飞操作与复现](docs/phases/03-experience.md#人工体验)
 
 ```sh
 pnpm typecheck
@@ -22,7 +24,7 @@ pnpm build
 pnpm preview --host 127.0.0.1
 ```
 
-生产产物输出到 `dist/`。地图开发环境使用 Python `3.14.3` 和 uv `0.9.8`，依赖以 `tools/map/uv.lock` 为准。使用 `/?map=pipeline` 打开含地形的上海构建样本。样本见 [Phase 04](docs/phases/04-map-pipeline.md)，全图构建命令和浏览器证据见 [Phase 05](docs/phases/05-shanghai-map.md)。Cloudflare Pages 预览待获得外部部署授权。 [Phase 01 验证](docs/phases/01-feasibility.md)
+生产产物输出到 `dist/`。地图开发环境使用 Python `3.14.3` 和 uv `0.9.8`，依赖以 `tools/map/uv.lock` 为准。使用 `/?map=pipeline` 打开含地形的上海构建样本。样本见 [Phase 04](docs/phases/04-map-pipeline.md)，全图构建命令见 [Phase 06](docs/phases/06-city-visuals.md)。Cloudflare Pages 预览待获得外部部署授权。 [Phase 01 验证](docs/phases/01-feasibility.md)
 
 ## 项目入口
 

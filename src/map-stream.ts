@@ -2,11 +2,13 @@ import { BufferGeometry, Group, Material, Mesh } from 'three';
 import { createMapTile, readMapTile } from './map';
 import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
 import { TerrainGrid, type Position } from './terrain-grid';
+import type { WaterTime } from './city-water';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
 const concurrency = 2;
 type Tile = { group: Group; terrain?: TerrainGrid };
+type MapOptions = { loadRadius?: number; waterTime?: WaterTime };
 
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
@@ -38,13 +40,14 @@ export class MapStream {
     private readonly entries: TileEntry[],
     private readonly grid: TileGrid | undefined,
     private readonly loadRadius: number,
+    private readonly waterTime?: WaterTime,
   ) {}
 
-  static async open(base: URL, loadRadius = defaultLoadRadius): Promise<MapStream> {
+  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime }: MapOptions = {}): Promise<MapStream> {
     const response = await fetch(new URL('index.json', base));
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
     const { tiles, grid } = readMapIndex(await response.json());
-    return new MapStream(base, tiles, grid, loadRadius);
+    return new MapStream(base, tiles, grid, loadRadius, waterTime);
   }
 
   update(eye: Position, focus?: Position): void {
@@ -154,7 +157,7 @@ export class MapStream {
       if (request.signal.aborted) return;
       const tile = readMapTile(value);
       const terrain = this.grid && new TerrainGrid(this.grid.tileMetres, this.grid.segments, tile.terrainDm);
-      const group = createMapTile(tile, terrain);
+      const group = createMapTile(tile, terrain, this.waterTime);
       if (terrain) group.position.set(bounds[0], 0, bounds[1]);
       this.group.add(group);
       this.loaded.set(id, { group, terrain });

@@ -29,11 +29,20 @@
           <button type="button" data-view="4" data-city hidden aria-pressed="false">吴淞口</button>
           <button type="button" data-route="hongqiao" data-city hidden aria-pressed="false">虹桥至市区</button>
           <button type="button" data-route="pudong" data-city hidden aria-pressed="false">浦东至市区</button>
+          <select id="landmark-view" data-city hidden aria-label="城市地标机位">
+            <option value="">地标观景</option>
+            <option value="5">外滩历史建筑</option>
+            <option value="6">世博滨江</option>
+            <option value="7">南浦大桥</option>
+            <option value="8">杨浦大桥</option>
+            <option value="9">延安东路立交</option>
+            <option value="nanpu">南浦沿江回放</option>
+          </select>
           <button type="button" id="reset">重置</button>
         </nav>
         <div class="credits">
           <span>拖动旋转 · 滚轮缩放</span>
-          <a id="city-link" href="?map=city">上海基础全图</a>
+          <a id="city-link" href="?map=city">上海全图</a>
           <a href="?mode=flight">进入试飞场</a>
           <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
         </div>

@@ -1,0 +1,103 @@
+{
+  "elevated": {
+    "cableTowers": 4,
+    "decks": 924,
+    "piers": 570,
+    "tiles": 13
+  },
+  "inputs": {
+    "shanghai-261201.osm.pbf": {
+      "bytes": 26244130,
+      "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+    },
+    "shanghai-city.json": {
+      "bytes": 415,
+      "sha256": "a2ffcf3d8816aeffe92e96f90cfaae3b7d7b9b5249741bbc84f4cc5db37b4d46"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    },
+    "shanghai-visuals.json": {
+      "bytes": 5065,
+      "sha256": "d4711372618bbd6398b38b725a83029b7bd533534323c89a1728ffd2c013803b"
+    }
+  },
+  "landmarks": {
+    "bund-bank": [
+      -1392.0,
+      -236.78
+    ],
+    "bund-customs": [
+      -1383.24,
+      -308.8
+    ],
+    "china-art-museum": [
+      -1034.44,
+      5475.59
+    ],
+    "expo-arena": [
+      -1146.67,
+      4973.08
+    ],
+    "jin-mao": [
+      135.8,
+      -136.83
+    ],
+    "oriental-pearl": [
+      -442.36,
+      -659.43
+    ],
+    "peace-hotel": [
+      -1469.04,
+      -586.38
+    ],
+    "shanghai-tower": [
+      120.35,
+      51.0
+    ],
+    "world-financial-center": [
+      290.46,
+      -60.01
+    ]
+  },
+  "modifiedTiles": [
+    "-1_2.tile",
+    "-1_3.tile",
+    "-2_-1.tile",
+    "-2_4.tile",
+    "-2_5.tile",
+    "-3_0.tile",
+    "-4_0.tile",
+    "-4_1.tile",
+    "-5_1.tile",
+    "0_3.tile",
+    "1_3.tile",
+    "2_-4.tile",
+    "3_-3.tile",
+    "3_-4.tile",
+    "4_-2.tile",
+    "4_-3.tile"
+  ],
+  "omittedLegacyBuildings": 10,
+  "snapshots": {
+    "shanghai-261201.osm.pbf": {
+      "osmosis_replication_sequence_number": "863",
+      "osmosis_replication_timestamp": "2026-12-01T20:58:13Z"
+    }
+  },
+  "staticBuild": {
+    "bytes": 35456449,
+    "files": 2582
+  },
+  "tools": {
+    "gdal": "3.12.2",
+    "numpy": "2.5.5",
+    "pyosmium": "4.4.0",
+    "pyproj": "3.8.0",
+    "python": "3.14.3",
+    "rasterio": "1.5.2",
+    "shapely": "2.2.0",
+    "zlib": "1.2.12"
+  }
+}

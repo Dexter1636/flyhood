@@ -35,6 +35,8 @@ def verify(package, report_path):
     edges = {}
     totals = Counter()
     pavement_tiles = []
+    deck_edges = {}
+    deck_seams = set()
     for entry in index["tiles"]:
         key = entry["id"]
         x, z = map(int, key.split("_"))
@@ -47,7 +49,16 @@ def verify(package, report_path):
         edges[x, z] = (heights[:side], heights[-side:], heights[::side], heights[side - 1::side])
         counts = {layer: len(tile.get(layer, []))
                   for layer in ("water", "roads", "bridges", "green", "buildings", "pavement", "landmarks")}
+        for layer in ("decks", "piers", "cableTowers"):
+            if layer in tile:
+                counts[layer] = len(tile[layer])
         totals.update(counts)
+        for (a, b, c, d), _ in tile.get("decks", []):
+            for pair in ((a, d), (b, c)):
+                edge = tuple(sorted((round(px + x * tile_metres, 2), py, round(pz + z * tile_metres, 2))
+                                    for px, py, pz in pair))
+                if deck_edges.setdefault(edge, key) != key:
+                    deck_seams.add(edge)
         if counts["pavement"]:
             pavement_tiles.append((x, z))
         for point in points.values():
@@ -85,6 +96,10 @@ def verify(package, report_path):
         "largestFile": {"name": largest, "bytes": files[largest]},
         "index": fingerprint(package / "index.json"),
     }
+    if totals["decks"]:
+        if not deck_seams:
+            raise ValueError("No elevated deck edges connected across tiles")
+        report["connectedCrossTileDeckEdges"] = len(deck_seams)
     write_json(report_path, report, pretty=True)
 
 

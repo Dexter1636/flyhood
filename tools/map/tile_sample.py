@@ -54,6 +54,8 @@ def partition(sample):
         "buildings": [], "landmarks": {}, "water": [], "green": [], "roads": [], "bridges": [],
     })
     for number, building in enumerate(sample["buildings"]):
+        if building.get("replaced"):
+            continue
         outer, *holes = building["rings"]
         anchor = Polygon(outer, holes).representative_point()
         tiles[tile_index(anchor.x, anchor.y)]["buildings"].append({**building, "tone": number % 4})

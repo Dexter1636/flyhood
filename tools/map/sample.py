@@ -174,7 +174,7 @@ def aeroway_width(properties):
 
 
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
-            river_way=47088277, include_aeroways=False, include_coastline=False):
+            river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None):
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
     buildings = Counter({
@@ -183,6 +183,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         "tag": 0, "levels": 0, "estimated": 0, "unresolved_height": 0,
     })
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
+    replacements = visuals["buildingReplacements"] if visuals else {}
+    elevated_ways = visuals["elevatedWays"] if visuals else {}
+    if elevated_ways:
+        layers["elevatedRoads"] = {}
     if include_aeroways:
         layers.update(pavement=[], aeroways=[])
     rejected = Counter()
@@ -245,6 +249,13 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     if landmark_id:
                         landmarks[landmark_id] = points([projected.centroid.coords[0]])[0]
                         continue
+                    feature_id = f"{kind}/{key}"
+                    if feature_id in replacements:
+                        if replacement := replacements[feature_id]:
+                            landmarks[replacement] = points([projected.centroid.coords[0]])[0]
+                        # Preserve the palette sequence of the surrounding buildings.
+                        layers[layer].extend({"replaced": True} for _ in parts)
+                        continue
                     layers[layer].extend(
                         {"rings": packed_polygon(part), "height": round(height, 2), "source": source}
                         for part in parts
@@ -253,6 +264,15 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
             if include_surface and kind == "way":
+                if str(key) in elevated_ways:
+                    line = way_line(element, elements["node"])
+                    if line is None or not area.covers(line):
+                        raise ValueError(f"Elevated way {key} needs a complete centreline inside the map")
+                    layers["elevatedRoads"][str(key)] = {
+                        "line": points(transform(line, project, interleaved=False).coords),
+                        "nodes": [child.attrib["ref"] for child in element.findall("nd")],
+                    }
+                    continue
                 width = road_width(properties)
                 layer = "roads"
                 if width is None and include_aeroways and not aeroway_area:
@@ -309,7 +329,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         "uniqueElements": {kind: len(values) for kind, values in elements.items()},
         "lastElementEdit": max((element.get("timestamp", "") for group in elements.values() for element in group.values()), default=""),
         "buildings": buildings,
-        "renderedParts": {name: len(features) for name, features in layers.items()},
+        "renderedParts": {
+            name: sum(not part.get("replaced") for part in features) if name == "buildings" else len(features)
+            for name, features in layers.items()
+        },
         "invalidOrIncomplete": rejected,
         "bridgeSegments": sum(road["bridge"] for road in layers["roads"]),
         "largestWaterPartM2": round(max((Polygon(rings[0], rings[1:]).area for rings in layers["water"]), default=0)),

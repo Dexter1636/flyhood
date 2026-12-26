@@ -79,6 +79,17 @@ button {
 button:hover, button:focus-visible { background: #45615b; }
 button[aria-pressed="true"] { background: #ecf0de; color: #1c3430; }
 
+#landmark-view {
+  align-self: center;
+  border: 1px solid #a8c0b879;
+  border-radius: 24px;
+  background: #1c3430;
+  color: inherit;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+
 .credits {
   margin-left: auto;
   display: grid;

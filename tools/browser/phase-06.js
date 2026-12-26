@@ -1,0 +1,57 @@
+async page => {
+  const origin = page.url().split('/').slice(0, 3).join('/');
+  const errors = [];
+  const external = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('request', request => { if (!request.url().startsWith(`${origin}/`)) external.push(request.url()); });
+  page.on('response', response => {
+    if (!response.ok() && response.status() !== 304) errors.push(`${response.status()} ${response.url()}`);
+  });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(`${origin}/?map=city&measure=1`);
+  const settled = async tile => {
+    await page.waitForFunction(id => {
+      const state = window.flyhoodMeasure?.();
+      return state?.ready && !state.missing && !state.map.pending &&
+        !document.querySelector('#status').textContent && state.map.tiles.includes(id);
+    }, tile);
+    return page.evaluate(() => window.flyhoodMeasure());
+  };
+  const screenshot = name => page.screenshot({
+    path: `output/playwright/flyhood-06-${name}.jpg`, type: 'jpeg', quality: 88,
+  });
+  const selector = page.getByRole('combobox', { name: '城市地标机位' });
+  const initial = await settled('-2_0');
+  await screenshot('city-centre');
+  const views = [];
+  for (const [value, name, tile] of [
+    ['5', 'bund', '-2_-1'], ['6', 'expo', '-2_5'], ['7', 'nanpu', '0_3'],
+    ['8', 'yangpu', '3_-3'], ['9', 'interchange', '-4_1'],
+  ]) {
+    await selector.selectOption(value);
+    await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
+    const state = await settled(tile);
+    await screenshot(name);
+    views.push({ name, tile, residentTiles: state.map.tiles.length, geometries: state.geometries });
+  }
+  await selector.selectOption('nanpu');
+  await page.waitForFunction(() => window.flyhoodMeasure()?.run?.route === 'nanpu', undefined, { timeout: 30000 });
+  const { run } = await settled('-1_3');
+  await page.getByRole('button', { name: '重置', exact: true }).click();
+  const restored = await settled('-2_0');
+  if (await selector.inputValue() || run.uncoveredFrames || run.p95Ms > 33.3 ||
+      JSON.stringify(initial.map.tiles) !== JSON.stringify(restored.map.tiles) ||
+      initial.geometries !== restored.geometries || initial.textures !== restored.textures ||
+      restored.map.failed.length || restored.map.peakPending > 2 || external.length || errors.length) {
+    throw new Error(JSON.stringify({ run, initial, restored, external, errors }));
+  }
+  return {
+    canvas: restored.canvas, views, run, residentTiles: restored.map.tiles.length,
+    geometries: restored.geometries, textures: restored.textures, external, errors,
+    userAgent: await page.evaluate(() => navigator.userAgent),
+  };
+}
