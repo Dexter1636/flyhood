@@ -217,6 +217,14 @@
   color: var(--flight-ink);
 }
 
+#flight-brake.is-braking { color: #f4cd7f; }
+#flight-brake.is-braking kbd {
+  color: #22312a;
+  background: #f4cd7f;
+  border-color: #f4cd7f;
+  box-shadow: 0 0 0 2px #f4cd7f35;
+}
+
 #flight-menu-toggle, .flight-menu button, .flight-menu select, .flight-menu a {
   padding: 4px 8px;
   border: 1px solid var(--flight-line);

@@ -1,0 +1,127 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "visible": "visible",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "transferBytes": 173151
+  },
+  "chase": {
+    "frames": 150,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.400000000001455,
+    "maxMs": 17.599999999998545,
+    "over50Ms": 0,
+    "largestAngle": 0.13396357700384728,
+    "minEye": 535.7583333890307,
+    "maxDrawCalls": 72,
+    "maxTriangles": 7402
+  },
+  "cockpit": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.19999999999709,
+    "maxMs": 17.69999999999709,
+    "over50Ms": 0,
+    "largestAngle": 0.48850199134959826,
+    "minEye": 530.9453188563947,
+    "maxDrawCalls": 68,
+    "maxTriangles": 3592
+  },
+  "fast": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.5,
+    "maxMs": 17.69999999999709,
+    "over50Ms": 0,
+    "largestAngle": 0.061376523866346344,
+    "minEye": 526.2894522793089,
+    "maxDrawCalls": 68,
+    "maxTriangles": 3592
+  },
+  "approach": {
+    "frames": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.10000000000582,
+    "maxMs": 17.599999999998545,
+    "over50Ms": 0,
+    "largestAngle": 2.4148365394514667e-06,
+    "minEye": 19.98048265869445,
+    "maxDrawCalls": 66,
+    "maxTriangles": 3506
+  },
+  "hud": {
+    "speed": "85",
+    "height": "529",
+    "vertical": "-0.2",
+    "heading": "020",
+    "throttle": "64"
+  },
+  "framing": {
+    "eyeDistance": 18.82153022471871,
+    "verticalFov": 58,
+    "compass": "translateX(-239.071px)",
+    "dockHeight": 33,
+    "dockCenterError": 0,
+    "bearingCenterError": 0.00390625,
+    "mapWidth": 177.1953125
+  },
+  "navigation": {
+    "runwayDistanceAtSpawn": "680 m",
+    "mouseLookInBothViews": true,
+    "mapIndependentOfMouseLook": true,
+    "chaseReturn": {
+      "holdMs": 3013.3999994277956,
+      "returnMs": 583.0999999999999,
+      "middleFrames": 35
+    },
+    "cockpitReturn": {
+      "holdMs": 3029.999999427795,
+      "returnMs": 566.9000000000005,
+      "middleFrames": 34
+    },
+    "rateCycle": [
+      1,
+      5,
+      10,
+      1
+    ]
+  },
+  "cockpitDrag": {
+    "yawDelta": 0.33318595694193964,
+    "pitchDelta": 0.06755154650095224
+  },
+  "brakeFeedback": {
+    "brakeColor": "rgb(244, 205, 127)",
+    "groundOnly": true,
+    "clearsOnReleasePauseBlurAndReset": true
+  },
+  "audio": {
+    "idle": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.01220523059450833,
+      "engineHz": 28,
+      "airGain": 0,
+      "feedbackCount": 0
+    },
+    "powered": {
+      "context": "running",
+      "muted": false,
+      "rms": 0.05630758156364658,
+      "engineHz": 52.53163946311693,
+      "airGain": 0.00016062297107488342,
+      "feedbackCount": 0
+    },
+    "mutedRms": 0.00127798756688078,
+    "pausedRms": 0.0011347700341864779,
+    "engineHzAt5x": 48.411408686288745,
+    "touchdowns": 1
+  },
+  "thirdParty": [],
+  "errors": []
+}

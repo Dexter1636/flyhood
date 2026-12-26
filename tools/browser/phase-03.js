@@ -148,7 +148,7 @@ async page => {
     const chaseReleasedAt = await sample.evaluate(() => performance.now());
     await renderFrame();
     const orbit = await read();
-    assert(Math.hypot(...orbit.render.eye.map((v, i) => v - ground.render.eye[i])) > 5
+    assert(orbit.render.eye[0] < ground.render.eye[0] - 5
       && orbit.steps === 0 && await map() === firstMap, 'chase orbit changed flight or minimap heading');
     await sample.mouse.move(1300, 370);
     await renderFrame();
@@ -171,9 +171,11 @@ async page => {
     const cockpitReleasedAt = await sample.evaluate(() => performance.now());
     await renderFrame();
     const cockpitLook = await read();
-    assert(Math.abs(cockpitLook.render.rotation[1] - cockpitGround.render.rotation[1]) > 0.20
+    const yawDelta = cockpitLook.render.rotation[1] - cockpitGround.render.rotation[1];
+    const pitchDelta = cockpitLook.render.rotation[0] - cockpitGround.render.rotation[0];
+    assert(yawDelta > 0.20 && pitchDelta > 0.04
       && JSON.stringify(cockpitLook.render.eye) === JSON.stringify(cockpitGround.render.eye),
-      'cockpit look did not pivot around the seat');
+      'cockpit view did not follow the drag around the seat');
     await shot('mouse-look');
     const cockpitReturn = await observeReturn('rotation', cockpitGround.render.rotation, cockpitLook.render.rotation, cockpitReleasedAt);
     await click('#flight-pause');
@@ -264,18 +266,53 @@ async page => {
     await sample.keyboard.down('f');
     await wait(() => window.flyhoodFlight().state.throttle === 0);
     await sample.keyboard.up('f');
+    const brakeHint = sample.locator('#flight-brake');
+    const brakeHighlighted = () => brakeHint.evaluate(hint => hint.classList.contains('is-braking'));
+    const waitForBrake = active => wait(expected =>
+      document.querySelector('#flight-brake').classList.contains('is-braking') === expected, active);
+
+    await sample.keyboard.down('Space');
+    await renderFrame();
+    assert((await read()).state.phase === 'airborne' && !await brakeHighlighted(),
+      'ground brake appeared active in the air');
+    await sample.keyboard.up('Space');
+
     const approach = await sampleFrames(120);
     await wait(() => window.flyhoodFlight().state.phase === 'ground');
     const landed = await read();
     assert(landed.audio.feedbackCount === 1 && landed.render.eye[1] > 1.5,
       'touchdown feedback was missing, repeated, or camera crossed the ground');
     await sample.keyboard.down('Space');
+    await waitForBrake(true);
+    const brakeColor = await brakeHint.locator('kbd').evaluate(cap => getComputedStyle(cap).backgroundColor);
+    assert(brakeColor === 'rgb(244, 205, 127)', 'the Space keycap did not show its active color');
+    await wait(() => document.querySelector('#flight-pause').textContent === '地面');
+    await shot('brake');
     await wait(() => window.flyhoodFlight().readings.airspeed === 0);
     await sample.keyboard.up('Space');
+    await waitForBrake(false);
     assert((await read()).audio.feedbackCount === 1, 'touchdown audio repeated on the ground');
+
+    checkpoint = 'brake clears on pause, blur and reset';
+    await sample.keyboard.down('Space');
+    await waitForBrake(true);
+    await sample.keyboard.press('Escape');
+    assert((await read()).paused && !await brakeHighlighted(), 'pause left the brake highlight lit');
+    await sample.keyboard.up('Space');
+    await click('#flight-pause');
+    await sample.keyboard.down('Space');
+    await waitForBrake(true);
+    await sample.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert((await read()).paused && !await brakeHighlighted(), 'blur left the brake highlight lit');
+    await sample.keyboard.up('Space');
+    await click('#flight-pause');
+    await sample.keyboard.down('Space');
+    await waitForBrake(true);
     await menuAction('#flight-reset');
     const reset = await read();
-    assert(reset.steps === 0 && reset.paused && reset.view === 'cockpit', 'reset lost the cockpit or failed to pause');
+    assert(reset.steps === 0 && reset.paused && reset.view === 'cockpit' && !await brakeHighlighted(),
+      'reset left the brake highlight lit, lost the cockpit or failed to pause');
+    await sample.keyboard.up('Space');
 
     checkpoint = 'compact cockpit framing';
     await sample.setViewportSize({ width: 1280, height: 720 });
@@ -305,6 +342,8 @@ async page => {
         runwayDistanceAtSpawn, mouseLookInBothViews: true, mapIndependentOfMouseLook: true, chaseReturn, cockpitReturn,
         rateCycle: [1, 5, 10, 1],
       },
+      cockpitDrag: { yawDelta, pitchDelta },
+      brakeFeedback: { brakeColor, groundOnly: true, clearsOnReleasePauseBlurAndReset: true },
       audio: {
         idle, powered, mutedRms: muted.audio.rms, pausedRms: paused.audio.rms,
         engineHzAt5x: fastAudio.engineHz, touchdowns: landed.audio.feedbackCount,

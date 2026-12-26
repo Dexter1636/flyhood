@@ -83,7 +83,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
         <span><kbd>W</kbd> <kbd>S</kbd> 俯仰</span>
         <span><kbd>A</kbd> <kbd>D</kbd> 左右转</span>
         <span><kbd>R</kbd> <kbd>F</kbd> 油门</span>
-        <span><kbd>空格</kbd> 刹车</span>
+        <span id="flight-brake"><kbd>空格</kbd> 刹车</span>
         <span><kbd>V</kbd> 切视角</span>
         <span><kbd>左键拖动</kbd> 环视</span>
         <span><kbd>Esc</kbd> 暂停</span>
@@ -100,6 +100,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     panel.querySelector<HTMLCanvasElement>('#flight-minimap')!, panel.querySelector<HTMLOutputElement>('#flight-runway-distance')!,
   );
   const pause = panel.querySelector<HTMLButtonElement>('#flight-pause')!;
+  const brakeHint = panel.querySelector<HTMLSpanElement>('#flight-brake')!;
   const reset = panel.querySelector<HTMLButtonElement>('#flight-reset')!;
   const viewButton = panel.querySelector<HTMLButtonElement>('#flight-view')!;
   const sound = panel.querySelector<HTMLButtonElement>('#flight-sound')!;
@@ -134,6 +135,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     paused = value;
     audio.setActive(!paused);
     keys.clear();
+    brakeHint.classList.remove('is-braking');
     lastFrame = performance.now();
     lastReadout = -Infinity;
     updateSessionControls();
@@ -354,6 +356,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
         landed ||= previous.phase === 'airborne' && current.phase === 'ground';
         return current.phase !== 'impact';
       });
+      brakeHint.classList.toggle('is-braking', controls.brake && current.phase === 'ground');
       if (current.phase === 'impact') setPaused(true);
     }
 
