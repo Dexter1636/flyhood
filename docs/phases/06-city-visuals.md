@@ -101,3 +101,28 @@ playwright-cli --session flyhood-06 run-code --filename tools/browser/phase-02.j
 - **复验入口** 「外滩南段」「外滩中段」「外滩北段」可停在各段观察。「外滩万国建筑巡览」从外滩信号台一路沿江经过和平饭店和纪念塔。「中环高架西段」和「中环高架回放」用于检查桥面走向、桥墩及加载连续性。
 - **核验结果** 新增 22 栋的模型底面与对应 OSM 足迹的最小交并比为 99.924%。独立重建字节一致，80 个瓦片更新，整图 33,947,796 B。4,981 条地形接缝通过检查，360 个跨瓦片桥面断面相连。19 项 TypeScript 测试、15 项 Python 测试、类型检查及生产构建通过。
 - **Chrome 回放** 1920 × 1080、DPR 1，46 个基座地表点检查通过。外滩和中环回放 P95 分别为 17.5 和 17.3 ms，南浦和延安回归通过。四条路线的相机瓦片全程可用。截图左列为改动前，右列为改动后，从上到下依次是外滩南段、中段、北段和中环西段。 [同机位对照](evidence/06/bund-ring-comparison.jpg) · [验证数据](evidence/06/bund-ring-verification.json)
+
+## 体育场馆、虹桥枢纽与迪士尼
+
+用户追加本轮约 15 美元 API 预算目标。使用一名只读子 Agent 查证资料和 OSM 要素，主会话负责选址、建模和验收。先完成三个指定地标群，再利用同一足迹替换和地面校正机制覆盖四处高辨识度场景。实时 API 费用未取得。
+
+| 机位 | 已实现细节与依据 |
+| --- | --- |
+| 东方体育中心 | 室内体育馆、游泳馆和露天跳水池按冻结足迹分开建模。以带白肋的弧形屋顶、深色玻璃、半开敞跳水池和人工湖表现三馆关系。 [gmp 总平面与航拍](https://www.gooood.cn/shanghai-oriental-sports-center-gmp.htm) |
+| 上海虹桥火车站 | 区分高铁主站房与机场 T2，按模型足迹恢复低展宽站房和南北两片架空雨棚。用冻结 OSM 的站台多边形和近站地面股道显示并行线路、分岔和汇合。 [日间航拍](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_2024_(cropped).jpg) · [2026-06-27 夜间航拍](https://commons.wikimedia.org/wiki/File:SHQ_and_SHA_at_the_night-20260627.jpg) |
+| 上海迪士尼乐园 | 奇幻童话城堡的粉石塔身、深蓝尖塔和高主塔，创极速光轮的浅色波浪雨棚、支承及场馆体量。城堡有近景，完整回放从南侧看两处地标。 [度假区官方指南](https://disneyparksblog.com/shdl/ultimate-guide-to-shanghai-disney-resort/) |
+| 国家会展中心 | 还原四叶草外轮廓、白色分瓣屋盖和低圆形枢纽，可从空中读出成组展馆。 [国家会展中心官网展馆布局](https://www.neccsh.com/cecsh/zgss/index.jhtml) |
+| 徐家汇体育公园、浦东足球场、虹口足球场 | 上海体育场的椭圆开口及灰蓝看台、上海体育馆的低圆顶、浦东足球场的方圆形屋盖、虹口足球场的蓝灰色屋盖与蓝色看台。三座露天场馆保留冻结 OSM 的内场开口，并以草坪条带和标线表现球场。 [上海体育场改造后实拍](https://commons.wikimedia.org/wiki/File:Shanghai_Stadium_2024-08-22.jpg) · [上海体育馆实拍](https://commons.wikimedia.org/wiki/File:Shanghai_Indoor_Stadium.jpg) |
+
+14 个模型组件替换相应占位体量。虹桥股道限于站区窗口，静态呈现。模型材质及屋顶高度为观景近似，基底按周边地表估算整平。场地照片不进入构建包。迪士尼仅补充本表所列地标，园区中其余建筑沿用 GIS 普通建筑。
+
+在生产预览 `/?map=city` 打开「地标观景」。东方体育中心和迪士尼提供移动回放。虹桥与国家会展中心各有可旋转机位。
+
+```sh
+playwright-cli --session flyhood-06 open 'http://127.0.0.1:4186/?map=city&measure=1' --browser chrome --headed
+playwright-cli --session flyhood-06 run-code --filename tools/browser/phase-06-destinations.js
+```
+
+- **已自动化验证** 19 项 TypeScript 测试、15 项 Python 测试、类型检查及生产构建通过。用同一冻结输入独立重建的地图和报告逐字节一致。14 块更新，整图从 33,947,796 B 增至 34,011,889 B。4,981 条地形接缝及既有 360 个跨块桥面连接通过检查。
+- **已浏览器验证** Chrome 159、1920 × 1080、DPR 1。七个机位及 25 个地面采样通过。东方体育中心和迪士尼两条新回放 P95 均为 16.8 ms，南浦和外滩回归分别为 17.5 和 18.6 ms。四条路线的相机瓦片始终可用，重置恢复原瓦片及 GPU 资源计数，运行时请求均同源。图片左列为上一版，右列为本版，从上到下依次为东方体育中心、虹桥站、迪士尼、徐家汇体育公园、国家会展中心、浦东足球场和虹口足球场。 [同机位对照](evidence/06/destinations-comparison.jpg) · [验证数据](evidence/06/destinations-verification.json)
+- **待人工验收** 在生产预览复核新增场景的空中辨识度。构件真实标高和完整园区细节仍待核实。Phase 06 等待复验。

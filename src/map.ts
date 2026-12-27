@@ -13,6 +13,7 @@ import { polygonShape, type Point, type Rings } from './map-shape';
 import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elevated-roads';
 import { createCityWater, type WaterTime } from './city-water';
 import { TerrainGrid } from './terrain-grid';
+import { destinationLandmarks } from './shanghai-destinations';
 import {
   bundProfiles, createBundSignalTower, createBundStreet, createChenYiStatue, createPeoplesHeroesMonument,
   type BundBuilding, type BundBuildingId,
@@ -31,6 +32,7 @@ const createLandmark = {
 };
 
 const createFootprintLandmark = {
+  ...destinationLandmarks,
   'bund-customs': createBundCustoms,
   'bund-bank': createBundBank,
   'peace-hotel': createPeaceHotel,
@@ -62,6 +64,7 @@ export type MapTile = ElevatedRoads & {
   roads: Rings[];
   bridges: Rings[];
   pavement?: Rings[];
+  railway?: Rings[];
   terrainDm?: number[];
 };
 
@@ -88,6 +91,7 @@ export function readMapTile(value: unknown): MapTile {
       }) ||
       ![tile.water, tile.green, tile.roads, tile.bridges].every(layer => Array.isArray(layer) && layer.every(validPolygon)) ||
       (tile.pavement !== undefined && (!Array.isArray(tile.pavement) || !tile.pavement.every(validPolygon))) ||
+      (tile.railway !== undefined && (!Array.isArray(tile.railway) || !tile.railway.every(validPolygon))) ||
       !Array.isArray(tile.buildings) || !tile.buildings.every(building =>
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
@@ -180,6 +184,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
   groundLayer(map, tile.roads, 0xb2b5a7, 0.26, terrain);
   if (tile.pavement) groundLayer(map, tile.pavement, 0x707976, 0.38, terrain);
+  if (tile.railway) groundLayer(map, tile.railway, 0x555959, 0.33, terrain);
   groundLayer(map, tile.water, 0x527d82, 0.45, terrain, waterTime && (() => createCityWater(waterTime)));
   groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
   addElevatedRoads(map, tile, terrain);

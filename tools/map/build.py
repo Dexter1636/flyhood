@@ -38,7 +38,7 @@ def tile_with_terrain(parts, bounds, grid, world):
     heights = grid[row:row + SEGMENTS + 1, col:col + SEGMENTS + 1]
     flat = heights.min() == heights.max()
     tile = {"terrainDm": heights.ravel().tolist(), "buildings": [], "landmarks": {}}
-    layers = (*LAYERS, "pavement") if "pavement" in parts else LAYERS
+    layers = (*LAYERS, *(layer for layer in ("pavement", "railway") if layer in parts))
     for layer in layers:
         local = [local_rings(rings, west, north) for rings in parts[layer]]
         tile[layer] = local if flat else [fragment for rings in local for fragment in terrain_fragments(rings)]
@@ -115,6 +115,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
                 xml = Path(temporary) / (source.name + ".osm")
                 snapshots[source.name] = to_xml(
                     source, xml, config.get("riverWay"), selected_ways, selected_nodes,
+                    include_railway=bool(visuals and visuals.get("railwayWindow")),
                 )
                 xml_paths.append(xml)
             else:

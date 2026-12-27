@@ -63,10 +63,10 @@ def partition(sample):
     for name, point in sample["landmarks"].items():
         tiles[tile_index(*point)]["landmarks"][name] = point
 
-    for layer in ("water", "green"):
-        for outer, *holes in sample[layer]:
+    for layer in ("water", "green", "railway"):
+        for outer, *holes in sample.get(layer, []):
             for index, rings in clip_surface(Polygon(outer, holes)):
-                tiles[index][layer].append(rings)
+                tiles[index].setdefault(layer, []).append(rings)
 
     for road in sample["roads"]:
         layer = "bridges" if road["bridge"] else "roads"

@@ -227,6 +227,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     corridors = set(visuals.get("elevatedCorridors", ())) if visuals else set()
     layer_overrides = visuals.get("elevatedLayerOverrides", {}) if visuals else {}
     frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
+    railway_bounds = visuals.get("railwayWindow") if visuals else None
+    railway_area = box(*railway_bounds).intersection(area) if railway_bounds else None
     if frontages:
         layers["landmarkFootprints"] = {}
     if elevated_ways or corridors:
@@ -234,6 +236,9 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     surface_nodes = set()
     if include_aeroways:
         layers.update(pavement=[], aeroways=[])
+    if include_surface and railway_area is not None:
+        layers.setdefault("pavement", [])
+        layers["railway"] = []
     rejected = Counter()
     buildings["tagged_nodes_without_footprint"] = sum(
         "buildings" in layers_for(tags(node))
@@ -318,6 +323,19 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
             if include_surface and kind == "way":
+                if railway_area is not None and properties.get("tunnel", "no") == "no":
+                    railway = properties.get("railway")
+                    if railway == "rail":
+                        line = way_line(element, elements["node"])
+                        if line is not None and line.intersects(railway_area):
+                            local = transform(line.intersection(railway_area), project, interleaved=False)
+                            for route in components(local, "LineString"):
+                                if route.length > 1:
+                                    layers["railway"].append(packed_polygon(route.buffer(1.35, cap_style="flat")))
+                    if railway == "platform":
+                        platform = feature_polygon(element, elements)
+                        if platform is not None and platform.is_valid and railway_area.covers(platform):
+                            layers["pavement"].append(packed_polygon(transform(platform, project, interleaved=False)))
                 style = corridor_style(properties, corridors, layer_overrides.get(str(key)))
                 if str(key) in elevated_ways or style:
                     line = way_line(element, elements["node"])

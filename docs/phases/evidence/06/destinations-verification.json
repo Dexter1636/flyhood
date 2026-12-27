@@ -1,0 +1,387 @@
+{
+  "inputs": {
+    "shanghai-261201.osm.pbf": {
+      "bytes": 26244130,
+      "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+    },
+    "shanghai-city.json": {
+      "bytes": 415,
+      "sha256": "a2ffcf3d8816aeffe92e96f90cfaae3b7d7b9b5249741bbc84f4cc5db37b4d46"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    },
+    "shanghai-visuals.json": {
+      "bytes": 13307,
+      "sha256": "48c03f2d5c81aba97af2f0e51fb57f0f78c0b51dafa3cfcb9e932551dde7dac8"
+    }
+  },
+  "map": {
+    "packageBytes": 34011889,
+    "packageFiles": 2543,
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "connectedCrossTileDeckEdges": 360
+  },
+  "previousPackageBytes": 33947796,
+  "changedTiles": [
+    "-18_3",
+    "-18_4",
+    "-18_5",
+    "-19_4",
+    "-20_4",
+    "-20_5",
+    "-2_-5",
+    "-3_-5",
+    "-3_8",
+    "-4_8",
+    "-6_5",
+    "-7_5",
+    "10_-1",
+    "14_10"
+  ],
+  "mapAndBuildReportReproducible": true,
+  "browser": {
+    "canvas": [
+      1920,
+      1080
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "beforeViews": [
+      {
+        "name": "oriental",
+        "residentTiles": 38,
+        "geometries": 105
+      },
+      {
+        "name": "hongqiao-station",
+        "residentTiles": 39,
+        "geometries": 82
+      },
+      {
+        "name": "disney",
+        "residentTiles": 35,
+        "geometries": 67
+      },
+      {
+        "name": "xujiahui",
+        "residentTiles": 34,
+        "geometries": 104
+      },
+      {
+        "name": "exhibition",
+        "residentTiles": 35,
+        "geometries": 83
+      },
+      {
+        "name": "pudong-football",
+        "residentTiles": 35,
+        "geometries": 91
+      },
+      {
+        "name": "hongkou-football",
+        "residentTiles": 33,
+        "geometries": 130
+      }
+    ],
+    "afterViews": [
+      {
+        "name": "oriental",
+        "tiles": [
+          "-3_8"
+        ],
+        "residentTiles": 38,
+        "geometries": 117,
+        "probes": [
+          [
+            -2527,
+            8450,
+            4.2
+          ],
+          [
+            -2500,
+            8505,
+            4.2
+          ],
+          [
+            -2652,
+            8678,
+            4.2
+          ],
+          [
+            -2698,
+            8726,
+            4.2
+          ],
+          [
+            -2940,
+            8530,
+            4.2
+          ]
+        ],
+        "heights": [
+          4.2,
+          4.2,
+          4.2,
+          4.2,
+          4.2
+        ]
+      },
+      {
+        "name": "hongqiao-station",
+        "tiles": [
+          "-18_4",
+          "-18_3"
+        ],
+        "residentTiles": 39,
+        "geometries": 100,
+        "probes": [
+          [
+            -17574,
+            4225,
+            5.4
+          ],
+          [
+            -17748,
+            4185,
+            5.4
+          ],
+          [
+            -17410,
+            4100,
+            5.4
+          ],
+          [
+            -17575,
+            3995,
+            5.4
+          ],
+          [
+            -17575,
+            4365,
+            5.4
+          ]
+        ],
+        "heights": [
+          5.4,
+          5.4,
+          5.4,
+          5.4,
+          5.4
+        ]
+      },
+      {
+        "name": "disney",
+        "tiles": [
+          "14_10"
+        ],
+        "residentTiles": 35,
+        "geometries": 81,
+        "probes": [
+          [
+            14672,
+            10193,
+            2.6
+          ],
+          [
+            14663,
+            10187,
+            2.6
+          ],
+          [
+            14426,
+            10426,
+            2.6
+          ],
+          [
+            14324,
+            10351,
+            2.6
+          ]
+        ],
+        "heights": [
+          2.6,
+          2.6,
+          2.6,
+          2.6
+        ]
+      },
+      {
+        "name": "xujiahui",
+        "tiles": [
+          "-7_5"
+        ],
+        "residentTiles": 34,
+        "geometries": 116,
+        "probes": [
+          [
+            -6047,
+            5742,
+            4.5
+          ],
+          [
+            -5969,
+            5708,
+            4.5
+          ],
+          [
+            -6397,
+            5749,
+            4.5
+          ],
+          [
+            -6437,
+            5746,
+            4.5
+          ]
+        ],
+        "heights": [
+          4.5,
+          4.5,
+          4.5,
+          4.5
+        ]
+      },
+      {
+        "name": "exhibition",
+        "tiles": [
+          "-20_4",
+          "-20_5"
+        ],
+        "residentTiles": 35,
+        "geometries": 88,
+        "probes": [
+          [
+            -19242,
+            4836,
+            2.9
+          ],
+          [
+            -19362,
+            4631,
+            2.9
+          ],
+          [
+            -19570,
+            4780,
+            2.9
+          ]
+        ],
+        "heights": [
+          2.8999999999999995,
+          2.9,
+          2.9
+        ]
+      },
+      {
+        "name": "pudong-football",
+        "tiles": [
+          "10_-1"
+        ],
+        "residentTiles": 35,
+        "geometries": 99,
+        "probes": [
+          [
+            10206,
+            -382,
+            3.2
+          ],
+          [
+            10187,
+            -449,
+            3.2
+          ]
+        ],
+        "heights": [
+          3.2,
+          3.2
+        ]
+      },
+      {
+        "name": "hongkou-football",
+        "tiles": [
+          "-3_-5"
+        ],
+        "residentTiles": 33,
+        "geometries": 139,
+        "probes": [
+          [
+            -2197,
+            -4168,
+            6.7
+          ],
+          [
+            -2250,
+            -4170,
+            6.7
+          ]
+        ],
+        "heights": [
+          6.700000000000001,
+          6.7
+        ]
+      }
+    ],
+    "runs": [
+      {
+        "route": "sports-centre",
+        "startedMs": 3232.4,
+        "endedMs": 30965.8,
+        "frames": 1664,
+        "p50Ms": 16.7,
+        "p95Ms": 16.8,
+        "maxMs": 18.4,
+        "over50Ms": 0,
+        "maxDrawCalls": 114,
+        "maxTriangles": 151082,
+        "uncoveredFrames": 0,
+        "peakTiles": 37
+      },
+      {
+        "route": "disney-resort",
+        "startedMs": 30999.1,
+        "endedMs": 50915.8,
+        "frames": 1195,
+        "p50Ms": 16.7,
+        "p95Ms": 16.8,
+        "maxMs": 18.6,
+        "over50Ms": 0,
+        "maxDrawCalls": 79,
+        "maxTriangles": 81603,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      },
+      {
+        "route": "nanpu",
+        "startedMs": 50949.1,
+        "endedMs": 68249.2,
+        "frames": 1038,
+        "p50Ms": 16.7,
+        "p95Ms": 17.5,
+        "maxMs": 18.8,
+        "over50Ms": 0,
+        "maxDrawCalls": 108,
+        "maxTriangles": 168811,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      },
+      {
+        "route": "bund-waterfront",
+        "startedMs": 68265.9,
+        "endedMs": 87830.6,
+        "frames": 1174,
+        "p50Ms": 16.7,
+        "p95Ms": 18.6,
+        "maxMs": 18.8,
+        "over50Ms": 0,
+        "maxDrawCalls": 154,
+        "maxTriangles": 222037,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "errors": [],
+    "externalRequests": []
+  }
+}
