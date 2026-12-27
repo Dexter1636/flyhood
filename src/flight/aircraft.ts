@@ -37,6 +37,8 @@ export const trainer = {
   },
   gear: {
     height: 1.18,
+    // Approximate the extremities of the rendered airframe in the horizontal plane.
+    groundContactPoints: [[0, 0], [0, 3.4], [-5.45, 0.65], [5.45, 0.65], [0, -4.14]] as const,
     rotationSpeed: 25,
     rotationPitch: radians(13),
     steeringRate: radians(30),

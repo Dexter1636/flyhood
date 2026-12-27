@@ -6,8 +6,8 @@ import { papiWhiteCount, runwayAxis, runwayContains } from '../src/airport.ts';
 import { trainer } from '../src/flight/aircraft.ts';
 import { FlightClock, fixedStep } from '../src/flight/clock.ts';
 import { neutral, stepFlight } from '../src/flight/dynamics.ts';
-import { airportSpawn, allowsAcceleration, riverSpawn } from '../src/flight/scenarios.ts';
-import { terminalSweep } from '../src/flight/terminal-contact.ts';
+import { airportSpawn, riverSpawn } from '../src/flight/scenarios.ts';
+import { GroundObstacles, terminalSweep } from '../src/obstacle-contact.ts';
 import { terrainSurface, TerrainUnavailable } from '../src/flight/terrain-contact.ts';
 import { readMapIndex } from '../src/map-index.ts';
 import { containsPoint } from '../src/point-in-polygon.ts';
@@ -79,7 +79,6 @@ for (const [code, airport] of airports) {
 
         let state = airportSpawn(airport, { runway, end }, 'approach');
         for (let step = 0; state.phase === 'airborne' && step < 1200; step++) {
-          assert.equal(allowsAcceleration(state, ground), false);
           state = stepFlight(state, { ...neutral, throttle: -1 }, trainer, ground, fixedStep);
         }
         assert.equal(state.phase, 'ground');
@@ -184,12 +183,12 @@ test('hard descent, water contact and terminal crossing record different impacts
 test('waiting for terrain consumes no simulation step or accumulated wall time', () => {
   const clock = new FlightClock();
   clock.requested = 10;
-  assert.equal(clock.advance(0.2, () => true, () => 'waiting'), 1);
+  assert.equal(clock.advance(0.2, () => 'waiting'), 1);
   assert.equal(clock.steps, 0);
-  assert.equal(clock.rate, 1);
+  assert.equal(clock.rate, 10);
   assert.equal(clock.requested, 10);
-  clock.advance(fixedStep, () => false, () => {});
-  assert.equal(clock.steps, 1);
+  clock.advance(fixedStep, () => {});
+  assert.equal(clock.steps, 10);
 });
 
 test('Hongqiao preserves chart thresholds and keeps the apron and approach assets on the city terrain', () => {
@@ -223,4 +222,25 @@ test('Hongqiao preserves chart thresholds and keeps the apron and approach asset
   assert.equal(papiWhiteCount(100 * Math.tan(2 * Math.PI / 180), 100), 0);
   assert.equal(papiWhiteCount(100 * Math.tan(3 * Math.PI / 180), 100), 2);
   assert.equal(papiWhiteCount(100 * Math.tan(4 * Math.PI / 180), 100), 4);
+});
+
+test('an indexed building stops a taxi before the nose enters, including across tile bounds', () => {
+  const buildings = new GroundObstacles();
+  // The wall belongs to a tile east of x=1000 but its footprint extends west of the seam.
+  const rings = [[[-4, -10], [18, -10], [18, 10], [-4, 10]]];
+  const release = buildings.add([{ rings, base: 0, roof: 12 }], 1000, -10);
+  const ground = terrainSurface(() => 0, 10, {
+    roughGround: () => false,
+    obstacleSweep: () => undefined,
+    groundObstacleSweep: (from, to, clearance) => buildings.sweep(from, to, clearance),
+  });
+  const start = { ...airportSpawn(airport, { runway: airport.runways[0], end: 0 }, 'takeoff'),
+    position: [992.55, trainer.gear.height, -10], heading: Math.PI / 2, velocity: [14, 0, 0] };
+  const hit = stepFlight(start, neutral, trainer, ground, fixedStep, undefined, fixedStep / 10);
+  assert.equal(hit.impactCause, 'obstacle');
+  assert.equal(hit.phase, 'impact');
+  assert.ok(Math.abs(hit.position[0] + trainer.gear.groundContactPoints[1][1] - 996) < 1e-8);
+  assert.equal(buildings.sweep([980, 20, -10], [1020, 20, -10], 1), undefined);
+  release();
+  assert.equal(stepFlight(start, neutral, trainer, ground, fixedStep).phase, 'ground');
 });

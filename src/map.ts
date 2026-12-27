@@ -9,7 +9,7 @@ import {
   createAstorHouse, createAuroraPlaza, createBroadwayMansions, createBundBank, createBundCustoms, createChinaArtMuseum,
   createConventionCentre, createExpoArena, createGeneralPostOffice, createPeaceHotel, type LandmarkFootprint,
 } from './shanghai-landmarks';
-import { polygonShape, type Point, type Rings } from './map-shape';
+import { polygonShape, validPoint, validPolygon, type Point, type Rings } from './map-shape';
 import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elevated-roads';
 import { createCityWater, type WaterTime } from './city-water';
 import { createAirportTerminal, isTerminalFinish, type TerminalFinish } from './airport-terminal';
@@ -70,15 +70,6 @@ export type MapTile = ElevatedRoads & {
   railway?: Rings[];
   terrainDm?: number[];
 };
-
-function validPoint(point: unknown): point is Point {
-  return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
-}
-
-function validPolygon(polygon: unknown): polygon is Rings {
-  return Array.isArray(polygon) && polygon.length > 0 &&
-    polygon.every(ring => Array.isArray(ring) && ring.length >= 3 && ring.every(validPoint));
-}
 
 export function readMapTile(value: unknown): MapTile {
   const tile = value as Partial<MapTile> | null;

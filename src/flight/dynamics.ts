@@ -27,6 +27,7 @@ export interface FlightSurface {
   extraRollingDeceleration?(position: Vector): number;
   isWater?(position: Vector): boolean;
   obstacleSweep?(from: Vector, to: Vector, clearance: number): number | undefined;
+  groundObstacleSweep?(from: Vector, to: Vector, clearance: number): number | undefined;
   sweep(from: Vector, to: Vector, clearance: number): SurfaceContact | undefined;
 }
 
@@ -141,22 +142,24 @@ function aerodynamicAcceleration(
 export function stepFlight(
   state: FlightState, input: Controls, aircraft: Aircraft, surface: FlightSurface, dt: number,
   onTouchdown?: (touchdown: Touchdown) => void,
+  inputStep = dt,
 ): FlightState {
   if (state.phase === 'impact') return state;
 
   const { controls, gear, wing, thrust } = aircraft;
   const onGround = state.phase === 'ground';
   const speed = magnitude(state.velocity);
-  const throttle = clamp(state.throttle + input.throttle * thrust.leverPerSecond * dt, 0, 1);
+  // Keyboard response runs on wall time. Forces, travel and contact still take a full simulation step.
+  const throttle = clamp(state.throttle + input.throttle * thrust.leverPerSecond * inputStep, 0, 1);
   const power = settle(state.power, throttle, thrust.spoolPerSecond, 1, dt);
   const bankTarget = onGround ? 0 : input.roll * controls.maxBank;
   const rollCommand = clamp((bankTarget - state.bank) * controls.bankResponse, -controls.maxRollRate, controls.maxRollRate);
   const roll = advanceAttitude(
-    state.bank, state.rollRate, rollCommand, -controls.maxBank, controls.maxBank, controls.rollDamping, dt,
+    state.bank, state.rollRate, rollCommand, -controls.maxBank, controls.maxBank, controls.rollDamping, inputStep,
   );
   const headingForForces = onGround
     ? wrappedHeading(state.heading + input.roll * gear.steeringRate
-      * clamp(speed / 7, 0, 1) * clamp(18 / Math.max(speed, 1), 0.24, 1) * dt)
+      * clamp(speed / 7, 0, 1) * clamp(18 / Math.max(speed, 1), 0.24, 1) * inputStep)
     : state.heading;
 
   let pitchCommand: number;
@@ -178,7 +181,7 @@ export function stepFlight(
   }
   const pitchMotion = advanceAttitude(
     state.pitch, state.pitchRate, pitchCommand,
-    -controls.maxPitchDown, controls.maxPitchUp, controls.angularDamping, dt,
+    -controls.maxPitchDown, controls.maxPitchUp, controls.angularDamping, inputStep,
   );
   const { angle: bank, rate: rollRate } = roll;
   const { rate: pitchRate } = pitchMotion;
@@ -203,7 +206,7 @@ export function stepFlight(
     // A little pedal follows the ailerons. The banked lift supplies the actual
     // curvature, with the rudder keeping the nose close to the path.
     const trackRate = (east * acceleration[2] - south * acceleration[0]) / Math.max(horizontalSpeedSquared, 1);
-    const yawCommand = rudder.rollMix * rollRate + trackRate
+    const yawCommand = rudder.rollMix * rollRate * (inputStep / dt) + trackRate
       + rudder.trackAlignment * angleDifference(state.heading, track);
     const authority = clamp(horizontalSpeedSquared / gear.rotationSpeed ** 2, 0, 1);
     const target = clamp(yawCommand, -rudder.maxYawRate, rudder.maxYawRate) * authority;
@@ -218,6 +221,7 @@ export function stepFlight(
       ...next,
       position,
       velocity: [0, 0, 0],
+      heading: wrappedHeading(state.heading + angleDifference(state.heading, heading) * fraction),
       pitch: lerp(state.pitch, pitch, fraction),
       bank: lerp(state.bank, bank, fraction),
       pitchRate: 0,
@@ -241,6 +245,26 @@ export function stepFlight(
     };
   }
 
+  function sweepObstacles(position: Vector): number | undefined {
+    if (!onGround || !surface.groundObstacleSweep) {
+      return surface.obstacleSweep?.(state.position, position, gear.height);
+    }
+    const offset = (point: Vector, axis: number, side: number, forward: number): Vector => [
+      point[0] + side * Math.cos(axis) + forward * Math.sin(axis), point[1],
+      point[2] + side * Math.sin(axis) - forward * Math.cos(axis),
+    ];
+    let first: number | undefined;
+    for (const [side, forward] of gear.groundContactPoints) {
+      const hit = surface.groundObstacleSweep(
+        offset(state.position, state.heading, side, forward),
+        offset(position, heading, side, forward), gear.height,
+      );
+      if (hit !== undefined) first = Math.min(first ?? 1, hit);
+      if (first === 0) break;
+    }
+    return first;
+  }
+
   if (onGround && (speed < gear.rotationSpeed || acceleration[1] <= 0 || input.brake)) {
     const resistance = gear.rollingDeceleration + (surface.extraRollingDeceleration?.(state.position) ?? 0)
       + (input.brake ? gear.brakingDeceleration : 0);
@@ -248,7 +272,7 @@ export function stepFlight(
     const position = add(state.position, scale(groundDirection, rollingSpeed * dt));
     const elevation = surface.elevationAt(position);
     const destination: Vector = [position[0], elevation + gear.height, position[2]];
-    const obstacle = surface.obstacleSweep?.(state.position, destination, gear.height);
+    const obstacle = sweepObstacles(destination);
     if (obstacle !== undefined) return impact(lerpVector(state.position, destination, obstacle), obstacle, 'obstacle');
     return rollOnSurface(destination, rollingSpeed, 1);
   }
@@ -256,7 +280,7 @@ export function stepFlight(
   const nextVelocity = add(velocity, scale(acceleration, dt));
   const position = add(state.position, scale(nextVelocity, dt));
   const contact = surface.sweep(state.position, position, gear.height);
-  const obstacle = surface.obstacleSweep?.(state.position, position, gear.height);
+  const obstacle = sweepObstacles(position);
   if (obstacle !== undefined && (!contact || obstacle <= contact.fraction)) {
     return impact(lerpVector(state.position, position, obstacle), obstacle, 'obstacle');
   }

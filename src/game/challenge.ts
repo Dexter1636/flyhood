@@ -58,7 +58,7 @@ export function createChallenge(mode: ChallengeMode, direction: RunwayDirection,
       if (result) return result;
       if (current.phase === 'impact') {
         return result = { failure: current.impactCause === 'water' ? '飞机触水'
-          : current.impactCause === 'obstacle' ? '飞机撞到航站楼' : '硬着陆，请减小接地下降率并摆平机翼' };
+          : current.impactCause === 'obstacle' ? '飞机撞到建筑' : '硬着陆，请减小接地下降率并摆平机翼' };
       }
       if (mode === 'takeoff') {
         if (previous.phase === 'ground' && !onRunway(current.position)) {

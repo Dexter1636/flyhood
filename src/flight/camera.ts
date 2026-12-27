@@ -30,8 +30,8 @@ export function createFlightCamera() {
   return {
     camera,
     pan(dx: number, dy: number, view: FlightView) {
-      // In the cockpit the world follows the drag. Chase controls move the orbit.
-      const dragScale = view === 'cockpit' ? -0.004 : 0.004;
+      // Both views follow the same drag direction.
+      const dragScale = -0.004;
       const nextYaw = yaw - dx * dragScale;
       yaw = view === 'cockpit' ? Math.max(radians(-82), Math.min(radians(82), nextYaw))
         : Math.atan2(Math.sin(nextYaw), Math.cos(nextYaw));

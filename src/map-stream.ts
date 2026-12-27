@@ -6,12 +6,18 @@ import type { Airport } from './airport';
 import type { Rings } from './map-shape';
 import { containsPoint } from './point-in-polygon';
 import type { WaterTime } from './city-water';
+import { GroundObstacles } from './obstacle-contact';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
 const concurrency = 2;
-type Tile = { group: Group; terrain?: TerrainGrid; surfaces: Pick<MapTile, 'water' | 'airportPavement'> };
-type MapOptions = { loadRadius?: number; waterTime?: WaterTime };
+type Tile = {
+  group: Group;
+  terrain?: TerrainGrid;
+  surfaces: Pick<MapTile, 'water' | 'airportPavement'>;
+  releaseObstacles?: () => void;
+};
+type MapOptions = { loadRadius?: number; waterTime?: WaterTime; groundCollision?: boolean };
 
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
@@ -44,14 +50,19 @@ export class MapStream {
     private readonly grid: TileGrid | undefined,
     private readonly loadRadius: number,
     readonly airports: ReadonlyMap<string, Airport>,
+    readonly groundObstacles: GroundObstacles | undefined,
     private readonly waterTime?: WaterTime,
   ) {}
 
-  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime }: MapOptions = {}): Promise<MapStream> {
+  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, groundCollision }: MapOptions = {}): Promise<MapStream> {
     const response = await fetch(new URL('index.json', base));
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
     const { tiles, grid, airports } = readMapIndex(await response.json());
-    return new MapStream(base, tiles, grid, loadRadius, airports, waterTime);
+    return new MapStream(base, tiles, grid, loadRadius, airports, groundCollision ? new GroundObstacles() : undefined, waterTime);
+  }
+
+  get bounds() {
+    return this.grid?.bounds;
   }
 
   update(eye: Position, focus?: Position): void {
@@ -167,6 +178,7 @@ export class MapStream {
   private release(id: string): void {
     const tile = this.loaded.get(id);
     if (!tile) return;
+    tile.releaseObstacles?.();
     releaseTile(tile.group);
     this.loaded.delete(id);
     this.releases++;
@@ -186,8 +198,9 @@ export class MapStream {
       const terrain = this.grid && new TerrainGrid(this.grid.tileMetres, this.grid.segments, tile.terrainDm);
       const group = createMapTile(tile, terrain, this.waterTime);
       if (terrain) group.position.set(bounds[0], 0, bounds[1]);
+      const releaseObstacles = this.groundObstacles?.add(groundPrisms(tile, terrain), bounds[0], bounds[1]);
       this.group.add(group);
-      this.loaded.set(id, { group, terrain, surfaces: { water: tile.water, airportPavement: tile.airportPavement } });
+      this.loaded.set(id, { group, terrain, surfaces: { water: tile.water, airportPavement: tile.airportPavement }, releaseObstacles });
       this.loads++;
     } catch {
       if (!request.signal.aborted) this.failed.add(id);
@@ -195,4 +208,25 @@ export class MapStream {
       this.pending.delete(id);
     }
   }
+}
+
+function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
+  const prisms = tile.buildings.map(({ rings, height, baseDm = 0 }) => ({
+    rings, base: baseDm / 10, roof: baseDm / 10 + height,
+  }));
+  for (const key of Object.keys(tile.landmarkFootprints ?? {}) as (keyof NonNullable<MapTile['landmarkFootprints']>)[]) {
+    // These two authored models are open canopies. Their outer footprints are passable.
+    if (key === 'hongqiao-canopy-north' || key === 'hongqiao-canopy-south') continue;
+    const footprint = tile.landmarkFootprints?.[key];
+    const anchor = tile.landmarks[key];
+    if (!anchor || !footprint) continue;
+    const [x, z] = anchor;
+    const cos = Math.cos(footprint.yaw), sin = Math.sin(footprint.yaw);
+    const rings = footprint.rings.map(ring => ring.map(([px, pz]) =>
+      [x + px * cos + pz * sin, z - px * sin + pz * cos] as const));
+    const elevation = terrain?.height(x, z) ?? 0;
+    // Ground contact only needs the plinth and walls near the terrain.
+    prisms.push({ rings, base: elevation, roof: elevation + 8 });
+  }
+  return prisms;
 }

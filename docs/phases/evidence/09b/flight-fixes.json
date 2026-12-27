@@ -1,0 +1,71 @@
+{
+  "targetedViewport": [
+    1440,
+    900
+  ],
+  "flightFixes": {
+    "overviewLabels": 21,
+    "mapPausedAtStep": 14,
+    "pitches": {
+      "1": {
+        "pitchDegrees": -0.3656342965201436,
+        "steps": 6
+      },
+      "5": {
+        "pitchDegrees": -0.3113247161180069,
+        "steps": 28
+      },
+      "10": {
+        "pitchDegrees": -0.31620310138825,
+        "steps": 57
+      }
+    },
+    "nearGroundRate": 10,
+    "impact": {
+      "rate": 10,
+      "position": [
+        -16572.615402869695,
+        6.586340097124789,
+        2900.462266460236
+      ],
+      "cause": "obstacle"
+    },
+    "externalRequests": 0,
+    "errors": []
+  },
+  "gameplayEnvironment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1
+  },
+  "challenges": [
+    {
+      "airport": "ZSSS",
+      "mode": "takeoff",
+      "runway": "18L",
+      "score": 95
+    },
+    {
+      "airport": "ZSSS",
+      "mode": "landing",
+      "runway": "36R",
+      "score": 79
+    },
+    {
+      "airport": "ZSPD",
+      "mode": "takeoff",
+      "runway": "17L",
+      "score": 95
+    },
+    {
+      "airport": "ZSPD",
+      "mode": "landing",
+      "runway": "35R",
+      "score": 92
+    }
+  ]
+}

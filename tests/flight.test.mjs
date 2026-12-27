@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { radians, trainer } from '../src/flight/aircraft.ts';
 import { FlightClock, fixedStep, maxStepsPerFrame } from '../src/flight/clock.ts';
 import { flatSurface, flightReadings, interpolateFlight, neutral, stepFlight } from '../src/flight/dynamics.ts';
-import { allowsAcceleration, spawns, surface } from '../src/flight/scenarios.ts';
+import { spawns, surface } from '../src/flight/scenarios.ts';
 
 function step(state, input = neutral, ground = surface) {
   return stepFlight(state, { ...neutral, ...input }, trainer, ground, fixedStep);
@@ -211,7 +211,7 @@ test('1×, 5× and 10× produce identical states at identical step counts across
     clock.requested = rate;
     let state = spawns.cruise;
     for (let i = 0; i < 10 / rate * frameRate; i++) {
-      clock.advance(1 / frameRate, () => allowsAcceleration(state), () => {
+      clock.advance(1 / frameRate, () => {
         state = step(state, { roll: clock.seconds < 3 ? 1 : 0 });
       });
     }
@@ -221,34 +221,63 @@ test('1×, 5× and 10× produce identical states at identical step counts across
   }
 });
 
-test('acceleration is reevaluated within a frame and restricted near the ground or during descent', () => {
-  const clock = new FlightClock();
-  clock.requested = 10;
-  assert.equal(allowsAcceleration(spawns.takeoff), false);
-  assert.equal(allowsAcceleration(spawns.approach), false);
-  assert.equal(allowsAcceleration({ ...spawns.cruise, position: [0, 200, 0], velocity: [0, -9, -45] }), false);
-  assert.equal(allowsAcceleration(spawns.cruise), true);
-  clock.advance(1 / 60, () => clock.steps < 3, () => {});
-  assert.equal(clock.steps, 3);
-  assert.equal(clock.rate, 1);
-  assert.equal(clock.requested, 10);
-  clock.advance(1 / 60, () => false, () => {});
-  assert.equal(clock.steps, 4);
+test('ground and low approach run at 10× and can switch rates mid-flight', () => {
+  for (const spawn of [spawns.takeoff, spawns.approach]) {
+    let state = spawn;
+    const clock = new FlightClock();
+    const advance = () => clock.advance(1 / 60, inputStep => {
+      state = stepFlight(state, neutral, trainer, surface, fixedStep, undefined, inputStep);
+    });
+    clock.requested = 10;
+    advance();
+    assert.equal(clock.steps, 10);
+    assert.equal(clock.rate, 10);
+    clock.requested = 5;
+    advance();
+    assert.equal(clock.steps, 15);
+    clock.requested = 1;
+    advance();
+    assert.equal(clock.steps, 16);
+  }
+});
+
+test('short keyboard input and release retain their wall-clock sensitivity at every rate', () => {
+  function tap(rate) {
+    const clock = new FlightClock();
+    clock.requested = rate;
+    let state = spawns.cruise;
+    for (let frame = 0; frame < 24; frame++) {
+      const input = frame < 6 ? { ...neutral, pitch: -1, roll: 1, throttle: -1 } : neutral;
+      clock.advance(1 / 60, inputStep => {
+        state = stepFlight(state, input, trainer, surface, fixedStep, undefined, inputStep);
+      });
+    }
+    return { state, seconds: clock.seconds };
+  }
+  const normal = tap(1);
+  for (const rate of [5, 10]) {
+    const fast = tap(rate);
+    assert.equal(fast.seconds, normal.seconds * rate);
+    assert.ok(Math.abs(fast.state.pitch - normal.state.pitch) < radians(0.25));
+    assert.ok(Math.abs(fast.state.bank - normal.state.bank) < radians(0.3));
+    assert.ok(Math.abs(fast.state.throttle - normal.state.throttle) < 1e-8);
+    assert.ok(fast.state.position[2] < normal.state.position[2] - 40);
+  }
 });
 
 test('frame gaps, overload, impact and reset do not skip or replay simulation steps', () => {
   const clock = new FlightClock();
   clock.requested = 10;
-  clock.advance(1.1, () => true, () => assert.fail('long-gap time must not be simulated'));
-  clock.advance(0.1, () => true, () => {});
+  clock.advance(1.1, () => assert.fail('long-gap time must not be simulated'));
+  clock.advance(0.1, () => {});
   assert.equal(clock.steps, maxStepsPerFrame);
   assert.equal(clock.seconds, maxStepsPerFrame * fixedStep);
-  assert.equal(clock.requested, 1);
+  assert.equal(clock.requested, 10);
   assert.equal(clock.overloaded, true);
-  clock.advance(0.1, () => true, () => false);
+  clock.advance(0.1, () => false);
   assert.equal(clock.steps, maxStepsPerFrame + 1);
   clock.reset();
   assert.equal(clock.seconds, 0);
   assert.equal(clock.overloaded, false);
-  assert.equal(clock.advance(0, () => true, () => assert.fail('reset must clear wall time')), 0);
+  assert.equal(clock.advance(0, () => assert.fail('reset must clear wall time')), 0);
 });

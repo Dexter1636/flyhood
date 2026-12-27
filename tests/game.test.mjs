@@ -29,7 +29,7 @@ function replay(code, mode, hz, rate, flare = false) {
   let state = airportSpawn(airport, direction, mode === 'takeoff' ? 'takeoff' : 'approach');
   let flareSteps = 0;
   for (let frame = 0; frame < hz * 55 && !challenge.result; frame++) {
-    clock.advance(1 / hz, () => true, () => {
+    clock.advance(1 / hz, () => {
       const flareNow = flare && state.phase === 'airborne' && flareSteps < 15
         && state.position[1] - airport.elevation - trainer.gear.height < 5;
       flareSteps += Number(flareNow);
@@ -103,8 +103,8 @@ test('a go-around and mid-roll pause leave landing pending until steady stop; re
   challenge.step(air, rolling, contact);
   challenge.step(rolling, ground);
   const clock = new FlightClock();
-  assert.equal(clock.advance(0.26, () => true, () => assert.fail('paused time must not score')), 0);
-  clock.advance(0.1, () => true, () => 'waiting');
+  assert.equal(clock.advance(0.26, () => assert.fail('paused time must not score')), 0);
+  clock.advance(0.1, () => 'waiting');
   assert.equal(clock.steps, 0);
   assert.equal(challenge.result, undefined);
   for (let i = 0; i < 36; i++) challenge.step(ground, ground);
@@ -115,7 +115,7 @@ test('a go-around and mid-roll pause leave landing pending until steady stop; re
 });
 
 test('impact reasons are specific and cannot save a score', () => {
-  for (const [impactCause, message] of [[undefined, /硬着陆/], ['water', /触水/], ['obstacle', /撞到航站楼/]]) {
+  for (const [impactCause, message] of [[undefined, /硬着陆/], ['water', /触水/], ['obstacle', /撞到建筑/]]) {
     const challenge = createChallenge('landing', strip, 0);
     assert.match(challenge.step(air, { ...air, phase: 'impact', impactCause }).failure, message);
   }

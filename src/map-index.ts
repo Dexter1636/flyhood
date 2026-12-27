@@ -28,7 +28,7 @@ export class TileGrid {
   readonly tileMetres: number;
   readonly segments: number;
   readonly minimumHeight: number;
-  private readonly bounds: Bounds;
+  readonly bounds: Bounds;
 
   constructor(manifest: Manifest) {
     const { bounds, minimumHeightDm, terrainSegments, tileMetres, tiles } = manifest;

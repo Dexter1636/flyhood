@@ -1,9 +1,9 @@
 import { MapStream } from '../map-stream';
 import { runwayContains, type RunwayDirection } from '../airport';
-import { terminalSweep } from './terminal-contact';
+import { terminalSweep } from '../obstacle-contact';
 import { terrainSurface, TerrainUnavailable } from './terrain-contact';
 import { trainer } from './aircraft';
-import { readGame, airportDestination, landmarks, modes, shanghaiAirports, type Destination } from '../game/config';
+import { readGame, airportDestination, landmarks, mapRegions, modes, shanghaiAirports, type Destination } from '../game/config';
 import { createChallenge, type ChallengeResult } from '../game/challenge';
 import { createChallengeDialog } from '../game/result';
 import { gameStore } from '../game/storage';
@@ -12,7 +12,8 @@ import type { FlightView } from './camera';
 import { FlightClock, fixedStep, type TimeRate } from './clock';
 import { flightReadings, interpolateFlight, stepFlight, type Controls, type FlightState, type Touchdown } from './dynamics';
 import { createMinimap } from './minimap';
-import { allowsAcceleration, airportSpawn, riverSpawn, scenarioNames, spawns, surface as trainingSurface, type Scenario } from './scenarios';
+import { createFullMap } from './full-map';
+import { airportSpawn, riverSpawn, scenarioNames, spawns, surface as trainingSurface, type Scenario } from './scenarios';
 import { createFlightScene } from './scene';
 import './lab.css';
 
@@ -42,7 +43,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const variant = game?.mode === 'takeoff' || game?.mode === 'landing' ? game.mode : undefined;
   const url = new URL(`${import.meta.env.BASE_URL}maps/shanghai-city-v2/`, location.href);
   const waterTime = { value: 0 };
-  const map = game || airportId ? await MapStream.open(url, { loadRadius: 2700, waterTime }) : undefined;
+  const map = game || airportId ? await MapStream.open(url, { loadRadius: 2700, waterTime, groundCollision: true }) : undefined;
   const airport = airportId ? map?.airports.get(airportId) : undefined;
   if (airportId && !airport) throw new Error('Airport is unavailable in this city package.');
   const airfields = game && map ? [...map.airports.values()] : airport ? [airport] : [];
@@ -61,6 +62,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     roughGround: (x, z) => !pavedAt(x, z),
     water: (x, z) => map.surfaceIncludes(x, z, 'water'),
     obstacleSweep: terminalSweep(airfields.flatMap(field => field.terminals)),
+    groundObstacleSweep: (from, to, clearance) => map.groundObstacles?.sweep(from, to, clearance),
   }) : trainingSurface;
   const scene = createFlightScene(viewport, measure, surface, map && { map, airports: airfields });
   const audio = createFlightAudio(measure);
@@ -100,11 +102,12 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       <button type="button" id="flight-start" disabled>开始飞行</button>
     </div>` : ''}
     <div class="flight-minimap">
-      <div class="flight-map-frame">
+      <button type="button" class="flight-map-frame" id="flight-map-open" aria-label="展开全屏飞行地图" aria-haspopup="dialog" aria-controls="flight-full-map">
         <canvas id="flight-minimap" width="352" height="352" role="img" aria-label="北向上的小地图，中央箭头表示飞机与航向"></canvas>
         <span class="flight-map-north" aria-hidden="true">N</span>
         <span class="flight-map-scale${game && !airport ? ' flight-map-scale-wide' : ''}" aria-hidden="true">1 km</span>
-      </div>
+        <span class="flight-map-expand" aria-hidden="true">展开地图 ↗</span>
+      </button>
       ${airport ? '<div class="flight-map-distance"><strong id="flight-airfield"></strong><span id="flight-surface-label"></span></div>' : ''}
       ${game ? '<label class="flight-map-target" id="flight-target" hidden><span>目的地</span><select id="flight-destination"></select></label>' : ''}
       <div class="flight-map-distance" id="flight-nav-row"><span id="flight-nav-label">距跑道中心</span> <output id="flight-runway-distance" aria-live="off"></output></div>
@@ -166,7 +169,10 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const destinationRow = panel.querySelector<HTMLElement>('#flight-target');
   const navRow = panel.querySelector<HTMLElement>('#flight-nav-row')!;
   const navLabel = panel.querySelector<HTMLElement>('#flight-nav-label')!;
-  const destinations = game ? [...landmarks, ...airfields.map(airportDestination)] : [];
+  const mapAirfields = map ? [...map.airports.values()] : [];
+  const airportPlaces = mapAirfields.map(airportDestination);
+  const destinations = [...landmarks, ...airportPlaces];
+  const mapRunways = mapAirfields.flatMap(toDirections).filter(direction => direction.end === 0);
   let destination: Destination | undefined = game?.spawn === 'river' ? destinations[0] : undefined;
   if (destinationControl) {
     destinationControl.replaceChildren(new Option('无目的地', ''), ...destinations.map(({ name }, index) => new Option(name, String(index))));
@@ -178,8 +184,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   }
   const minimap = createMinimap(
     panel.querySelector<HTMLCanvasElement>('#flight-minimap')!, panel.querySelector<HTMLOutputElement>('#flight-runway-distance')!,
-    airport ? selectedRunway : undefined, (game ? airfields.flatMap(toDirections) : directions).filter(direction => direction.end === 0),
-    game && map ? { map, points: destinations, target: () => destination } : undefined,
+    airport ? selectedRunway : undefined, mapRunways,
+    map ? { map, points: [...destinations, ...mapRegions], target: () => destination } : undefined,
   );
   const pause = panel.querySelector<HTMLButtonElement>('#flight-pause')!;
   const brakeHint = panel.querySelector<HTMLSpanElement>('#flight-brake')!;
@@ -240,6 +246,24 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const atAircraft = () => ({ x: current.position[0], z: current.position[2] });
   const terrainReady = () => !map || map.coversTerrain(atAircraft(), blocked ?? atAircraft());
   let drag: { id: number; x: number; y: number } | undefined;
+  let resumeAfterMap = false;
+  const mapButton = panel.querySelector<HTMLButtonElement>('#flight-map-open')!;
+  const fullMap = createFullMap(panel, map?.bounds ?? [-1600, -1900, 1600, 1900], mapRunways,
+    map ? [...airportPlaces, ...landmarks, ...mapRegions] : [], map ? new URL('overview.json', url) : undefined, () => {
+      if (resumeAfterMap && !document.hidden && document.hasFocus()) {
+        togglePause();
+        mapButton.blur();
+      }
+      resumeAfterMap = false;
+    });
+  mapButton.addEventListener('click', () => {
+    if (fullMap.open) return;
+    resumeAfterMap = !paused;
+    stopDrag();
+    setMenu(false);
+    setPaused(true);
+    fullMap.show(current, destination);
+  });
 
   function setPaused(value: boolean): void {
     paused = value;
@@ -377,6 +401,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
   function pauseInBackground(): void {
+    resumeAfterMap = false;
     stopDrag();
     setMenu(false);
     setPaused(true);
@@ -478,11 +503,10 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
 
     const selected = `${clock.requested}×`;
     if (rate.textContent !== selected) rate.textContent = selected;
-    const limited = clock.requested !== 1 && (!terrainReady() || !allowsAcceleration(current, surface));
-    const reason = clock.overloaded ? '因帧预算降回 1×，' : limited ? '地面或进近实际为 1×，' : '';
+    const reason = !paused && clock.overloaded ? '当前设备未达到目标倍率，' : '';
     rate.title = `当前选择 ${selected}，${reason}点击切换至 ${nextRate()}×`;
     rate.setAttribute('aria-label', rate.title);
-    rate.classList.toggle('flight-rate-limited', limited || clock.overloaded);
+    rate.classList.toggle('flight-rate-limited', !!reason);
   }
 
   function updateReadout(): void {
@@ -530,7 +554,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     const outside = map?.outside || (blocked && (map?.outsideTerrain(blocked) ?? false));
     const failures = map?.failures.length ?? 0;
     if (retry) retry.hidden = graphicsLost || !failures;
-    const impactLabel = current.impactCause === 'obstacle' ? '撞击航站楼' : current.impactCause === 'water' ? '触水' : '硬着陆';
+    const impactLabel = current.impactCause === 'obstacle' ? '撞击建筑' : current.impactCause === 'water' ? '触水' : '硬着陆';
     const warning = graphicsLost ? '画面中断 · 等待恢复，或刷新页面'
       : current.phase === 'impact' ? `${impactLabel} · 请在菜单中重置`
       : outside ? '已到达地图边界 · 可在菜单中重置'
@@ -554,11 +578,11 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     }
     if (!paused) {
       const controls = readControls();
-      alpha = clock.advance(elapsed, () => allowsAcceleration(current, surface), () => {
+      alpha = clock.advance(elapsed, inputStep => {
         let next: FlightState;
         let touchdown: Touchdown | undefined;
         try {
-          next = stepFlight(current, controls, trainer, surface, fixedStep, contact => { touchdown = contact; });
+          next = stepFlight(current, controls, trainer, surface, fixedStep, contact => { touchdown = contact; }, inputStep);
         } catch (error) {
           if (!(error instanceof TerrainUnavailable)) throw error;
           blocked = error.point;
@@ -603,8 +627,10 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       compassDegrees = degrees;
       compassStrip.style.transform = `translateX(${(compassStart - degrees) * pixelsPerDegree}px)`;
     }
-    scene.render(displayed, paused ? 0 : elapsed, clock.seconds - before, view, snapCamera, now);
-    snapCamera = false;
+    if (!fullMap.open) {
+      scene.render(displayed, paused ? 0 : elapsed, clock.seconds - before, view, snapCamera, now);
+      snapCamera = false;
+    }
     requestAnimationFrame(tick);
   }
 

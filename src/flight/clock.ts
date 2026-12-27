@@ -21,37 +21,30 @@ export class FlightClock {
     this.remainder = 0;
   }
 
-  advance(elapsed: number, canAccelerate: () => boolean, simulate: () => boolean | 'waiting' | void): number {
+  advance(elapsed: number, simulate: (inputStep: number) => boolean | 'waiting' | void): number {
     // Wall time for hidden tabs and long interruptions does not advance simulation.
     if (elapsed <= 0.25) this.remainder += elapsed;
-    this.rate = canAccelerate() ? this.requested : 1;
+    this.rate = this.requested;
+    this.overloaded = false;
+    const inputStep = fixedStep / this.rate;
     let frameSteps = 0;
 
-    while (this.remainder + 1e-10 >= fixedStep / this.rate && frameSteps < maxStepsPerFrame) {
-      this.remainder = Math.max(0, this.remainder - fixedStep / this.rate);
-      const keepGoing = simulate();
-      if (keepGoing === 'waiting') {
+    while (this.remainder + 1e-10 >= inputStep && frameSteps < maxStepsPerFrame) {
+      this.remainder = Math.max(0, this.remainder - inputStep);
+      const keepGoing = simulate(inputStep);
+      if (keepGoing !== 'waiting') this.steps++;
+      if (keepGoing === 'waiting' || keepGoing === false) {
         this.remainder = 0;
-        this.rate = 1;
         return 1;
       }
-      this.steps++;
       frameSteps++;
-      if (keepGoing === false) {
-        this.remainder = 0;
-        this.rate = 1;
-        return 1;
-      }
-      this.rate = canAccelerate() ? this.requested : 1;
     }
 
-    if (this.remainder + 1e-10 >= fixedStep / this.rate) {
-      this.requested = 1;
-      this.rate = 1;
+    if (this.remainder + 1e-10 >= inputStep) {
       this.overloaded = true;
       // Discard excess wall time without jumping simulation time or skipping collision steps.
       this.remainder = 0;
     }
-    return this.remainder * this.rate / fixedStep;
+    return this.remainder / inputStep;
   }
 }

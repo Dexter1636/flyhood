@@ -114,20 +114,17 @@ async page => {
     checkpoint = `${takeoffRunway} takeoff`;
     await choose('takeoff');
     await sample.keyboard.press('v');
-    await sample.locator('#flight-rate').click();
-    await sample.locator('#flight-rate').click();
     await pause();
     await sample.keyboard.down('r');
     await wait(() => window.flyhoodFlight().state.throttle === 1);
     await sample.keyboard.up('r');
     await wait(() => window.flyhoodFlight().readings.airspeed > 19);
     const rollFrames = await frames(120);
-    assert((await read()).rate === 1, 'ground roll allowed 10×');
     await sample.keyboard.down('s');
     await wait(() => window.flyhoodFlight().state.phase === 'airborne');
     await sample.keyboard.up('s');
     const liftoff = await read();
-    assert(liftoff.airport.onRunway && liftoff.rate === 1, 'liftoff was outside the runway or accelerated');
+    assert(liftoff.airport.onRunway, 'liftoff was outside the runway');
     await wait(() => window.flyhoodFlight().readings.height > 8);
     await screenshot('takeoff');
     const climb = await read();
@@ -142,7 +139,6 @@ async page => {
     assert(approach.view === 'cockpit' && !approach.airport.onRunway && approach.readings.height > 20,
       'approach must start airborne and ahead of the threshold');
     await screenshot('approach');
-    await sample.locator('#flight-rate').click();
     await pause();
     await sample.keyboard.down('f');
     await wait(() => window.flyhoodFlight().state.throttle === 0);

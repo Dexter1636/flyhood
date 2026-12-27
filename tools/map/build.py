@@ -22,6 +22,7 @@ from shapely.ops import unary_union
 from airport_details import add_approach_lights
 from airports import grade_airports
 from elevated import build_elevated
+from overview import build_overview
 from sample import components, extract, fingerprint, packed_polygon, write_json
 from site_grading import grade_landmark_sites
 from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
@@ -256,6 +257,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             report["files"][name] = fingerprint(file)
         write_json(staged / "index.json", manifest)
         report["files"]["index.json"] = fingerprint(staged / "index.json")
+        overview = build_overview(staged)
+        report["files"][overview.name] = fingerprint(overview)
         report["packageBytes"] = sum(item["bytes"] for item in report["files"].values())
         staged.rename(output)
     write_json(report_path, report, pretty=True)

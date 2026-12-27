@@ -15,6 +15,7 @@ type AirportContact = {
   roughGround(x: number, z: number): boolean;
   water?(x: number, z: number): boolean;
   obstacleSweep: NonNullable<FlightSurface['obstacleSweep']>;
+  groundObstacleSweep?: FlightSurface['groundObstacleSweep'];
 };
 
 export function terrainSurface(heightAt: HeightAt, cell: number, airport?: AirportContact): FlightSurface {
@@ -29,6 +30,7 @@ export function terrainSurface(heightAt: HeightAt, cell: number, airport?: Airpo
     elevationAt,
     extraRollingDeceleration: airport && (([x, , z]) => airport.roughGround(x, z) ? 1.2 : 0),
     obstacleSweep: airport?.obstacleSweep,
+    groundObstacleSweep: airport?.groundObstacleSweep,
     isWater: water && (([x, , z]) => water(x, z)),
     sweep(from, to, clearance) {
       const [x, y, z] = from;

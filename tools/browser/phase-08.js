@@ -137,9 +137,7 @@ async page => {
           assert(initial.audio.muted, 'sound setting missing after restart');
           await start();
         }
-        await sample.locator('#flight-rate').click();
         const sampleFrames = await frames(120);
-        assert((await read()).rate === 1, 'ground or approach accelerated');
         if (mode === 'takeoff') {
           await sample.keyboard.down('r');
           await wait(() => window.flyhoodFlight().state.throttle === 1);

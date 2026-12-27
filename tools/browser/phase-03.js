@@ -153,10 +153,9 @@ async page => {
       && await sample.locator('#flight-rate').textContent() === '1×', 'paused session controls are not compact');
 
     await click('#flight-rate');
-    assert((await read()).requested === 5 && (await read()).rate === 1
-      && (await sample.locator('#flight-rate').getAttribute('title')).includes('实际为 1×'), 'missing ground speed limit');
+    assert((await read()).requested === 5 && (await read()).paused, 'paused 5× selection was not available');
     await click('#flight-rate');
-    assert((await read()).requested === 10 && (await read()).rate === 1
+    assert((await read()).requested === 10 && (await read()).paused
       && await sample.locator('#flight-rate').textContent() === '10×', '10× was not available in a regular flight');
     await click('#flight-rate');
     assert((await read()).requested === 1, 'rate list did not wrap from 10× to 1×');
@@ -176,7 +175,7 @@ async page => {
     const chaseReleasedAt = await sample.evaluate(() => performance.now());
     await renderFrame();
     const orbit = await read();
-    assert(orbit.render.eye[0] < ground.render.eye[0] - 5
+    assert(orbit.render.eye[0] > ground.render.eye[0] + 5 && orbit.render.eye[1] < ground.render.eye[1]
       && orbit.steps === 0 && await map() === firstMap, 'chase orbit changed flight or minimap heading');
     await sample.mouse.move(1300, 370);
     await renderFrame();

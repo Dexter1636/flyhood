@@ -3,6 +3,7 @@ import { runwayAxis, type RunwayDirection } from '../airport';
 import type { Destination } from '../game/config';
 import type { MapStream } from '../map-stream';
 import { runway } from './scenarios';
+import { paintAircraft, paintPlaces, paintWater } from './map-symbols';
 
 const size = 176;
 const center = size / 2;
@@ -84,24 +85,6 @@ export function createMinimap(canvas: HTMLCanvasElement, distanceLabel: HTMLOutp
     if (selected && !navigation?.target()) edgeMarker(x - center, y - center, '#b8ccc1');
   }
 
-  function paintWater(originX: number, originZ: number, x: number, z: number): void {
-    navigation?.map.visitWater({ x, z }, Math.SQRT2 * center / pixelsPerMeter, (west, north, polygons) => {
-      const left = originX + west * pixelsPerMeter;
-      const top = originZ + north * pixelsPerMeter;
-      paint.fillStyle = '#517f91';
-      for (const rings of polygons) {
-        paint.beginPath();
-        for (const ring of rings) {
-          const [firstX, firstZ] = ring[0]!;
-          paint.moveTo(left + firstX * pixelsPerMeter, top + firstZ * pixelsPerMeter);
-          for (const [x, z] of ring) paint.lineTo(left + x * pixelsPerMeter, top + z * pixelsPerMeter);
-          paint.closePath();
-        }
-        paint.fill('evenodd');
-      }
-    });
-  }
-
   return (state: FlightState) => {
     const [x, , z] = state.position;
     const selected = activeRunway?.();
@@ -129,7 +112,9 @@ export function createMinimap(canvas: HTMLCanvasElement, distanceLabel: HTMLOutp
 
     paint.fillStyle = field;
     paint.fillRect(0, 0, size, size);
-    paintWater(runwayX, runwayZ, x, z);
+    navigation?.map.visitWater({ x, z }, Math.SQRT2 * center / pixelsPerMeter, (west, north, polygons) => {
+      paintWater(paint, polygons, runwayX + west * pixelsPerMeter, runwayZ + north * pixelsPerMeter, pixelsPerMeter);
+    });
     grid(runwayX, runwayZ);
     if (!selected && !navigation) paintRunway(runwayX, runwayZ, runway.length, runway.width, 0, true);
     for (const direction of airportRunways) {
@@ -137,44 +122,8 @@ export function createMinimap(canvas: HTMLCanvasElement, distanceLabel: HTMLOutp
       paintRunway(runwayX + (x + dx * length / 2) * pixelsPerMeter,
         runwayZ + (z + dz * length / 2) * pixelsPerMeter, length, direction.runway.width, heading, selected?.runway === direction.runway);
     }
-    const points = navigation?.points ?? [];
-    const visibleLabels: { left: number; right: number; y: number }[] = [];
-    for (const point of target ? [target, ...points.filter(point => point !== target)] : points) {
-      const px = runwayX + point.point[0] * pixelsPerMeter, py = runwayZ + point.point[1] * pixelsPerMeter;
-      if (px < 0 || px > size || py < 0 || py > size) continue;
-      const active = point === target;
-      paint.fillStyle = active ? '#ffde9c' : '#c1d5be';
-      paint.fillRect(px - 2, py - 2, 4, 4);
-      paint.font = active ? '600 10px system-ui' : '9px system-ui';
-      const width = paint.measureText(point.name).width;
-      const left = Math.max(3, Math.min(size - width - 3, px - width / 2));
-      const right = left + width;
-      const y = py < 17 ? py + 13 : py - 5;
-      if (visibleLabels.some(label => Math.abs(label.y - y) < 12 && right + 3 > label.left && left < label.right + 3)) continue;
-      visibleLabels.push({ left, right, y });
-      paint.textAlign = 'left';
-      paint.strokeStyle = '#233a31';
-      paint.lineWidth = 2.7;
-      paint.strokeText(point.name, left, y);
-      paint.fillText(point.name, left, y);
-    }
+    paintPlaces(paint, navigation?.points ?? [], target, runwayX, runwayZ, pixelsPerMeter, size, size, 9, center, center);
     if (target) edgeMarker(dx * pixelsPerMeter, dz * pixelsPerMeter, '#ffde9c');
-
-    paint.save();
-    paint.translate(center, center);
-    paint.rotate(state.heading);
-    paint.fillStyle = '#f4cd7f';
-    paint.strokeStyle = '#132521';
-    paint.lineWidth = 2.4;
-    paint.lineJoin = 'round';
-    paint.beginPath();
-    paint.moveTo(0, -10);
-    paint.lineTo(6, 7);
-    paint.lineTo(0, 4);
-    paint.lineTo(-6, 7);
-    paint.closePath();
-    paint.stroke();
-    paint.fill();
-    paint.restore();
+    paintAircraft(paint, center, center, state.heading);
   };
 }

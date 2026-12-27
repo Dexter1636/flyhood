@@ -88,15 +88,12 @@ async page => {
     assert(environment.visible === 'visible', 'Chrome page must be visible during measurement');
     assert(await sample.locator('#viewport canvas').count() === 1, 'missing flight canvas');
 
-    // Ground restriction keeps selected 5× at actual 1× during the takeoff roll.
+    // Use real time for the standard takeoff and handling replay.
     checkpoint = 'takeoff';
-    await chooseRate('5');
     await pause();
     await sample.keyboard.down('r');
     await wait(() => window.flyhoodFlight().state.throttle === 1);
     await sample.keyboard.up('r');
-    const throttleUp = await read();
-    assert(throttleUp.rate === 1 && throttleUp.requested === 5, 'ground rate limiter failed');
     await wait(() => window.flyhoodFlight().readings.airspeed > 19);
     await sample.keyboard.down('s');
     await wait(() => window.flyhoodFlight().state.phase === 'airborne');
@@ -181,7 +178,6 @@ async page => {
 
     checkpoint = 'approach and braking';
     await chooseScenario('approach');
-    await chooseRate('5');
     await sample.screenshot({ path: 'output/playwright/phase-02-approach.jpg', type: 'jpeg', quality: 82 });
     await pause();
     await sample.keyboard.down('f');

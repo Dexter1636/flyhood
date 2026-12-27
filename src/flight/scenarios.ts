@@ -1,6 +1,6 @@
 import { runwayAxis, type Airport, type RunwayDirection } from '../airport.ts';
 import { radians, trainer } from './aircraft.ts';
-import { flatSurface, type FlightState, type FlightSurface } from './dynamics.ts';
+import { flatSurface, type FlightState } from './dynamics.ts';
 
 export const surface = flatSurface(0);
 export const runway = { width: 28, length: 1800 };
@@ -37,12 +37,6 @@ export const riverSpawn: FlightState = {
   heading: riverHeading,
   velocity: [45 * Math.sin(riverHeading), 0, -45 * Math.cos(riverHeading)],
 };
-
-export function allowsAcceleration(state: FlightState, groundSurface: FlightSurface = surface): boolean {
-  if (state.phase !== 'airborne') return false;
-  const height = state.position[1] - groundSurface.elevationAt(state.position) - ground;
-  return height + Math.min(0, state.velocity[1]) * 10 > 120;
-}
 
 export function airportSpawn(airport: Airport, direction: RunwayDirection, scenario: Scenario | 'taxi' | 'apron'): FlightState {
   if (scenario === 'taxi' || scenario === 'apron') {

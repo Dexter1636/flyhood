@@ -44,11 +44,38 @@ export function readGame(query: URLSearchParams) {
 export type GameSelection = ReturnType<typeof readGame>;
 
 export type Destination = { name: string; point: Point };
+export type MapPlace = Destination & { kind?: 'water' | 'district' };
+// Approximate label anchors in city metres. District names do not describe boundaries.
+export const mapRegions: readonly MapPlace[] = [
+  { name: '黄浦江', point: [544, 2003], kind: 'water' },
+  { name: '苏州河', point: [-5298, -1139], kind: 'water' },
+  { name: '长江口', point: [16704, -10762], kind: 'water' },
+  { name: '浦东新区', point: [6169, 1745], kind: 'district' },
+  { name: '黄浦区', point: [-3077, 2064], kind: 'district' },
+  { name: '徐汇区', point: [-4473, 6480], kind: 'district' },
+  { name: '虹口区', point: [-1740, -5124], kind: 'district' },
+  { name: '杨浦区', point: [2558, -6063], kind: 'district' },
+  { name: '长宁区', point: [-10413, 1960], kind: 'district' },
+  { name: '闵行区', point: [-11529, 13142], kind: 'district' },
+];
 export const landmarks: readonly Destination[] = [
   { name: '陆家嘴', point: [55, -255] },
   { name: '外滩', point: [-1412, -414] },
+  { name: '东方明珠', point: [-442, -659] },
+  { name: '上海中心大厦', point: [120, 51] },
+  { name: '上海环球金融中心', point: [290, -60] },
+  { name: '金茂大厦', point: [136, -137] },
+  { name: '人民英雄纪念塔', point: [-1229, -934] },
+  { name: '上海邮政博物馆', point: [-1827, -1154] },
+  { name: '虹口足球场', point: [-2197, -4154] },
   { name: '南浦大桥', point: [-55, 3125] },
+  { name: '中华艺术宫', point: [-1034, 5476] },
+  { name: '梅赛德斯-奔驰文化中心', point: [-1147, 4973] },
+  { name: '上海体育场', point: [-6047, 5742] },
   { name: '东方体育中心', point: [-2690, 8560] },
+  { name: '上海虹桥站', point: [-17574, 4225] },
+  { name: '国家会展中心', point: [-19242, 4836] },
+  { name: '浦东足球场', point: [10187, -450] },
   { name: '上海迪士尼', point: [14525, 10280] },
 ];
 
