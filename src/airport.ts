@@ -4,15 +4,30 @@ export type Runway = Readonly<{
   ends: readonly [Point, Point];
   refs: readonly [string, string];
   width: number;
+  thresholdInset?: number;
+  endInset?: number;
 }>;
 export type Terminal = Readonly<{ rings: Rings; base: number; roof: number }>;
+type Axis = readonly [Point, Point];
+type WorldPoint = readonly [x: number, y: number, z: number];
+type ApproachLights = Readonly<{ white: readonly WorldPoint[]; red?: readonly WorldPoint[]; papi?: readonly WorldPoint[] }>;
+export type AirportDetails = Readonly<{
+  parkingLines: readonly (readonly Point[])[];
+  stands: readonly { ref: string; axis: Axis }[];
+  holds: readonly { axis: Axis; width: number }[];
+  bridges: readonly Axis[];
+  apron?: { ref: string; axis: Axis };
+  tower?: WorldPoint;
+  approaches: Readonly<Record<string, ApproachLights>>;
+}>;
 export type Airport = Readonly<{
   name: string;
   elevation: number;
   runways: readonly Runway[];
-  taxi: readonly [Point, Point];
+  taxi: Axis;
   taxiLines: readonly (readonly Point[])[];
   terminals: readonly Terminal[];
+  details?: AirportDetails;
 }>;
 export type RunwayDirection = Readonly<{ runway: Runway; end: 0 | 1 }>;
 
@@ -20,15 +35,44 @@ const isPoint = (value: unknown): value is Point =>
   Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
 
 function isRunway(runway: Partial<Runway> | null): runway is Runway {
-  return !!runway && Array.isArray(runway.ends) && runway.ends.length === 2 &&
-    runway.ends.every(isPoint) && runwayLength(runway.ends as Runway['ends']) > 200 &&
-    Array.isArray(runway.refs) && runway.refs.length === 2 &&
+  const ends = runway?.ends;
+  if (!runway || !isAxis(ends)) return false;
+  const length = runwayLength(ends);
+  return length > 200 && Array.isArray(runway.refs) && runway.refs.length === 2 &&
     runway.refs.every(ref => typeof ref === 'string' && /^(0[1-9]|[12][0-9]|3[0-6])[LRC]?$/.test(ref)) &&
-    typeof runway.width === 'number' && runway.width >= 5 && runway.width <= 120;
+    typeof runway.width === 'number' && runway.width >= 5 && runway.width <= 120 &&
+    [runway.thresholdInset ?? 0, runway.endInset ?? 0].every(inset =>
+      Number.isFinite(inset) && inset >= 0 && inset < length / 3);
 }
 
 function isPolyline(line: unknown, minimum: number): line is readonly Point[] {
   return Array.isArray(line) && line.length >= minimum && line.every(isPoint);
+}
+
+function isAxis(value: unknown): value is Axis {
+  return isPolyline(value, 2) && value.length === 2 && runwayLength(value as Axis) > 0.5;
+}
+
+function validStand(stand: { ref?: unknown; axis?: unknown } | null): boolean {
+  return !!stand && typeof stand.ref === 'string' && /^[A-Z0-9-]{1,8}$/.test(stand.ref) && isAxis(stand.axis);
+}
+
+function validLights(value: unknown): value is readonly WorldPoint[] {
+  return Array.isArray(value) && value.every(point => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite));
+}
+
+function validDetails(details: Partial<AirportDetails> | null, runways: readonly Runway[]): boolean {
+  if (!details || !Array.isArray(details.parkingLines) || !details.parkingLines.every(line => isPolyline(line, 2)) ||
+      !Array.isArray(details.stands) || !details.stands.every(validStand) ||
+      !Array.isArray(details.holds) || !details.holds.every(hold => hold && isAxis(hold.axis) && hold.width >= 1 && hold.width <= 60) ||
+      !Array.isArray(details.bridges) || !details.bridges.every(isAxis) ||
+      (details.apron !== undefined && !validStand(details.apron)) ||
+      (details.tower !== undefined && !validLights([details.tower])) ||
+      !details.approaches || typeof details.approaches !== 'object' || Array.isArray(details.approaches)) return false;
+  return Object.entries(details.approaches).every(([ref, system]) =>
+    runways.some(runway => runway.refs.includes(ref)) && !!system && validLights(system.white) &&
+    (system.red === undefined || validLights(system.red)) &&
+    (system.papi === undefined || (validLights(system.papi) && system.papi.length === 4)));
 }
 
 export function readAirports(value: unknown): ReadonlyMap<string, Airport> {
@@ -39,11 +83,12 @@ export function readAirports(value: unknown): ReadonlyMap<string, Airport> {
     if (!/^[A-Z]{4}$/.test(id) || !airport || typeof airport.name !== 'string' || !airport.name.trim() ||
         !Number.isFinite(airport.elevation) || !Array.isArray(airport.runways) ||
         !airport.runways.length || !airport.runways.every(isRunway) ||
-        !Array.isArray(airport.taxi) || airport.taxi.length !== 2 || !airport.taxi.every(isPoint) ||
+        !isAxis(airport.taxi) ||
         !Array.isArray(airport.taxiLines) || !airport.taxiLines.every(line => isPolyline(line, 2)) ||
         !Array.isArray(airport.terminals) || !airport.terminals.every(terminal =>
           terminal && Number.isFinite(terminal.base) && Number.isFinite(terminal.roof) && terminal.roof > terminal.base &&
-          Array.isArray(terminal.rings) && terminal.rings.length && terminal.rings.every((ring: unknown) => isPolyline(ring, 3)))) throw new Error('Invalid airport layout.');
+          Array.isArray(terminal.rings) && terminal.rings.length && terminal.rings.every((ring: unknown) => isPolyline(ring, 3))) ||
+        (airport.details !== undefined && !validDetails(airport.details, airport.runways))) throw new Error('Invalid airport layout.');
     airports.set(id, airport as Airport);
   }
   return airports;
@@ -68,4 +113,9 @@ export function runwayContains(runway: Runway, x: number, z: number): boolean {
   const v = z - axis.z;
   const distance = u * axis.dx + v * axis.dz;
   return distance >= 0 && distance <= axis.length && Math.abs(v * axis.dx - u * axis.dz) <= runway.width / 2;
+}
+
+export function papiWhiteCount(height: number, distance: number): number {
+  const angle = Math.atan2(height, distance) * 180 / Math.PI;
+  return [2.5, 2 + 5 / 6, 3 + 1 / 6, 3.5].filter(limit => angle >= limit).length;
 }

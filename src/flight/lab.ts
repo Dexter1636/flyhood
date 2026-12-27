@@ -42,6 +42,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     if (!airport) throw new Error('Airport is unavailable in this city package.');
     city = { map, airport };
   }
+  const apron = city?.airport.details?.apron;
   const directions: RunwayDirection[] = city?.airport.runways.flatMap(runway => [
     { runway, end: 0 as const }, { runway, end: 1 as const },
   ]) ?? [];
@@ -102,7 +103,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
           ${directions.map(({ runway, end }, index) => `<option value="${index}">${runway.refs[end]}</option>`).join('')}
         </select></label>` : ''}
         <label>出生点 <select id="flight-scenario">
-          ${Object.entries(airport ? { ...scenarioNames, taxi: '滑行道练习' } : scenarioNames).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
+          ${Object.entries(airport ? { ...scenarioNames, taxi: '滑行道练习', ...(apron ? { apron: `${apron.ref} 号机位 · 机坪` } : {}) } : scenarioNames).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
         </select></label>
         <div class="flight-menu-actions">
           <button type="button" id="flight-view"></button>
@@ -156,7 +157,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const keys = new Set<string>();
   const clock = new FlightClock();
   function spawn(): ReturnType<typeof airportSpawn> {
-    const id = scenario.value as Scenario | 'taxi';
+    const id = scenario.value as Scenario | 'taxi' | 'apron';
     return airport ? airportSpawn(airport, selectedRunway(), id) : spawns[id as Scenario];
   }
 

@@ -8,6 +8,7 @@ from shapely.ops import unary_union
 
 
 def extract_airports(configs, elements, project):
+    from airport_details import extract_airport_details
     from sample import aeroway_width, feature_polygon, points, tags, way_line
 
     result = {}
@@ -19,6 +20,7 @@ def extract_airports(configs, elements, project):
         outline = feature_polygon(boundary, elements)
         if outline is None or not outline.is_valid:
             raise ValueError(f"{code}: invalid airport boundary")
+        outline_bounds = outline.bounds
         boundary = transform(outline, project, interleaved=False)
         runways, strips = [], []
         for identifier, refs in config["runways"].items():
@@ -44,6 +46,7 @@ def extract_airports(configs, elements, project):
             runways.append({
                 "ends": [[round(value, 2) for value in point] for point in (start, end)],
                 "refs": refs, "width": width, "osmWay": int(identifier),
+                **config.get("details", {}).get("runwayStandards", {}).get(identifier, {}),
             })
         way_id, fraction = config["taxiStart"]
         way = elements["way"][way_id]
@@ -57,10 +60,13 @@ def extract_airports(configs, elements, project):
                        "taxi": taxi, "terminals": []},
             "boundary": boundary, "strips": unary_union(strips),
         }
+        if config.get("details"):
+            result[code]["detailsData"] = extract_airport_details(elements, outline_bounds, project, config)
     return result
 
 
 def grade_airports(grid, world, airports, tiles, aeroways):
+    from airport_details import finish_airport_details
     from sample import components, points
     from terrain import STEP
     from tile_sample import tile_bounds
@@ -83,11 +89,14 @@ def grade_airports(grid, world, airports, tiles, aeroways):
         airside = unary_union(pavement).intersection(boundary)
         target = airside.union(airport["strips"])
         taxi_inside = boundary.difference(airport["strips"].buffer(-21))
-        lines = [LineString(way["line"]) for way in aeroways if way.get("kind") == "taxiway"]
+        taxiways = [way for way in aeroways if way.get("kind") == "taxiway"]
+        lines = [LineString(way["line"]) for way in taxiways]
         airport["layout"]["taxiLines"] = [
             points(part.coords) for line in lines if taxi_inside.intersects(line)
             for part in components(line.intersection(taxi_inside).simplify(0.55), "LineString") if part.length >= 2
         ]
+        if "detailsData" in airport:
+            finish_airport_details(airport, airside, taxiways)
         spawn = airport["layout"]["taxi"][0]
         if not airside.covers(Point(spawn)):
             raise ValueError(f"{code}: taxi spawn is outside the movement surfaces")

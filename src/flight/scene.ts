@@ -6,6 +6,8 @@ import {
 import { createGround } from '../map';
 import type { MapStream } from '../map-stream';
 import type { Airport } from '../airport';
+import { createAirportApron } from './airport-apron';
+import { createAirportLighting } from './airport-lighting';
 import { createAirportRunways } from './airport-scene';
 import { createSky } from '../sky';
 import { radians, trainer } from './aircraft';
@@ -199,9 +201,12 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
   }
 
   const backdrop = city && createGround(city.map.backdropHeight);
-  if (city && backdrop) scene.add(backdrop, city.map.group,
-    createAirportRunways(city.airport, Math.min(8, renderer.capabilities.getMaxAnisotropy())));
-  else addTrainingField();
+  const lighting = city && createAirportLighting(city.airport);
+  if (city && backdrop && lighting) {
+    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    scene.add(backdrop, city.map.group, lighting.group,
+      createAirportApron(city.airport, anisotropy), createAirportRunways(city.airport, anisotropy));
+  } else addTrainingField();
 
   const shadow = new Mesh(
     new CircleGeometry(1, 20),
@@ -263,6 +268,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
 
       updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap, now, city && (point => city.map.terrainAt(point)));
       if (backdrop) backdrop.position.set(camera.position.x, backdrop.position.y, camera.position.z);
+      lighting?.update([camera.position.x, camera.position.y, camera.position.z]);
       sky.position.copy(camera.position);
       renderer.render(scene, camera);
     },

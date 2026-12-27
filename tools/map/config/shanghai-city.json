@@ -40,6 +40,20 @@
         ]
       },
       "taxiStart": [520931650, 0.52],
+      "details": {
+        "tower": 3342630333,
+        "runwayStandards": {
+          "16714125": { "width": 45, "thresholdInset": 100, "endInset": 100 },
+          "1477848219": { "width": 60, "thresholdInset": 300, "endInset": 150 }
+        },
+        "apronStand": 3335856179,
+        "approaches": {
+          "18L": { "length": 750, "crossbars": [150, 300], "redSideRows": true, "papi": "left" },
+          "36R": { "length": 750, "crossbars": [150, 300], "redSideRows": true, "papi": "left" },
+          "18R": { "length": 600, "crossbars": [150, 300], "papi": "left" },
+          "36L": { "length": 600, "crossbars": [150, 300], "papi": "left" }
+        }
+      },
       "terminals": {
         "way/93184730": {
           "height": 16,

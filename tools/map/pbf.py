@@ -5,7 +5,7 @@ import osmium
 from sample import aeroway_width, layers_for, road_width
 
 
-def to_xml(source, output, river_way, selected_ways=(), selected_nodes=(), include_railway=False, selected_relations=()):
+def to_xml(source, output, river_way, selected_ways=(), selected_nodes=(), include_railway=False, selected_relations=(), include_airport_details=False):
     reader = osmium.FileProcessor(source)
     metadata = {
         name: reader.header.get(name)
@@ -14,7 +14,9 @@ def to_xml(source, output, river_way, selected_ways=(), selected_nodes=(), inclu
     with osmium.BackReferenceWriter(output, ref_src=source, relation_depth=1) as writer:
         for entity in reader:
             tags = entity.tags
-            if any(layers_for(tags)) or tags.get("aeroway") == "apron":
+            if include_airport_details and tags.get("aeroway") in ("parking_position", "holding_position", "gate"):
+                writer.add(entity)
+            elif any(layers_for(tags)) or tags.get("aeroway") == "apron":
                 writer.add(entity)
             elif entity.is_way() and (
                 road_width(tags) is not None or aeroway_width(tags) is not None

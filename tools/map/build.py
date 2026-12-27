@@ -19,6 +19,7 @@ import shapely
 from shapely import Polygon, box
 from shapely.ops import unary_union
 
+from airport_details import add_approach_lights
 from airports import grade_airports
 from elevated import build_elevated
 from sample import components, extract, fingerprint, packed_polygon, write_json
@@ -121,6 +122,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
     selected_nodes = {int(key[5:]) for key in sites if key.startswith("node/")}
     airport_configs = config.get("airports", {})
+    selected_nodes.update(item["details"]["tower"] for item in airport_configs.values() if item.get("details", {}).get("tower"))
     airport_boundaries = {item["boundary"][1] for item in airport_configs.values()
                           if item["boundary"][0] == "relation"}
     snapshots = {}
@@ -133,6 +135,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
                 snapshots[source.name] = to_xml(
                     source, xml, config.get("riverWay"), selected_ways, selected_nodes,
                     selected_relations=airport_boundaries,
+                    include_airport_details=any(item.get("details") for item in airport_configs.values()),
                     include_railway=bool(visuals and visuals.get("railwayWindow")),
                 )
                 xml_paths.append(xml)
@@ -169,17 +172,21 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     landmark_footprints = features.get("landmarkFootprints", {})
     elevated = {}
     graded_sites = {}
+    def height_at(x, z):
+        return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
+
     if visuals:
         graded_sites = grade_landmark_sites(
             grid, world, landmarks, visuals.get("landmarkGrades", {}), landmark_footprints,
         )
 
-        def height_at(x, z):
-            return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
-
         elevated = build_elevated(
             features.get("elevatedRoads", {}), visuals, height_at, features.get("elevatedSurfaceNodes", ()),
         )
+    for item in airports.values():
+        if "detailsData" in item:
+            add_approach_lights(item, lambda x, z: height_at(x, z) / 10)
+
     empty = {key: [] for key in (*LAYERS, "buildings")} | {"landmarks": {}}
     manifest = {
         "version": 2, "city": city, "tileMetres": TILE_METRES, "terrainSegments": SEGMENTS,

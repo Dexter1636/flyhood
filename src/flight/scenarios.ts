@@ -36,9 +36,10 @@ export function allowsAcceleration(state: FlightState, groundSurface: FlightSurf
   return height + Math.min(0, state.velocity[1]) * 10 > 120;
 }
 
-export function airportSpawn(airport: Airport, direction: RunwayDirection, scenario: Scenario | 'taxi'): FlightState {
-  if (scenario === 'taxi') {
-    const [[x, z], [endX, endZ]] = airport.taxi;
+export function airportSpawn(airport: Airport, direction: RunwayDirection, scenario: Scenario | 'taxi' | 'apron'): FlightState {
+  if (scenario === 'taxi' || scenario === 'apron') {
+    const apron = scenario === 'apron' ? airport.details?.apron : undefined;
+    const [[x, z], [endX, endZ]] = apron?.axis ?? airport.taxi;
     return {
       ...spawns.takeoff,
       position: [x, airport.elevation + ground, z],
@@ -47,7 +48,7 @@ export function airportSpawn(airport: Airport, direction: RunwayDirection, scena
   }
 
   const { x, z, dx, dz, heading } = runwayAxis(direction);
-  const distance = scenario === 'approach' ? -370 : 125;
+  const distance = scenario === 'approach' ? (direction.runway.thresholdInset ?? 0) - 370 : 125;
   const altitude = { takeoff: 0, cruise: 530, approach: 34 }[scenario];
   const initial = spawns[scenario];
   const forwardSpeed = -initial.velocity[2];

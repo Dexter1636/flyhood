@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { runwayAxis, runwayContains } from '../src/airport.ts';
+import { papiWhiteCount, runwayAxis, runwayContains } from '../src/airport.ts';
 import { trainer } from '../src/flight/aircraft.ts';
 import { FlightClock, fixedStep } from '../src/flight/clock.ts';
 import { neutral, stepFlight } from '../src/flight/dynamics.ts';
@@ -59,6 +59,9 @@ test('all four approaches stay at 1×, touch down within their declared strips a
         state = stepFlight(state, { ...neutral, throttle: -1 }, trainer, ground, fixedStep);
       }
       assert.equal(state.phase, 'ground');
+      const axis = runwayAxis({ runway, end });
+      const touchdown = (state.position[0] - axis.x) * axis.dx + (state.position[2] - axis.z) * axis.dz;
+      assert.ok(touchdown > (runway.thresholdInset ?? 0), 'touchdown before the displaced threshold');
       assert.ok(runwayContains(runway, state.position[0], state.position[2]));
       for (let step = 0; step < 720; step++) {
         state = stepFlight(state, { ...neutral, brake: true }, trainer, ground, fixedStep);
@@ -116,4 +119,37 @@ test('waiting for terrain consumes no simulation step or accumulated wall time',
   assert.equal(clock.requested, 10);
   clock.advance(fixedStep, () => false, () => {});
   assert.equal(clock.steps, 1);
+});
+
+test('Hongqiao preserves chart thresholds and keeps the apron and approach assets on the city terrain', () => {
+  assert.deepEqual(airport.runways.map(({ refs, width, thresholdInset, endInset }) =>
+    [refs.join('/'), width, thresholdInset, endInset]), [
+    ['18L/36R', 45, 100, 100],
+    ['18R/36L', 60, 300, 150],
+  ]);
+  const { apron, approaches, stands, bridges, holds, tower } = airport.details;
+  assert.equal(apron.ref, '263');
+  assert.ok(stands.some(stand => stand.ref === apron.ref));
+  assert.ok(bridges.length >= 8 && holds.length >= 30);
+  const state = airportSpawn(airport, { runway: airport.runways[0], end: 0 }, 'apron');
+  assert.ok(Math.abs(state.heading - 1.5 * Math.PI) < 0.08);
+  assert.ok(Math.abs(heightAt(state.position[0], state.position[2]) - airport.elevation) < 0.01);
+
+  for (const runway of airport.runways) {
+    for (const end of [0, 1]) {
+      const axis = runwayAxis({ runway, end });
+      const entry = approaches[runway.refs[end]];
+      assert.ok(entry.white.length > 45 && entry.papi.length === 4);
+      const first = entry.white[1];
+      const along = (first[0] - axis.x) * axis.dx + (first[2] - axis.z) * axis.dz;
+      assert.ok(Math.abs(along - runway.thresholdInset + 30) < 0.02);
+      for (const [x, y, z] of [...entry.white, ...entry.red ?? [], ...entry.papi]) {
+        assert.ok(Math.abs(heightAt(x, z) - y) < 0.03);
+      }
+    }
+  }
+  assert.ok(Math.abs(heightAt(tower[0], tower[2]) - tower[1]) < 0.03);
+  assert.equal(papiWhiteCount(100 * Math.tan(2 * Math.PI / 180), 100), 0);
+  assert.equal(papiWhiteCount(100 * Math.tan(3 * Math.PI / 180), 100), 2);
+  assert.equal(papiWhiteCount(100 * Math.tan(4 * Math.PI / 180), 100), 4);
 });

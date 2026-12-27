@@ -52,8 +52,28 @@ playwright-cli --session flyhood-07 run-code --filename tools/browser/phase-02.j
 - 首个操作状态前传输约 315 kB，抽样窗口的 P50 均为 16.7 ms。地面滑跑、进近和空中巡航的 P95 分别为 16.9、17.0、17.1 ms，各窗口地表持续可用，无超过 50 ms 的帧。已检查截取的双视角画面中标线、中心线和飞机的相对位置。 [D 滑行道](evidence/07a/taxi.jpg) · [18L 起飞](evidence/07a/takeoff.jpg) · [36L 进近](evidence/07a/approach.jpg)
 - 两次独立构建的地图和报告逐字节一致。上海地图包为 34,052,277 B，增加 40,388 B。更新虹桥附近 15 个瓦片及城市清单，4,981 条地形接缝和 360 个跨瓦片桥面连接通过检查。 [构建摘要](evidence/07a/build.json) · [地图包核验](evidence/07a/package.json)
 
+## 虹桥细节补充
+
+玩家确认基础功能可用，并要求补充机场体验。由一名子 Agent 独立核查航图、航拍与 OSM 锚点。实现采用冻结 OSM、2026 年 CAAC 虹桥机场图和原创几何。费用目标约 12 美元，实时 API 费用不可见。
+
+- CAAC ZSSS AD2.24-1A（图面标示 2026-02-15、EFF2603181600）给出东跑道 45 米宽、阈值及跑道末端各向内 100 米，西跑道 60 米宽、阈值向内 300 米、跑道末端向内 150 米。标线、绿阈值灯、红末端灯和练习出生点采用这些偏移。接触仍覆盖来自 OSM 的完整物理道面。 [CAAC 机场图](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_Airport_CAAC_Chart.png)
+- 四个方向均有进近中心灯与横排灯，配有按视角变化的 PAPI 红白灯。铺面内灯具贴地，铺面外灯具沿 DEM 取样。进近灯制式、排布长度与 PAPI 安装位置为场景估算。已查阅的航图确定了阈值和跑道末端。
+- 从冻结 OSM 提取 149 个编号机位、468 段停机引导线和 37 处等待线。39 座登机桥的连接依据登机口点、停机位与航站楼外缘推定。263 号机坪出生点使用 OSM `node/3335856179` 对齐引导线。东区塔台由 `node/3342630333` 定位，塔身及玻璃舱比例按实拍估算。
+- T2 保留西侧浅银色分叉指廊、屋顶采光带与玻璃幕墙。T1 采用较低灰白轮廓和深色水平窗带。旧照片用于核对塔台外形。照片和航图仅作参考，运行时使用批量生成的几何与程序化纹理。 [机场旅客地图](https://www.shanghaiairport.com/hongqiaoairport4756/index.html) · [2024 虹桥航拍](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_2024_(cropped).jpg) · [东区塔台实拍](https://commons.wikimedia.org/wiki/File:Airport_Shanghai-Hongqiao_1.jpg)
+
+复验时从「菜单」选择「263 号机位 · 机坪」，切换两种镜头，检查编号、引导线、T2 玻璃指廊与登机桥。选择 36L「短五边进近」，在驾驶舱略向下环视可见进近灯，再沿跑道进近并刹停。18L 起飞和 D 滑行道继续使用原复验步骤。
+
+```sh
+playwright-cli --session flyhood-07 run-code --filename tools/browser/phase-07a-details.js
+playwright-cli --session flyhood-07 run-code --filename tools/browser/phase-07a.js
+```
+
+本轮 25 项 TypeScript 测试、15 项 Python 测试、类型检查和生产构建通过。四个方向的练习接地均在内移阈值之后。Chrome 159 在 1080p、DPR 1 下验证双视角、D 滑行道、18L 起飞、36L 落地刹停与地表重试。三个动态窗口的 P95 分别为 18.3、17.9、17.5 ms，无超过 50 ms 的帧，首个可操作状态前传输约 345 kB，运行时请求均同源。上海地图包为 34,137,566 B，增加 85,289 B，两次离线构建逐字节一致。 [验证数据](evidence/07a/details/verification.json) · [起降回归](evidence/07a/details/flight-regression.json)
+
+[263 号机位](evidence/07a/details/stand-263.jpg) · [36L 进近灯和跑道箭头](evidence/07a/details/approach-36l.jpg) · [航站楼与周边俯视](evidence/07a/details/airport-overview.jpg)
+
 ## 取舍与遗留
 
-- 虹桥活动区以 OSM 机场高程标签 3 m 作玩法估算，沿跑道和铺面的局部 DSM 节点进行平整过渡。跑道地形原样本混入地表设施的高度，采用单一地面标高。没有测绘纵断面、移位入口、机场灯光运行或实测制动数据作为依据。
-- 07A 的障碍体覆盖虹桥两座航站楼。全城建筑、桥梁及其他机场构筑物尚未接入飞行碰撞。虹桥地面为轮组支点近似，轮轴与高程接触由单一净空高度计算。
+- 虹桥活动区以 OSM 机场高程标签 3 m 作玩法估算，沿跑道和铺面的局部 DSM 节点进行平整过渡。跑道地形原样本混入地表设施的高度，采用单一地面标高。测绘纵断面、精确灯型及实测制动资料仍待核查。
+- 07A 的障碍体覆盖虹桥两座航站楼。新增登机桥与灯具作为视觉设施。全城建筑、桥梁及其他机场构筑物尚未接入飞行碰撞。虹桥地面为轮组支点近似，轮轴与高程接触由单一净空高度计算。
 - 玩家操控及机场辨识度待人工验收。恢复本阶段时，从本页机场入口及浏览器脚本复跑。收到下一阶段指令后，使用同一构建与模拟路径接入浦东。

@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace,
+  BoxGeometry, CanvasTexture, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace,
 } from 'three';
 import { runwayAxis, type Airport, type Runway } from '../airport';
 
@@ -19,16 +19,28 @@ function runwayTexture(runway: Runway, length: number, anisotropy: number): Canv
   for (const end of [-1, 1]) {
     for (const x of [-2.8, 2.8]) {
       paint.fillStyle = '#3e474554';
-      paint.fillRect(x - 0.6, end * (length / 2 - 265) - 65, 1.2, 130);
+      paint.fillRect(x - 0.6, end * (length / 2 - (runway.thresholdInset ?? 0) - 265) - 65, 1.2, 130);
     }
   }
 
   paint.fillStyle = '#e9e9dd';
   const mark = (x: number, z: number, w: number, l: number) => paint.fillRect(x - w / 2, z - l / 2, w, l);
   for (const side of [-1, 1]) mark(side * (width / 2 - 1.1), 0, 0.75, length - 5);
-  for (let z = -length / 2 + 120; z < length / 2 - 110; z += 60) mark(0, z, 0.9, 30);
+  const inset = runway.thresholdInset ?? 0;
+  for (let z = -length / 2 + inset + 130; z < length / 2 - inset - 120; z += 60) mark(0, z, 0.9, 30);
   for (const end of [-1, 1]) {
-    const edge = end * length / 2;
+    const edge = end * (length / 2 - inset);
+    if (inset) {
+      for (let distance = 42; distance < inset - 14; distance += 55) {
+        const tail = edge + end * (distance + 18), tip = edge + end * distance;
+        mark(0, (tail + tip) / 2, 0.9, 18);
+        paint.beginPath();
+        paint.moveTo(0, tip - end * 5);
+        paint.lineTo(-3.1, tip + end * 2);
+        paint.lineTo(3.1, tip + end * 2);
+        paint.fill();
+      }
+    }
     for (const side of [-1, 1]) {
       for (let index = 0; index < 6; index++) mark(side * (3.2 + index * 2.4), edge - end * 30, 1.4, 25);
       mark(side * 10, edge - end * 285, 3.4, 36);
@@ -83,31 +95,6 @@ export function createAirportRunways(airport: Airport, anisotropy: number): Grou
     }
     strip.add(lights);
     group.add(strip);
-  }
-  const positions: number[] = [];
-  const height = airport.elevation + 0.082;
-  for (const line of airport.taxiLines) {
-    for (let index = 1; index < line.length; index++) {
-      const [x, z] = line[index - 1]!;
-      const [endX, endZ] = line[index]!;
-      const dx = endX - x, dz = endZ - z;
-      const length = Math.hypot(dx, dz);
-      if (length < 0.02) continue;
-      const scale = 0.17 / length;
-      const u = -dz * scale, v = dx * scale;
-      positions.push(
-        x + u, height, z + v, endX + u, height, endZ + v, x - u, height, z - v,
-        endX + u, height, endZ + v, endX - u, height, endZ - v, x - u, height, z - v,
-      );
-    }
-  }
-  if (positions.length) {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-    geometry.computeVertexNormals();
-    group.add(new Mesh(geometry, new MeshStandardMaterial({
-      color: 0xd9b260, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    })));
   }
   return group;
 }
