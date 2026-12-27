@@ -1,6 +1,11 @@
 async page => {
-  const origin = page.url().split('/').slice(0, 3).join('/');
-  const url = `${origin}/?mode=flight&airport=ZSSS&measure=1`;
+  const source = page.url();
+  const origin = source.split('/').slice(0, 3).join('/');
+  const code = source.match(/[?&]airport=([A-Z]{4})(?:&|$)/)?.[1] ?? 'ZSSS';
+  const pudong = code === 'ZSPD';
+  const takeoffRunway = pudong ? '17L' : '18L';
+  const landingRunway = pudong ? '34R' : '36L';
+  const url = `${origin}/?mode=flight&airport=${code}&measure=1`;
   const context = await page.context().browser().newContext({
     viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1,
   });
@@ -12,7 +17,7 @@ async page => {
   const wait = (predicate, arg) => sample.waitForFunction(predicate, arg, { timeout: 32_000 });
   const pause = () => sample.locator('#flight-pause').click();
   const openMenu = () => sample.locator('#flight-menu-toggle').click();
-  const screenshot = name => sample.screenshot({ path: `output/playwright/phase-07a-${name}.jpg`, type: 'jpeg', quality: 86 });
+  const screenshot = name => sample.screenshot({ path: `output/playwright/${pudong ? 'phase-07b' : 'phase-07a'}-${name}.jpg`, type: 'jpeg', quality: 86 });
   let checkpoint = 'load';
   sample.on('request', request => {
     if (!request.url().startsWith(origin + '/')) external.add(request.url());
@@ -65,6 +70,20 @@ async page => {
     assert(environment.visible === 'visible' && first.airport.onRunway && first.readings.height < 0.01,
       'initial runway is not available at the mapped grade');
 
+    if (pudong) {
+      checkpoint = 'Pudong runway selection and apron';
+      await openMenu();
+      const refs = await sample.locator('#flight-runway option').allTextContents();
+      assert(refs.join(' ') === '17L 35R 17R 35L 16R 34L 16L 34R', 'unexpected Pudong runway layout');
+      await sample.locator('#flight-scenario').selectOption('apron');
+      await wait(() => window.flyhoodFlight().airport.ready);
+      assert((await read()).airport.paved && !(await read()).airport.onRunway, 'Pudong apron spawn is not on its pavement');
+      await screenshot('apron-chase');
+      await sample.keyboard.press('v');
+      await screenshot('apron-cockpit');
+      await sample.keyboard.press('v');
+    }
+
     checkpoint = 'taxi and brakes';
     await choose('taxi');
     await sample.keyboard.press('v');
@@ -92,7 +111,7 @@ async page => {
     const taxiStop = await read();
     assert(taxiStop.state.phase === 'ground' && taxiStop.airport.paved, 'taxi did not stop on pavement');
 
-    checkpoint = '18L takeoff';
+    checkpoint = `${takeoffRunway} takeoff`;
     await choose('takeoff');
     await sample.keyboard.press('v');
     await sample.locator('#flight-rate').click();
@@ -108,14 +127,14 @@ async page => {
     await wait(() => window.flyhoodFlight().state.phase === 'airborne');
     await sample.keyboard.up('s');
     const liftoff = await read();
-    assert(liftoff.airport.onRunway && liftoff.rate === 1, 'liftoff was outside 18L or accelerated');
+    assert(liftoff.airport.onRunway && liftoff.rate === 1, 'liftoff was outside the runway or accelerated');
     await wait(() => window.flyhoodFlight().readings.height > 8);
     await screenshot('takeoff');
     const climb = await read();
 
-    checkpoint = '36L approach and stopping';
+    checkpoint = `${landingRunway} approach and stopping`;
     await openMenu();
-    await sample.locator('#flight-runway').selectOption({ label: '36L' });
+    await sample.locator('#flight-runway').selectOption({ label: landingRunway });
     await sample.locator('#flight-scenario').selectOption('approach');
     await wait(() => window.flyhoodFlight().airport.ready);
     await sample.keyboard.press('v');
@@ -131,12 +150,13 @@ async page => {
     const approachFrames = await frames(180);
     await wait(() => window.flyhoodFlight().state.phase === 'ground');
     const touchdown = await read();
-    assert(touchdown.readings.height < 0.01 && touchdown.airport.onRunway && touchdown.rate === 1, 'invalid 36L touchdown');
+    assert(touchdown.readings.height < 0.01 && touchdown.airport.onRunway && touchdown.rate === 1, 'invalid touchdown');
     await sample.keyboard.down('Space');
     await wait(() => window.flyhoodFlight().readings.airspeed === 0);
     await sample.keyboard.up('Space');
     const stopped = await read();
     assert(stopped.airport.onRunway && stopped.state.phase === 'ground', 'landing rolled outside the runway');
+    if (pudong) await screenshot('landing-stop');
 
     checkpoint = 'cruise and reset';
     await choose('cruise');
@@ -155,7 +175,9 @@ async page => {
     const fault = await context.newPage();
     try {
       let failures = 0;
-      await fault.route('**/-16_2.tile', async route => {
+      const [x, , z] = first.state.position;
+      const birthTile = `${Math.floor(x / 1_000)}_${Math.floor(z / 1_000)}.tile`;
+      await fault.route(`**/${birthTile}`, async route => {
         if (failures++ === 0) await route.fulfill({ status: 503, body: 'simulated unavailable tile' });
         else await route.continue();
       });
@@ -177,7 +199,7 @@ async page => {
       height: data.readings.height, steps: data.steps, rate: data.rate,
     });
     return {
-      environment, rollFrames, approachFrames, cruiseFrames,
+      code, takeoffRunway, landingRunway, environment, rollFrames, approachFrames, cruiseFrames,
       taxi: { start: compact(taxiStart), stop: compact(taxiStop) },
       takeoff: { liftoff: compact(liftoff), climb: compact(climb) },
       landing: { approach: compact(approach), touchdown: compact(touchdown), stopped: compact(stopped) },

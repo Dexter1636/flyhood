@@ -12,7 +12,7 @@ import {
 import { polygonShape, type Point, type Rings } from './map-shape';
 import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elevated-roads';
 import { createCityWater, type WaterTime } from './city-water';
-import { createAirportTerminal } from './airport-terminal';
+import { createAirportTerminal, isTerminalFinish, type TerminalFinish } from './airport-terminal';
 import { TerrainGrid } from './terrain-grid';
 import { destinationLandmarks } from './shanghai-destinations';
 import {
@@ -54,7 +54,7 @@ type Building = {
   height: number;
   tone: 0 | 1 | 2 | 3;
   baseDm?: number;
-  terminal?: 0 | 1;
+  terminal?: TerminalFinish;
 };
 
 export type MapTile = ElevatedRoads & {
@@ -99,7 +99,7 @@ export function readMapTile(value: unknown): MapTile {
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
         (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)) &&
-        (building.terminal === undefined || building.terminal === 0 || building.terminal === 1))) {
+        (building.terminal === undefined || isTerminalFinish(building.terminal)))) {
     throw new Error('Invalid map tile geometry.');
   }
   return tile as MapTile;

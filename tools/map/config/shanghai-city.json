@@ -64,6 +64,38 @@
           "tone": 1
         }
       }
+    },
+    "ZSPD": {
+      "name": "上海浦东国际机场",
+      "boundary": ["relation", 19842271],
+      "gradeDm": 38,
+      "runways": {
+        "30923077": ["17L", "35R"],
+        "72403359": ["17R", "35L"],
+        "62208001": ["16R", "34L"],
+        "305030798": ["16L", "34R"]
+      },
+      "taxiStart": [372262032, 0.39],
+      "details": {
+        "parkingRefsOnWays": true,
+        "apronStand": ["way", 1122588493],
+        "approaches": {
+          "17L": { "length": 750, "crossbars": [150, 300], "redSideRows": true, "papi": "left" },
+          "35R": { "length": 750, "crossbars": [150, 300], "redSideRows": true, "papi": "left" },
+          "17R": { "length": 600, "crossbars": [150, 300], "papi": "left" },
+          "35L": { "length": 600, "crossbars": [150, 300], "papi": "left" },
+          "16R": { "length": 750, "crossbars": [150, 300], "redSideRows": true, "papi": "left" },
+          "34L": { "length": 750, "crossbars": [150, 300], "redSideRows": true, "papi": "left" },
+          "16L": { "length": 600, "crossbars": [150, 300], "papi": "left" },
+          "34R": { "length": 600, "crossbars": [150, 300], "papi": "left" }
+        }
+      },
+      "terminals": {
+        "way/41128791": { "height": 26, "tone": 2 },
+        "way/39023151": { "height": 34, "tone": 3 },
+        "way/469939227": { "height": 24, "tone": 3 },
+        "way/727016358": { "height": 24, "tone": 3 }
+      }
     }
   }
 }

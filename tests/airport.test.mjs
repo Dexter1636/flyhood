@@ -10,20 +10,30 @@ import { airportSpawn, allowsAcceleration } from '../src/flight/scenarios.ts';
 import { terminalSweep } from '../src/flight/terminal-contact.ts';
 import { terrainSurface, TerrainUnavailable } from '../src/flight/terrain-contact.ts';
 import { readMapIndex } from '../src/map-index.ts';
+import { containsPoint } from '../src/point-in-polygon.ts';
 import { TerrainGrid } from '../src/terrain-grid.ts';
 
 const base = new URL('../public/maps/shanghai-city-v2/', import.meta.url);
 const { grid, airports } = readMapIndex(JSON.parse(readFileSync(new URL('index.json', base), 'utf8')));
 const airport = airports.get('ZSSS');
+const pudong = airports.get('ZSPD');
 const tiles = new Map();
-function heightAt(x, z) {
+function tileAt(x, z) {
   const entry = grid.at({ x, z });
   if (!entry) return;
   if (!tiles.has(entry.id)) {
-    const { terrainDm } = JSON.parse(gunzipSync(readFileSync(new URL(entry.id + '.tile', base))));
-    tiles.set(entry.id, new TerrainGrid(grid.tileMetres, grid.segments, terrainDm));
+    const tile = JSON.parse(gunzipSync(readFileSync(new URL(entry.id + '.tile', base))));
+    tiles.set(entry.id, { ...tile, terrain: new TerrainGrid(grid.tileMetres, grid.segments, tile.terrainDm) });
   }
-  return tiles.get(entry.id).height(x - entry.bounds[0], z - entry.bounds[1]);
+  return { tile: tiles.get(entry.id), x: x - entry.bounds[0], z: z - entry.bounds[1] };
+}
+function heightAt(x, z) {
+  const local = tileAt(x, z);
+  return local?.tile.terrain.height(local.x, local.z);
+}
+function includesSurface(x, z, surface) {
+  const local = tileAt(x, z);
+  return local?.tile[surface]?.some(rings => containsPoint(rings, local.x, local.z)) ?? false;
 }
 
 test('mapped runway grade, directions, lateral edges and ends agree at both Hongqiao strips', () => {
@@ -49,27 +59,79 @@ test('mapped runway grade, directions, lateral edges and ends agree at both Hong
   }
 });
 
-test('all four approaches stay at 1×, touch down within their declared strips and brake to rest', () => {
-  const ground = terrainSurface(heightAt, grid.tileMetres / grid.segments);
-  for (const runway of airport.runways) {
+for (const [code, airport] of airports) {
+  test(`${code} takeoffs and approaches stay on their strips through liftoff, touchdown and braking`, () => {
+    const ground = terrainSurface(heightAt, grid.tileMetres / grid.segments, {
+      roughGround: (x, z) => !airport.runways.some(runway => runwayContains(runway, x, z)) &&
+        !includesSurface(x, z, 'airportPavement'),
+      water: (x, z) => includesSurface(x, z, 'water'),
+      obstacleSweep: terminalSweep(airport.terminals),
+    });
+    for (const runway of airport.runways) {
+      for (const end of [0, 1]) {
+        let departure = airportSpawn(airport, { runway, end }, 'takeoff');
+        for (let step = 0; departure.phase === 'ground' && step < 1800; step++) {
+          const pitch = Math.hypot(...departure.velocity) > 25 ? 1 : 0;
+          departure = stepFlight(departure, { ...neutral, throttle: 1, pitch }, trainer, ground, fixedStep);
+        }
+        assert.equal(departure.phase, 'airborne');
+        assert.ok(runwayContains(runway, departure.position[0], departure.position[2]));
+
+        let state = airportSpawn(airport, { runway, end }, 'approach');
+        for (let step = 0; state.phase === 'airborne' && step < 1200; step++) {
+          assert.equal(allowsAcceleration(state, ground), false);
+          state = stepFlight(state, { ...neutral, throttle: -1 }, trainer, ground, fixedStep);
+        }
+        assert.equal(state.phase, 'ground');
+        const axis = runwayAxis({ runway, end });
+        const touchdown = (state.position[0] - axis.x) * axis.dx + (state.position[2] - axis.z) * axis.dz;
+        assert.ok(touchdown > (runway.thresholdInset ?? 0), 'touchdown before the displaced threshold');
+        assert.ok(runwayContains(runway, state.position[0], state.position[2]));
+        for (let step = 0; step < 720; step++) {
+          state = stepFlight(state, { ...neutral, brake: true }, trainer, ground, fixedStep);
+        }
+        assert.ok(runwayContains(runway, state.position[0], state.position[2]));
+        assert.equal(Math.hypot(...state.velocity), 0);
+      }
+    }
+  });
+}
+
+test('Pudong separates the coastal water from playable strips and paved practice spawns', () => {
+  assert.deepEqual(pudong.runways.map(runway => runway.refs.join('/')), ['17L/35R', '17R/35L', '16R/34L', '16L/34R']);
+  assert.equal(pudong.terminals.length, 4);
+  assert.ok(pudong.details.stands.some(stand => stand.ref === pudong.details.apron.ref));
+  for (const scenario of ['taxi', 'apron']) {
+    const { position: [x, , z] } = airportSpawn(pudong, { runway: pudong.runways[0], end: 0 }, scenario);
+    assert.equal(heightAt(x, z), pudong.elevation);
+    assert.ok(includesSurface(x, z, 'airportPavement'));
+    assert.ok(!includesSurface(x, z, 'water'));
+  }
+  for (const runway of pudong.runways) {
+    assert.equal(runway.width, 60);
     for (const end of [0, 1]) {
-      let state = airportSpawn(airport, { runway, end }, 'approach');
-      for (let step = 0; state.phase === 'airborne' && step < 1200; step++) {
-        assert.equal(allowsAcceleration(state, ground), false);
-        state = stepFlight(state, { ...neutral, throttle: -1 }, trainer, ground, fixedStep);
-      }
-      assert.equal(state.phase, 'ground');
       const axis = runwayAxis({ runway, end });
-      const touchdown = (state.position[0] - axis.x) * axis.dx + (state.position[2] - axis.z) * axis.dz;
-      assert.ok(touchdown > (runway.thresholdInset ?? 0), 'touchdown before the displaced threshold');
-      assert.ok(runwayContains(runway, state.position[0], state.position[2]));
-      for (let step = 0; step < 720; step++) {
-        state = stepFlight(state, { ...neutral, brake: true }, trainer, ground, fixedStep);
+      const lighting = pudong.details.approaches[runway.refs[end]];
+      for (const [x, y, z] of [...lighting.white, ...lighting.red ?? [], ...lighting.papi]) {
+        assert.ok(Math.abs(heightAt(x, z) - y) < 0.03);
       }
-      assert.ok(runwayContains(runway, state.position[0], state.position[2]));
-      assert.equal(Math.hypot(...state.velocity), 0);
+      for (const along of [1, 125, 600, axis.length / 2, axis.length - 1]) {
+        for (const side of [-29, 0, 29]) {
+          const x = axis.x + axis.dx * along - axis.dz * side;
+          const z = axis.z + axis.dz * along + axis.dx * side;
+          assert.ok(Math.abs(heightAt(x, z) - pudong.elevation) < 0.01 && !includesSurface(x, z, 'water'));
+        }
+      }
     }
   }
+  const coast = terrainSurface(heightAt, grid.tileMetres / grid.segments, {
+    roughGround: () => false, water: (x, z) => includesSurface(x, z, 'water'),
+  });
+  const x = 35000, z = 11500;
+  assert.ok(includesSurface(x, z, 'water'));
+  const flight = airportSpawn(pudong, { runway: pudong.runways[3], end: 1 }, 'approach');
+  const nearWater = { ...flight, position: [x, heightAt(x, z) + trainer.gear.height + 0.01, z] };
+  assert.equal(stepFlight(nearWater, neutral, trainer, coast, fixedStep).impactCause, 'water');
 });
 
 test('swept terrain catches a diagonal ridge between two clear endpoints and rejects unloaded cells', () => {

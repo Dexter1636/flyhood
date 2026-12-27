@@ -23,24 +23,30 @@ def extract_airport_details(elements, bounds, project, config):
         if kind == "holding_position" or re.fullmatch(r"[A-Z0-9-]{1,8}", ref):
             features[kind].append((int(node.get("id")), Point(project(lon, lat)), ref))
 
+    details = config["details"]
     parking = []
+    numbered_lines = []
     for way in elements["way"].values():
         if tags(way).get("aeroway") != "parking_position":
             continue
         line = way_line(way, elements["node"])
         if line is not None and any(bounds[0] <= x <= bounds[2] and bounds[1] <= y <= bounds[3] for x, y in line.coords):
-            parking.append(transform(line, project, interleaved=False))
+            local = transform(line, project, interleaved=False)
+            parking.append(local)
+            ref = tags(way).get("ref", "")
+            if details.get("parkingRefsOnWays") and re.fullmatch(r"[A-Z0-9-]{1,8}", ref):
+                numbered_lines.append((int(way.get("id")), local, ref))
     terminals = []
     for identifier in config["terminals"]:
         kind, key = identifier.split("/")
         outline = feature_polygon(elements[kind][int(key)], elements)
         terminals.append(transform(outline, project, interleaved=False))
-    details = config["details"]
     tower = None
     if tower_id := details.get("tower"):
         node = elements["node"][tower_id]
         tower = project(float(node.get("lon")), float(node.get("lat")))
-    return {"features": features, "parking": parking, "terminals": terminals, "config": details, "tower": tower}
+    return {"features": features, "parking": parking, "numberedLines": numbered_lines,
+            "terminals": terminals, "config": details, "tower": tower}
 
 
 def line_direction(line, point, away_from=None):
@@ -77,9 +83,26 @@ def finish_airport_details(airport, airside, taxiways):
         target = line_direction(line, stop, shell if shell.distance(stop) < 95 else None)
         if target is None:
             continue
-        axis = points([stop.coords[0], target.coords[0]])
-        details["stands"].append({"ref": ref, "axis": axis})
-        stands[node_id] = (stop, target, ref)
+        stands[("node", node_id)] = (stop, target, ref)
+
+    # On some aprons the reference is carried by the whole lead-in way.
+    # Infer its stopping end only where the terminal resolves the direction.
+    for way_id, line, ref in data["numberedLines"]:
+        a, b = Point(line.coords[0]), Point(line.coords[-1])
+        def terminal_distance(point):
+            return min(shell.distance(point) for shell in data["terminals"])
+
+        stop, outer = sorted((a, b), key=terminal_distance)
+        distance = terminal_distance(stop)
+        if not (12 <= distance <= 68 and terminal_distance(outer) - distance >= 7 and safe.covers(stop)):
+            continue
+        if any(other_ref == ref and stop.distance(other) < 30 for other, _, other_ref in stands.values()):
+            continue
+        target = line_direction(line, stop)
+        if target is not None and safe.covers(target):
+            stands[("way", way_id)] = (stop, target, ref)
+    details["stands"] = [{"ref": ref, "axis": points([stop.coords[0], target.coords[0]])}
+                          for stop, target, ref in stands.values()]
 
     for _, point, _ in data["features"]["holding_position"]:
         if not airside.covers(point):
@@ -95,7 +118,7 @@ def finish_airport_details(airport, airside, taxiways):
             details["holds"].append({"axis": points([point.coords[0], target.coords[0]]),
                                      "width": min(24, max(10, round(width * 0.82, 2)))})
 
-    # Passenger gate refs and stand refs are separate systems in Hongqiao.
+    # Passenger gate refs and stand refs can use separate numbering systems.
     # Tie each mapped gate to a paved passenger stand in front of the same terminal.
     gates = data["features"]["gate"]
     used_stands = set()
@@ -118,6 +141,10 @@ def finish_airport_details(airport, airside, taxiways):
             used_stands.add(identifier)
 
     start = data["config"].get("apronStand")
+    if isinstance(start, int):
+        start = ("node", start)
+    elif start is not None:
+        start = tuple(start)
     if start is not None:
         if start not in stands:
             raise ValueError("Airport apron spawn has no paved mapped stand")
