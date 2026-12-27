@@ -288,3 +288,104 @@
   border: 1px solid var(--flight-line);
   border-radius: 5px;
 }
+
+.flight-panel [hidden] { display: none; }
+
+.flight-map-scale-wide { width: 19.23%; }
+.flight-map-target {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 7px;
+  margin-top: 4px;
+  border: 1px solid var(--flight-line);
+  border-radius: 5px;
+  background: var(--flight-glass);
+  color: var(--flight-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.flight-map-target select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  color: var(--flight-ink);
+  font: inherit;
+  background: #29443e;
+  padding: 3px;
+  border-radius: 3px;
+}
+
+.flight-guidance {
+  position: absolute;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 34px);
+  display: grid;
+  gap: 4px;
+  border-radius: 7px;
+  border: 1px solid var(--flight-line);
+  background: var(--flight-glass);
+  padding: 7px 13px;
+  text-align: center;
+}
+.flight-guidance strong { color: #f0ce91; font-size: 12px; }
+.flight-guidance span { font-size: 12px; line-height: 1.5; }
+.flight-guidance.is-starting { padding: 10px 15px; }
+.flight-guidance button {
+  pointer-events: auto;
+  margin: 4px auto 0;
+  padding: 6px 18px;
+  border-radius: 4px;
+  background: #eeca89;
+  color: #213b31;
+  font-weight: 650;
+}
+.flight-guidance button:enabled:hover { background: #ffe1a3; }
+.flight-guidance button:disabled { opacity: 0.55; cursor: default; }
+
+.flight-menu details { grid-column: 1 / -1; }
+.flight-menu summary { cursor: pointer; margin: 4px 0 7px; }
+.flight-menu details label { justify-content: start; margin-top: 7px; }
+.flight-menu details input { accent-color: #eeca89; }
+.flight-menu label + label { margin-top: 6px; }
+
+.flight-dialog {
+  width: min(440px, calc(100% - 36px));
+  padding: 23px 26px 24px;
+  border: 1px solid #b7caba64;
+  border-radius: 11px;
+  pointer-events: auto;
+  background: #192f2b;
+  color: #f6f2e1;
+  box-shadow: 0 14px 50px #0a211b75;
+}
+.flight-dialog::backdrop { background: #0d24225f; }
+.flight-dialog h2 { margin: 0 0 11px; font-size: 27px; font-weight: 650; letter-spacing: -0.035em; }
+.flight-dialog-context { margin: 0 0 5px; color: #bfcec1; font-size: 12px; }
+.flight-score { margin: 0 0 15px; color: #f0ce91; font-weight: 650; font-size: 18px; }
+.flight-score-parts { margin: 0; }
+.flight-score-parts div { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #b7caba39; }
+.flight-score-parts dd { margin: 0; color: #c7d9cc; font-variant-numeric: tabular-nums; text-align: right; }
+.flight-score-feedback { color: #e4dcc2; line-height: 1.65; }
+.flight-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+.flight-dialog-actions button, .flight-dialog-actions a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid #b7caba39;
+  text-decoration: none;
+  font-size: 13px;
+}
+.flight-dialog-actions button:first-child { background: #ecca86; color: #253d31; font-weight: 650; }
+.flight-dialog-actions button:hover, .flight-dialog-actions a:hover { background: #476259; color: #fff8e2; }
+.flight-dialog-actions button:focus-visible, .flight-dialog-actions a:focus-visible { outline: 2px solid #f2d496; outline-offset: 2px; }
+
+@media (max-width: 840px) {
+  .flight-guidance { top: 76px; }
+}

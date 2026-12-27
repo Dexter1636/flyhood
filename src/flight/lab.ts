@@ -3,12 +3,16 @@ import { runwayContains, type RunwayDirection } from '../airport';
 import { terminalSweep } from './terminal-contact';
 import { terrainSurface, TerrainUnavailable } from './terrain-contact';
 import { trainer } from './aircraft';
+import { readGame, airportDestination, landmarks, modes, shanghaiAirports, type Destination } from '../game/config';
+import { createChallenge, type ChallengeResult } from '../game/challenge';
+import { createChallengeDialog } from '../game/result';
+import { gameStore } from '../game/storage';
 import { createFlightAudio } from './audio';
 import type { FlightView } from './camera';
 import { FlightClock, fixedStep, type TimeRate } from './clock';
-import { flightReadings, interpolateFlight, stepFlight, type Controls, type FlightState } from './dynamics';
+import { flightReadings, interpolateFlight, stepFlight, type Controls, type FlightState, type Touchdown } from './dynamics';
 import { createMinimap } from './minimap';
-import { allowsAcceleration, airportSpawn, scenarioNames, spawns, surface as trainingSurface, type Scenario } from './scenarios';
+import { allowsAcceleration, airportSpawn, riverSpawn, scenarioNames, spawns, surface as trainingSurface, type Scenario } from './scenarios';
 import { createFlightScene } from './scene';
 import './lab.css';
 
@@ -32,36 +36,39 @@ function compassMarks(): string {
 
 export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams): Promise<void> {
   const measure = query.has('measure');
-  const airportId = query.get('airport');
+  const game = query.get('mode') === 'play' ? readGame(query) : undefined;
+  const airportId = game ? game.airport : query.get('airport');
+  const store = game && gameStore();
+  const variant = game?.mode === 'takeoff' || game?.mode === 'landing' ? game.mode : undefined;
   const url = new URL(`${import.meta.env.BASE_URL}maps/shanghai-city-v2/`, location.href);
   const waterTime = { value: 0 };
-  let city;
-  if (airportId) {
-    const map = await MapStream.open(url, { loadRadius: 2700, waterTime });
-    const airport = map.airports.get(airportId);
-    if (!airport) throw new Error('Airport is unavailable in this city package.');
-    city = { map, airport };
-  }
-  const apron = city?.airport.details?.apron;
-  const directions: RunwayDirection[] = city?.airport.runways.flatMap(runway => [
+  const map = game || airportId ? await MapStream.open(url, { loadRadius: 2700, waterTime }) : undefined;
+  const airport = airportId ? map?.airports.get(airportId) : undefined;
+  if (airportId && !airport) throw new Error('Airport is unavailable in this city package.');
+  const airfields = game && map ? [...map.airports.values()] : airport ? [airport] : [];
+  const toDirections = (field: typeof airport) => field?.runways.flatMap(runway => [
     { runway, end: 0 as const }, { runway, end: 1 as const },
   ]) ?? [];
-  const map = city?.map;
-  const airport = city?.airport;
-  const runwayAt = (x: number, z: number) => airport?.runways.find(runway => runwayContains(runway, x, z));
+  const directions: RunwayDirection[] = toDirections(airport);
+  const challengeRef = variant && game?.airport ? shanghaiAirports[game.airport][variant] : undefined;
+  const challengeRunway = directions.find(({ runway, end }) => runway.refs[end] === challengeRef);
+  if (variant && !challengeRunway) throw new Error('Challenge runway is unavailable.');
+  const apron = airport?.details?.apron;
+  const strips = airfields.flatMap(field => field.runways);
+  const runwayAt = (x: number, z: number) => strips.find(runway => runwayContains(runway, x, z));
   const pavedAt = (x: number, z: number) => !!runwayAt(x, z) || (map?.surfaceIncludes(x, z, 'airportPavement') ?? false);
-  const surface = map && airport ? terrainSurface((x, z) => map.terrainAt({ x, z }), map.terrainStep, {
+  const surface = map ? terrainSurface((x, z) => map.terrainAt({ x, z }), map.terrainStep, {
     roughGround: (x, z) => !pavedAt(x, z),
     water: (x, z) => map.surfaceIncludes(x, z, 'water'),
-    obstacleSweep: terminalSweep(airport.terminals),
+    obstacleSweep: terminalSweep(airfields.flatMap(field => field.terminals)),
   }) : trainingSurface;
-  const scene = createFlightScene(viewport, measure, surface, city);
+  const scene = createFlightScene(viewport, measure, surface, map && { map, airports: airfields });
   const audio = createFlightAudio(measure);
   document.body.classList.add('flight-lab');
-  viewport.setAttribute('aria-label', airport?.name ?? '飞行试验场三维场景');
+  viewport.setAttribute('aria-label', airport?.name ?? (game ? '上海三维飞行场景' : '飞行试验场三维场景'));
   const panel = document.createElement('section');
   panel.className = 'flight-panel';
-  panel.setAttribute('aria-label', airport?.name ?? '飞行试验场');
+  panel.setAttribute('aria-label', airport?.name ?? (game ? '上海自由飞行' : '飞行试验场'));
   panel.innerHTML = `
     <div class="flight-hud">
       <div class="flight-telemetry" aria-label="飞行读数" aria-live="off">
@@ -84,32 +91,45 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
           <button type="button" id="flight-rate">1×</button>
         </div>
         <p id="flight-alert" role="status" hidden></p>
-        ${airport ? '<button type="button" class="flight-retry" id="flight-retry" hidden>重试加载地图</button>' : ''}
+        ${map ? '<button type="button" class="flight-retry" id="flight-retry" hidden>重试加载地图</button>' : ''}
       </div>
     </div>
+    ${game ? `<div id="flight-guidance" class="flight-guidance">
+      <strong id="flight-activity"></strong>
+      <span id="flight-instruction"></span>
+      <button type="button" id="flight-start" disabled>开始飞行</button>
+    </div>` : ''}
     <div class="flight-minimap">
       <div class="flight-map-frame">
-        <canvas id="flight-minimap" width="352" height="352" role="img" aria-label="北向上的跑道图，中央箭头表示飞机与航向"></canvas>
+        <canvas id="flight-minimap" width="352" height="352" role="img" aria-label="北向上的小地图，中央箭头表示飞机与航向"></canvas>
         <span class="flight-map-north" aria-hidden="true">N</span>
-        <span class="flight-map-scale" aria-hidden="true">1 km</span>
+        <span class="flight-map-scale${game && !airport ? ' flight-map-scale-wide' : ''}" aria-hidden="true">1 km</span>
       </div>
       ${airport ? '<div class="flight-map-distance"><strong id="flight-airfield"></strong><span id="flight-surface-label"></span></div>' : ''}
-      <div class="flight-map-distance">距跑道中心 <output id="flight-runway-distance" aria-live="off"></output></div>
-      ${airport ? '<a class="flight-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>' : ''}
+      ${game ? '<label class="flight-map-target" id="flight-target" hidden><span>目的地</span><select id="flight-destination"></select></label>' : ''}
+      <div class="flight-map-distance" id="flight-nav-row"><span id="flight-nav-label">距跑道中心</span> <output id="flight-runway-distance" aria-live="off"></output></div>
+      ${map ? '<a class="flight-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>' : ''}
     </div>
     <div class="flight-dock">
-      <section id="flight-menu" class="flight-menu" aria-label="试飞菜单" hidden>
-        ${airport ? `<label>跑道 <select id="flight-runway">
+      <section id="flight-menu" class="flight-menu" aria-label="${game ? '飞行菜单' : '试飞菜单'}" hidden>
+        ${airport && !variant ? `<label>跑道 <select id="flight-runway">
           ${directions.map(({ runway, end }, index) => `<option value="${index}">${runway.refs[end]}</option>`).join('')}
         </select></label>` : ''}
-        <label>出生点 <select id="flight-scenario">
+        <label${variant || (game && !airport) ? ' hidden' : ''}>出生点 <select id="flight-scenario">
           ${Object.entries(airport ? { ...scenarioNames, taxi: '滑行道练习', ...(apron ? { apron: `${apron.ref} 号机位 · 机坪` } : {}) } : scenarioNames).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
         </select></label>
         <div class="flight-menu-actions">
-          <button type="button" id="flight-view"></button>
+          ${game ? `<button type="button" id="flight-continue">继续飞行</button>
+          <button type="button" id="flight-reset">重新开始</button>
+          <a href="./${measure ? '?measure=1' : ''}" id="flight-home">返回主菜单</a>
+          <details><summary>设置</summary>
+            <button type="button" id="flight-view"></button>
+            <button type="button" id="flight-sound" aria-pressed="true">声音</button>
+            <label><input type="checkbox" id="flight-hints">操作提示</label>
+          </details>` : `<button type="button" id="flight-view"></button>
           <button type="button" id="flight-sound" aria-pressed="true">声音</button>
           <button type="button" id="flight-reset">重置</button>
-          <a href="${airport ? '?map=city' : './'}">上海观察</a>
+          <a href="${airport ? '?map=city' : './'}">上海观察</a>`}
         </div>
       </section>
       <div class="flight-controls">
@@ -130,13 +150,36 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const airportLabel = panel.querySelector<HTMLElement>('#flight-airfield');
   const surfaceLabel = panel.querySelector<HTMLElement>('#flight-surface-label');
   const retry = panel.querySelector<HTMLButtonElement>('#flight-retry');
-  const selectedRunway = () => directions[Number(runway?.value ?? 0)]!;
+  const selectedRunway = () => challengeRunway ?? directions[Number(runway?.value ?? 0)]!;
+  if (game) scenario.value = variant === 'landing' ? 'approach'
+    : variant === 'takeoff' || game.spawn === 'river' || (game.spawn === 'apron' && !apron) ? 'takeoff' : game.spawn;
   const rate = panel.querySelector<HTMLButtonElement>('#flight-rate')!;
   const menu = panel.querySelector<HTMLElement>('#flight-menu')!;
   const menuToggle = panel.querySelector<HTMLButtonElement>('#flight-menu-toggle')!;
+  const guide = panel.querySelector<HTMLElement>('#flight-guidance');
+  const activity = panel.querySelector<HTMLElement>('#flight-activity');
+  const instruction = panel.querySelector<HTMLElement>('#flight-instruction');
+  const startButton = panel.querySelector<HTMLButtonElement>('#flight-start');
+  const resumeButton = panel.querySelector<HTMLButtonElement>('#flight-continue');
+  const hints = panel.querySelector<HTMLInputElement>('#flight-hints');
+  const destinationControl = panel.querySelector<HTMLSelectElement>('#flight-destination');
+  const destinationRow = panel.querySelector<HTMLElement>('#flight-target');
+  const navRow = panel.querySelector<HTMLElement>('#flight-nav-row')!;
+  const navLabel = panel.querySelector<HTMLElement>('#flight-nav-label')!;
+  const destinations = game ? [...landmarks, ...airfields.map(airportDestination)] : [];
+  let destination: Destination | undefined = game?.spawn === 'river' ? destinations[0] : undefined;
+  if (destinationControl) {
+    destinationControl.replaceChildren(new Option('无目的地', ''), ...destinations.map(({ name }, index) => new Option(name, String(index))));
+    destinationControl.value = destination ? '0' : '';
+    destinationControl.addEventListener('change', () => {
+      destination = destinationControl.value === '' ? undefined : destinations[Number(destinationControl.value)];
+      destinationControl.blur();
+    });
+  }
   const minimap = createMinimap(
     panel.querySelector<HTMLCanvasElement>('#flight-minimap')!, panel.querySelector<HTMLOutputElement>('#flight-runway-distance')!,
-    airport ? selectedRunway : undefined, directions.filter(direction => direction.end === 0),
+    airport ? selectedRunway : undefined, (game ? airfields.flatMap(toDirections) : directions).filter(direction => direction.end === 0),
+    game && map ? { map, points: destinations, target: () => destination } : undefined,
   );
   const pause = panel.querySelector<HTMLButtonElement>('#flight-pause')!;
   const brakeHint = panel.querySelector<HTMLSpanElement>('#flight-brake')!;
@@ -158,15 +201,34 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const clock = new FlightClock();
   function spawn(): ReturnType<typeof airportSpawn> {
     const id = scenario.value as Scenario | 'taxi' | 'apron';
-    return airport ? airportSpawn(airport, selectedRunway(), id) : spawns[id as Scenario];
+    return airport ? airportSpawn(airport, selectedRunway(), id) : game ? riverSpawn : spawns[id as Scenario];
   }
 
   let current = spawn();
   let previous = current;
   let alpha = 0;
   let paused = true;
-  let view: FlightView = 'chase';
-  let muted = false;
+  let view: FlightView = store?.settings.view ?? 'chase';
+  let muted = store?.settings.muted ?? false;
+  let starting = !!game;
+  let freeContinuation = false;
+  function newChallenge() {
+    return variant && challengeRunway && airport && !freeContinuation
+      ? createChallenge(variant, challengeRunway, airport.elevation) : undefined;
+  }
+  let challenge = newChallenge();
+  audio.setMuted(muted);
+  sound.setAttribute('aria-pressed', String(!muted));
+  if (hints) hints.checked = store?.settings.hints ?? true;
+  const homeHref = `./${measure ? '?measure=1' : ''}`;
+  const showResult = variant && game?.airport && airport && challengeRef
+    ? createChallengeDialog(panel, variant, `${airport.name} · ${challengeRef}`,
+      `?choose=${variant}&airport=${game.airport}${measure ? '&measure=1' : ''}`,
+      { retry: () => { restart(); startButton?.focus(); }, free: () => {
+        freeContinuation = true;
+        challenge = undefined;
+        togglePause();
+      } }) : undefined;
   let snapCamera = true;
   let lastFrame = performance.now();
   let lastReadout = -Infinity;
@@ -191,6 +253,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   function restart(): void {
     current = spawn();
     blocked = undefined;
+    starting = !!game;
+    challenge = newChallenge();
     previous = current;
     snapCamera = true;
     scene.center();
@@ -211,8 +275,11 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   }
 
   function togglePause(): void {
-    if (current.phase === 'impact' || !terrainReady()) return;
-    if (paused) unlockAudio();
+    if (current.phase === 'impact' || challenge?.result || !terrainReady()) return;
+    if (paused) {
+      starting = false;
+      unlockAudio();
+    }
     setPaused(!paused);
   }
 
@@ -230,6 +297,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
 
   function toggleView(): void {
     view = view === 'chase' ? 'cockpit' : 'chase';
+    store?.update({ view });
     scene.center();
     updateViewButton();
     lastReadout = -Infinity;
@@ -239,7 +307,10 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     if (open === !menu.hidden) return;
     menu.hidden = !open;
     menuToggle.setAttribute('aria-expanded', String(open));
-    if (open) scenario.focus();
+    if (open) {
+      if (game) setPaused(true);
+      (resumeButton && !resumeButton.disabled ? resumeButton : game ? reset : scenario).focus();
+    }
     else if (restoreFocus) menuToggle.focus();
     else if (document.activeElement instanceof HTMLElement && menu.contains(document.activeElement)) {
       document.activeElement.blur();
@@ -284,14 +355,14 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   });
 
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || panel.querySelector('dialog[open]')) return;
     if (event.code === 'Escape' && !event.repeat) {
       event.preventDefault();
       if (menu.hidden) togglePause();
       else setMenu(false, true);
       return;
     }
-    if (event.target instanceof HTMLSelectElement) return;
+    if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
     if (event.code === 'KeyV' && !event.repeat) {
       event.preventDefault();
       toggleView();
@@ -320,6 +391,33 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     }
   });
   menuToggle.addEventListener('click', () => setMenu(menu.hidden, true));
+  function resume(): void {
+    setMenu(false);
+    if (paused) togglePause();
+  }
+  startButton?.addEventListener('click', resume);
+  resumeButton?.addEventListener('click', resume);
+  hints?.addEventListener('change', () => {
+    store?.update({ hints: hints.checked });
+    updateReadout();
+  });
+  if (game) {
+    const exit = document.createElement('dialog');
+    exit.className = 'flight-dialog';
+    exit.setAttribute('aria-labelledby', 'flight-exit-title');
+    exit.innerHTML = `<h2 id="flight-exit-title">放弃本次挑战？</h2>
+      <div class="flight-dialog-actions"><button type="button" autofocus>留在挑战</button>
+      <a href="${homeHref}">返回主菜单</a></div>`;
+    panel.append(exit);
+    exit.querySelector('button')!.addEventListener('click', () => exit.close());
+    panel.querySelector('#flight-home')!.addEventListener('click', event => {
+      if (!challenge || challenge.result) return;
+      event.preventDefault();
+      setMenu(false);
+      exit.showModal();
+    });
+    exit.addEventListener('close', () => menuToggle.focus());
+  }
   pause.addEventListener('click', () => {
     togglePause();
     pause.blur();
@@ -330,6 +428,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   });
   sound.addEventListener('click', () => {
     muted = !muted;
+    store?.update({ muted });
     audio.setMuted(muted);
     if (!muted) unlockAudio();
     sound.setAttribute('aria-pressed', String(!muted));
@@ -362,7 +461,9 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     if (pause.textContent !== state) pause.textContent = state;
     pause.title = paused ? '继续飞行' : '暂停飞行';
     pause.setAttribute('aria-label', `${state}，${pause.title}`);
-    pause.disabled = current.phase === 'impact' || !terrainReady();
+    pause.disabled = current.phase === 'impact' || !!challenge?.result || !terrainReady();
+    if (startButton) startButton.disabled = pause.disabled;
+    if (resumeButton) resumeButton.disabled = pause.disabled;
 
     const selected = `${clock.requested}×`;
     if (rate.textContent !== selected) rate.textContent = selected;
@@ -398,6 +499,23 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       if (surfaceLabel.textContent !== groundLabel) surfaceLabel.textContent = groundLabel;
     }
     const stallPrompt = (readings?.angleOfAttack ?? 0) >= 0 ? '降低机头以恢复空速' : '抬高机头以减小负迎角';
+    if (guide && activity && instruction && startButton) {
+      const controlsTip = current.phase === 'ground' ? 'R 加油 · A / D 转向 · 空格刹车'
+        : 'W / S 调俯仰 · A / D 转向 · V 切换视角';
+      const detail = (store?.settings.hints && (challenge?.prompt(current) ?? (starting ? controlsTip : ''))) || '';
+      const activeLabel = challenge && variant ? `${modes[variant].title} · ${challengeRef}` : modes.free.title;
+      guide.hidden = (!starting && (!challenge || !detail)) || !!challenge?.result;
+      guide.classList.toggle('is-starting', starting);
+      if (activity.textContent !== activeLabel) activity.textContent = activeLabel;
+      const message = starting && !ready ? '正在准备出生点地表…' : detail;
+      if (instruction.textContent !== message) instruction.textContent = message;
+      instruction.hidden = !message;
+      startButton.hidden = !starting;
+      if (destinationRow) destinationRow.hidden = !!challenge;
+      navRow.hidden = !!game && !airport && !destination;
+      const label = destination ? '' : '距跑道中心';
+      if (navLabel.textContent !== label) navLabel.textContent = label;
+    }
     const outside = map?.outside || (blocked && (map?.outsideTerrain(blocked) ?? false));
     const failures = map?.failures.length ?? 0;
     if (retry) retry.hidden = !failures;
@@ -416,6 +534,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     lastFrame = now;
     const before = clock.seconds;
     let landed = false;
+    let outcome: ChallengeResult | undefined;
     if (map) {
       waterTime.value = now / 1000;
       map.update(atAircraft(), blocked && !map.outsideTerrain(blocked) ? blocked : undefined);
@@ -425,8 +544,9 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       const controls = readControls();
       alpha = clock.advance(elapsed, () => allowsAcceleration(current, surface), () => {
         let next: FlightState;
+        let touchdown: Touchdown | undefined;
         try {
-          next = stepFlight(current, controls, trainer, surface, fixedStep);
+          next = stepFlight(current, controls, trainer, surface, fixedStep, contact => { touchdown = contact; });
         } catch (error) {
           if (!(error instanceof TerrainUnavailable)) throw error;
           blocked = error.point;
@@ -436,13 +556,21 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
         previous = current;
         current = next;
         landed ||= previous.phase === 'airborne' && current.phase === 'ground';
-        return current.phase !== 'impact';
+        outcome = challenge?.step(previous, current, touchdown);
+        return !outcome && current.phase !== 'impact';
       });
       brakeHint.classList.toggle('is-braking', controls.brake && current.phase === 'ground');
       if (current.phase === 'impact') setPaused(true);
     }
 
     if (landed) audio.touchdown();
+    if (outcome) {
+      setMenu(false);
+      setPaused(true);
+      const best = 'score' in outcome && game?.airport && variant
+        ? store?.record(game.airport, variant, outcome.score) : false;
+      showResult?.(outcome, best);
+    }
     if (now - lastReadout >= 80) {
       updateReadout();
       lastReadout = now;
@@ -478,6 +606,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
           onRunway: Boolean(runwayAt(current.position[0], current.position[2])),
           paved: pavedAt(current.position[0], current.position[2]), tiles: map?.loadedCount },
         render: scene.metrics(), view, audio: audio.metrics(),
+        terrainReady: terrainReady(), challenge: challenge?.result, mode: challenge ? variant : game ? 'free' : 'lab',
       }),
     });
   }

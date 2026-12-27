@@ -131,7 +131,7 @@ function makeRunwayTexture(width: number, length: number, renderer: WebGLRendere
 }
 
 export function createFlightScene(viewport: HTMLElement, measure: boolean, surface: FlightSurface,
-  city?: { map: MapStream; airport: Airport }) {
+  city?: { map: MapStream; airports: readonly Airport[] }) {
   const haze = new Color(0xbad0d3);
   const scene = new Scene();
   scene.background = haze;
@@ -201,12 +201,21 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
   }
 
   const backdrop = city && createGround(city.map.backdropHeight);
-  const lighting = city && createAirportLighting(city.airport);
-  if (city && backdrop && lighting) {
+  const airfields = city?.airports.map(airport => ({
+    airport, visual: undefined as ReturnType<typeof createAirfield> | undefined,
+  }));
+
+  function createAirfield(airport: Airport) {
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    scene.add(backdrop, city.map.group, lighting.group,
-      createAirportApron(city.airport, anisotropy), createAirportRunways(city.airport, anisotropy));
-  } else addTrainingField();
+    const lighting = createAirportLighting(airport);
+    const group = new Group();
+    group.add(lighting.group, createAirportApron(airport, anisotropy), createAirportRunways(airport, anisotropy));
+    scene.add(group);
+    return { group, lighting };
+  }
+
+  if (city && backdrop) scene.add(backdrop, city.map.group);
+  else addTrainingField();
 
   const shadow = new Mesh(
     new CircleGeometry(1, 20),
@@ -268,7 +277,15 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
 
       updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap, now, city && (point => city.map.terrainAt(point)));
       if (backdrop) backdrop.position.set(camera.position.x, backdrop.position.y, camera.position.z);
-      lighting?.update([camera.position.x, camera.position.y, camera.position.z]);
+      for (const field of airfields ?? []) {
+        const [x, z] = field.airport.taxi[0];
+        const here = Math.hypot(camera.position.x - x, camera.position.z - z) < 8500;
+        if (here) {
+          field.visual ??= createAirfield(field.airport);
+          field.visual.lighting.update([camera.position.x, camera.position.y, camera.position.z]);
+        }
+        if (field.visual) field.visual.group.visible = here;
+      }
       sky.position.copy(camera.position);
       renderer.render(scene, camera);
     },

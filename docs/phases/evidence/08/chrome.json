@@ -1,0 +1,206 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1
+  },
+  "homeBytes": 161325,
+  "riverBytes": 578621,
+  "cityFrames": {
+    "frames": 180,
+    "p50Ms": 16.699999999999818,
+    "p95Ms": 16.799999999999955,
+    "maxMs": 17.5,
+    "over50Ms": 0,
+    "maxDrawCalls": 232,
+    "maxTriangles": 193992,
+    "missing": 0
+  },
+  "selectedDestination": "121° · 16.5 km",
+  "airportSpawns": {
+    "ZSSS": [
+      -16377.97,
+      4.18,
+      4399.06
+    ],
+    "ZSPD": [
+      29238.33,
+      4.9799999999999995,
+      10252.07
+    ]
+  },
+  "results": [
+    {
+      "airport": "ZSSS",
+      "mode": "takeoff",
+      "runway": "18L",
+      "challenge": {
+        "components": [
+          {
+            "name": "离地对中",
+            "max": 40,
+            "points": 40,
+            "value": "距中心线 0.0 m"
+          },
+          {
+            "name": "爬升稳定",
+            "max": 60,
+            "points": 55,
+            "value": "连续爬升 16.5 s"
+          }
+        ],
+        "score": 95,
+        "feedback": "对中和爬升都很稳定。下次可以在离地后继续保持这个姿态。"
+      },
+      "simSeconds": 40.88333333333333,
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999818,
+        "p95Ms": 17,
+        "maxMs": 17.600000000000136,
+        "over50Ms": 0,
+        "maxDrawCalls": 156,
+        "maxTriangles": 131519,
+        "missing": 0
+      }
+    },
+    {
+      "airport": "ZSSS",
+      "mode": "landing",
+      "runway": "36R",
+      "challenge": {
+        "components": [
+          {
+            "name": "接地下沉率",
+            "max": 35,
+            "points": 14,
+            "value": "2.8 m/s"
+          },
+          {
+            "name": "接地空速",
+            "max": 20,
+            "points": 20,
+            "value": "62 kt"
+          },
+          {
+            "name": "接地对中",
+            "max": 30,
+            "points": 30,
+            "value": "距中心线 0.0 m"
+          },
+          {
+            "name": "刹停控制",
+            "max": 15,
+            "points": 15,
+            "value": "距跑道尽头 3070 m"
+          }
+        ],
+        "score": 79,
+        "feedback": "接地前轻柔抬头，减小下降率。"
+      },
+      "simSeconds": 23.166666666666668,
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999818,
+        "p95Ms": 16.799999999999955,
+        "maxMs": 17.600000000000136,
+        "over50Ms": 0,
+        "maxDrawCalls": 168,
+        "maxTriangles": 150588,
+        "missing": 0
+      }
+    },
+    {
+      "airport": "ZSPD",
+      "mode": "takeoff",
+      "runway": "17L",
+      "challenge": {
+        "components": [
+          {
+            "name": "离地对中",
+            "max": 40,
+            "points": 40,
+            "value": "距中心线 0.0 m"
+          },
+          {
+            "name": "爬升稳定",
+            "max": 60,
+            "points": 55,
+            "value": "连续爬升 16.5 s"
+          }
+        ],
+        "score": 95,
+        "feedback": "对中和爬升都很稳定。下次可以在离地后继续保持这个姿态。"
+      },
+      "simSeconds": 40.88333333333333,
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999818,
+        "p95Ms": 17.199999999999932,
+        "maxMs": 17.59999999999991,
+        "over50Ms": 0,
+        "maxDrawCalls": 148,
+        "maxTriangles": 164512,
+        "missing": 0
+      }
+    },
+    {
+      "airport": "ZSPD",
+      "mode": "landing",
+      "runway": "35R",
+      "challenge": {
+        "components": [
+          {
+            "name": "接地下沉率",
+            "max": 35,
+            "points": 27,
+            "value": "1.7 m/s"
+          },
+          {
+            "name": "接地空速",
+            "max": 20,
+            "points": 20,
+            "value": "60 kt"
+          },
+          {
+            "name": "接地对中",
+            "max": 30,
+            "points": 30,
+            "value": "距中心线 0.0 m"
+          },
+          {
+            "name": "刹停控制",
+            "max": 15,
+            "points": 15,
+            "value": "距跑道尽头 3763 m"
+          }
+        ],
+        "score": 92,
+        "feedback": "接地前轻柔抬头，减小下降率。"
+      },
+      "simSeconds": 23.75,
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.600000000000136,
+        "p95Ms": 17.09999999999991,
+        "maxMs": 17.600000000000136,
+        "over50Ms": 0,
+        "maxDrawCalls": 135,
+        "maxTriangles": 151819,
+        "missing": 0
+      }
+    }
+  ],
+  "personalBest": "跑道 35R · 个人最佳 92 分",
+  "excursion": true,
+  "legacyLinks": true,
+  "reset": true,
+  "continued": true,
+  "retry": true,
+  "external": [],
+  "errors": []
+}

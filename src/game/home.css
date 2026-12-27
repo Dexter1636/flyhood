@@ -1,0 +1,120 @@
+.game-home {
+  background: #142c2a;
+  color: #fcf4dc;
+}
+
+.game-home main {
+  overflow: auto;
+  background: linear-gradient(90deg, #142926 4%, #142926f0 24%, #13292670 52%, #152c2820 76%),
+    linear-gradient(0deg, #122925b5, transparent 32%),
+    url('./shanghai-cover.jpg') calc(50% + 7vw) center / cover no-repeat #2d4d4c;
+}
+
+.home-content {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(36px, 5vw, 88px) 0 74px clamp(24px, 7vw, 128px);
+}
+
+.home-brand h1 {
+  font-size: clamp(66px, 9.2vw, 170px);
+  letter-spacing: -0.068em;
+  margin-left: -0.05em;
+  line-height: 0.88;
+}
+
+.home-brand p {
+  margin: 18px 0 0;
+  color: #edd4a1;
+  font-size: clamp(18px, 1.65vw, 31px);
+  font-style: italic;
+  letter-spacing: -0.035em;
+}
+
+.home-flight {
+  width: min(380px, calc(100vw - 52px));
+  margin-top: clamp(28px, 6vh, 66px);
+}
+
+.home-modes { margin: 0; padding: 0; border: 0; }
+.home-modes legend {
+  padding: 0 0 10px;
+  color: #b5cbbf;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+
+.home-modes label {
+  display: grid;
+  position: relative;
+  grid-template-columns: 12px 1fr;
+  align-items: center;
+  gap: 4px 13px;
+  padding: 12px 14px;
+  border: 1px solid #bbcfbc31;
+  border-radius: 7px;
+  margin-bottom: 7px;
+  background: #213934cf;
+  cursor: pointer;
+}
+
+.home-modes label:hover { background: #304d43; }
+.home-modes label:has(:checked) {
+  border-color: #eeca85a0;
+  background: #334a3e;
+}
+
+.home-modes input { accent-color: #f4d08b; margin: 0; }
+.home-modes strong { font-size: 17px; font-weight: 650; }
+.home-modes span { grid-column: 2; color: #c8d9cc; font-size: 12px; line-height: 1.4; }
+
+.home-options {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 7px 10px;
+  align-items: center;
+  margin-top: 17px;
+  font-size: 13px;
+  color: #d0dfd3;
+}
+
+.home-options select, .home-start {
+  font: inherit;
+  border: 1px solid #b3ccbe53;
+  border-radius: 6px;
+}
+
+.home-options select {
+  min-height: 35px;
+  padding: 5px 10px;
+  background: #203932;
+  color: #fcf4dc;
+}
+
+.home-runway { margin: 8px 0 0 58px; color: #dfcfaa; font-size: 12px; }
+.home-start {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 17px;
+  padding: 11px 15px;
+  color: #20342c;
+  border-color: #ffe5b1;
+  background: #ebc682;
+  font-size: 16px;
+  font-weight: 750;
+}
+.home-start:hover, .home-start:focus-visible { background: #ffe1a3; }
+
+.home-links {
+  position: fixed;
+  right: 24px;
+  bottom: 18px;
+  display: flex;
+  gap: 16px;
+  color: #e2ecdf;
+  font-size: 11px;
+  text-shadow: 0 1px 3px #142824;
+}

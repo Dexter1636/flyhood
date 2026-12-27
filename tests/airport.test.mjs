@@ -6,7 +6,7 @@ import { papiWhiteCount, runwayAxis, runwayContains } from '../src/airport.ts';
 import { trainer } from '../src/flight/aircraft.ts';
 import { FlightClock, fixedStep } from '../src/flight/clock.ts';
 import { neutral, stepFlight } from '../src/flight/dynamics.ts';
-import { airportSpawn, allowsAcceleration } from '../src/flight/scenarios.ts';
+import { airportSpawn, allowsAcceleration, riverSpawn } from '../src/flight/scenarios.ts';
 import { terminalSweep } from '../src/flight/terminal-contact.ts';
 import { terrainSurface, TerrainUnavailable } from '../src/flight/terrain-contact.ts';
 import { readMapIndex } from '../src/map-index.ts';
@@ -96,6 +96,15 @@ for (const [code, airport] of airports) {
     }
   });
 }
+
+test('the city free-flight spawn and its opening path are over the Huangpu river', () => {
+  for (const seconds of [0, 5, 10, 15]) {
+    const x = riverSpawn.position[0] + seconds * riverSpawn.velocity[0];
+    const z = riverSpawn.position[2] + seconds * riverSpawn.velocity[2];
+    assert.ok(includesSurface(x, z, 'water'));
+    assert.ok(riverSpawn.position[1] - heightAt(x, z) > 300);
+  }
+});
 
 test('Pudong separates the coastal water from playable strips and paved practice spawns', () => {
   assert.deepEqual(pudong.runways.map(runway => runway.refs.join('/')), ['17L/35R', '17R/35L', '16R/34L', '16L/34R']);

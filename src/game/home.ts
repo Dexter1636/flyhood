@@ -1,0 +1,83 @@
+import { freeSpawns, modes, readAirport, readMode, shanghaiAirports } from './config';
+import { gameStore } from './storage';
+import './home.css';
+
+export function showHome(query: URLSearchParams): void {
+  const main = document.querySelector('main')!;
+  document.body.classList.add('game-home');
+  main.innerHTML = `
+    <div class="home-content">
+      <div class="home-brand">
+        <h1>Flyhood</h1>
+        <p>Your city. Your sky.</p>
+      </div>
+      <form class="home-flight" method="get">
+        <input type="hidden" name="mode" value="play">
+        <fieldset class="home-modes">
+          <legend>选择玩法</legend>
+          ${Object.entries(modes).map(([id, { title, description }]) => `
+            <label>
+              <input type="radio" name="activity" value="${id}">
+              <strong>${title}</strong>
+              <span>${description}</span>
+            </label>`).join('')}
+        </fieldset>
+        <div class="home-options">
+          <label for="home-airport">出发地</label>
+          <select id="home-airport" name="airport">
+            <option value="">黄浦江观景</option>
+            ${Object.entries(shanghaiAirports).map(([id, { name }]) => `<option value="${id}">${name}</option>`).join('')}
+          </select>
+          <label id="home-spawn-label" for="home-spawn">出生点</label>
+          <select id="home-spawn" name="spawn">
+            ${Object.entries(freeSpawns).filter(([id]) => id !== 'river').map(([id, label]) => `
+              <option value="${id}">${label}</option>`).join('')}
+          </select>
+        </div>
+        <p class="home-runway" id="home-runway" aria-live="polite" hidden></p>
+        ${query.has('measure') ? '<input type="hidden" name="measure" value="1">' : ''}
+        <button type="submit" class="home-start">开始飞行 <span aria-hidden="true">↗</span></button>
+      </form>
+    </div>
+    <div class="home-links">
+      <a href="?map=city">上海全图</a>
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    </div>`;
+
+  const form = main.querySelector('form')!;
+  const airport = form.querySelector<HTMLSelectElement>('#home-airport')!;
+  const spawn = form.querySelector<HTMLSelectElement>('#home-spawn')!;
+  const spawnLabel = form.querySelector<HTMLElement>('#home-spawn-label')!;
+  const runway = form.querySelector<HTMLElement>('#home-runway')!;
+  const river = airport.options[0]!;
+  const store = gameStore();
+  const initialMode = readMode(query.get('choose'));
+  form.querySelector<HTMLInputElement>(`input[value="${initialMode}"]`)!.checked = true;
+  airport.value = readAirport(query.get('airport')) ?? '';
+  let freeAirport = airport.value;
+  let challengeAirport = readAirport(query.get('airport')) ?? 'ZSSS';
+  let previousMode = initialMode;
+  if (initialMode !== 'free') airport.value = challengeAirport;
+
+  function update(): void {
+    const mode = readMode(new FormData(form).get('activity')?.toString());
+    if (mode !== previousMode) {
+      if (previousMode === 'free') freeAirport = airport.value;
+      else challengeAirport = readAirport(airport.value) ?? challengeAirport;
+      airport.value = mode === 'free' ? freeAirport : challengeAirport;
+      previousMode = mode;
+    }
+    river.hidden = river.disabled = mode !== 'free';
+    const selected = readAirport(airport.value);
+    spawn.hidden = spawn.disabled = mode !== 'free' || !selected;
+    spawnLabel.hidden = spawn.hidden;
+    runway.hidden = mode === 'free' || !selected;
+    if (mode !== 'free' && selected) {
+      const best = store.best(selected, mode);
+      runway.textContent = `跑道 ${shanghaiAirports[selected][mode]}${best === undefined ? '' : ` · 个人最佳 ${best} 分`}`;
+    }
+  }
+  form.addEventListener('change', update);
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  update();
+}

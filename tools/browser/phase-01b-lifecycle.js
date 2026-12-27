@@ -22,7 +22,7 @@ async page => {
 
   const failedTile = '**/maps/shanghai-sample/-2_0.tile';
   await page.route(failedTile, route => route.fulfill({ status: 404, body: 'Not Found' }), { times: 1 });
-  await page.goto(`${origin}/?measure=1`);
+  await page.goto(`${origin}/?map=sample&measure=1`);
   await page.getByRole('button', { name: '重试' }).waitFor();
   const failure = await page.evaluate(() => window.flyhoodMeasure());
   await page.getByRole('button', { name: '重试' }).click();

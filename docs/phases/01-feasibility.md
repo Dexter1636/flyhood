@@ -112,7 +112,7 @@ python3 -m http.server 4181 --bind 127.0.0.1 --directory dist
 
 ~~~sh
 mkdir -p output/playwright
-playwright-cli --session flyhood-01b open 'http://127.0.0.1:4181/?measure=1' --browser chrome --headed
+playwright-cli --session flyhood-01b open 'http://127.0.0.1:4181/?map=sample&measure=1' --browser chrome --headed
 playwright-cli --session flyhood-01b run-code --filename tools/browser/phase-01b.js
 playwright-cli --session flyhood-01b run-code --filename tools/browser/phase-01b-lifecycle.js
 ~~~

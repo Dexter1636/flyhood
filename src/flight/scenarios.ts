@@ -30,6 +30,14 @@ export const spawns: Readonly<Record<Scenario, FlightState>> = {
   },
 };
 
+const riverHeading = radians(324);
+export const riverSpawn: FlightState = {
+  ...spawns.cruise,
+  position: [465, 345, 1725],
+  heading: riverHeading,
+  velocity: [45 * Math.sin(riverHeading), 0, -45 * Math.cos(riverHeading)],
+};
+
 export function allowsAcceleration(state: FlightState, groundSurface: FlightSurface = surface): boolean {
   if (state.phase !== 'airborne') return false;
   const height = state.position[1] - groundSurface.elevationAt(state.position) - ground;

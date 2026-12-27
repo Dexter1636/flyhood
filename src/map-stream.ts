@@ -3,6 +3,7 @@ import { createMapTile, readMapTile, type MapTile } from './map';
 import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
 import { TerrainGrid, type Position } from './terrain-grid';
 import type { Airport } from './airport';
+import type { Rings } from './map-shape';
 import { containsPoint } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 
@@ -115,6 +116,13 @@ export class MapStream {
     if (!entry) return false;
     const [west, north] = entry.bounds;
     return this.loaded.get(entry.id)?.surfaces[kind]?.some(rings => containsPoint(rings, x - west, z - north)) ?? false;
+  }
+
+  visitWater(point: Position, radius: number, visit: (west: number, north: number, polygons: readonly Rings[]) => void): void {
+    for (const entry of this.grid?.nearby(point, radius) ?? []) {
+      const tile = this.loaded.get(entry.id);
+      if (tile?.surfaces.water.length) visit(entry.bounds[0], entry.bounds[1], tile.surfaces.water);
+    }
   }
 
   outsideTerrain(point: Position): boolean {

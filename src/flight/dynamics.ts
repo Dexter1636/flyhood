@@ -20,6 +20,7 @@ export type FlightState = Readonly<{
   impactCause?: 'obstacle' | 'water';
 }>;
 
+export type Touchdown = Readonly<{ position: Vector; velocity: Vector }>;
 export type SurfaceContact = { fraction: number; elevation: number };
 export interface FlightSurface {
   elevationAt(position: Vector): number;
@@ -139,6 +140,7 @@ function aerodynamicAcceleration(
 
 export function stepFlight(
   state: FlightState, input: Controls, aircraft: Aircraft, surface: FlightSurface, dt: number,
+  onTouchdown?: (touchdown: Touchdown) => void,
 ): FlightState {
   if (state.phase === 'impact') return state;
 
@@ -271,5 +273,7 @@ export function stepFlight(
   }
 
   // Ground contact captures the forward component and removes the sink and sideways slip.
-  return rollOnSurface(surfacePoint, Math.max(0, dot(impactVelocity, groundDirection)), contact.fraction);
+  const landed = rollOnSurface(surfacePoint, Math.max(0, dot(impactVelocity, groundDirection)), contact.fraction);
+  if (landed.phase === 'ground') onTouchdown?.({ position: surfacePoint, velocity: impactVelocity });
+  return landed;
 }
