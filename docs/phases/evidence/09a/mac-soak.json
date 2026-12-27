@@ -1,0 +1,691 @@
+{
+  "waypoints": [
+    [
+      -2400,
+      -1600
+    ],
+    [
+      -13200,
+      -1300
+    ],
+    [
+      -12400,
+      8200
+    ],
+    [
+      12000,
+      8200
+    ],
+    [
+      12400,
+      -3000
+    ],
+    [
+      1800,
+      -3200
+    ]
+  ],
+  "durationMinutes": 60,
+  "checkpoints": [
+    {
+      "wallSeconds": 60,
+      "simSeconds": 60,
+      "tile": 36,
+      "loads": 49,
+      "releases": 13,
+      "pending": 0,
+      "geometries": 313,
+      "textures": 1,
+      "heapMiB": 144,
+      "position": [
+        -1094,
+        343,
+        -168
+      ],
+      "height": 342
+    },
+    {
+      "wallSeconds": 120,
+      "simSeconds": 120,
+      "tile": 39,
+      "loads": 65,
+      "releases": 26,
+      "pending": 0,
+      "geometries": 425,
+      "textures": 1,
+      "heapMiB": 73,
+      "position": [
+        -2706,
+        345,
+        -1540
+      ],
+      "height": 337
+    },
+    {
+      "wallSeconds": 180,
+      "simSeconds": 180,
+      "tile": 39,
+      "loads": 80,
+      "releases": 41,
+      "pending": 0,
+      "geometries": 359,
+      "textures": 1,
+      "heapMiB": 84,
+      "position": [
+        -4767,
+        347,
+        -1554
+      ],
+      "height": 342
+    },
+    {
+      "wallSeconds": 240,
+      "simSeconds": 240,
+      "tile": 40,
+      "loads": 95,
+      "releases": 55,
+      "pending": 0,
+      "geometries": 283,
+      "textures": 1,
+      "heapMiB": 99,
+      "position": [
+        -6823,
+        348,
+        -1552
+      ],
+      "height": 343
+    },
+    {
+      "wallSeconds": 300,
+      "simSeconds": 300,
+      "tile": 39,
+      "loads": 109,
+      "releases": 70,
+      "pending": 0,
+      "geometries": 269,
+      "textures": 1,
+      "heapMiB": 80,
+      "position": [
+        -8879,
+        348,
+        -1527
+      ],
+      "height": 341
+    },
+    {
+      "wallSeconds": 360,
+      "simSeconds": 360,
+      "tile": 40,
+      "loads": 124,
+      "releases": 84,
+      "pending": 0,
+      "geometries": 270,
+      "textures": 4,
+      "heapMiB": 73,
+      "position": [
+        -10934,
+        349,
+        -1468
+      ],
+      "height": 339
+    },
+    {
+      "wallSeconds": 420,
+      "simSeconds": 420,
+      "tile": 41,
+      "loads": 138,
+      "releases": 97,
+      "pending": 0,
+      "geometries": 253,
+      "textures": 4,
+      "heapMiB": 36,
+      "position": [
+        -12985,
+        349,
+        -1334
+      ],
+      "height": 338
+    },
+    {
+      "wallSeconds": 480,
+      "simSeconds": 480,
+      "tile": 37,
+      "loads": 149,
+      "releases": 112,
+      "pending": 0,
+      "geometries": 271,
+      "textures": 4,
+      "heapMiB": 39,
+      "position": [
+        -13097,
+        348,
+        526
+      ],
+      "height": 345
+    },
+    {
+      "wallSeconds": 540,
+      "simSeconds": 540,
+      "tile": 37,
+      "loads": 161,
+      "releases": 124,
+      "pending": 0,
+      "geometries": 290,
+      "textures": 4,
+      "heapMiB": 51,
+      "position": [
+        -12975,
+        348,
+        2502
+      ],
+      "height": 342
+    },
+    {
+      "wallSeconds": 600,
+      "simSeconds": 600,
+      "tile": 38,
+      "loads": 173,
+      "releases": 135,
+      "pending": 0,
+      "geometries": 279,
+      "textures": 4,
+      "heapMiB": 51,
+      "position": [
+        -12827,
+        350,
+        4503
+      ],
+      "height": 342
+    },
+    {
+      "wallSeconds": 660,
+      "simSeconds": 660,
+      "tile": 40,
+      "loads": 187,
+      "releases": 147,
+      "pending": 0,
+      "geometries": 258,
+      "textures": 4,
+      "heapMiB": 34,
+      "position": [
+        -12636,
+        348,
+        6543
+      ],
+      "height": 343
+    },
+    {
+      "wallSeconds": 720,
+      "simSeconds": 720,
+      "tile": 37,
+      "loads": 198,
+      "releases": 161,
+      "pending": 0,
+      "geometries": 245,
+      "textures": 4,
+      "heapMiB": 41,
+      "position": [
+        -11963,
+        346,
+        8186
+      ],
+      "height": 341
+    },
+    {
+      "wallSeconds": 780,
+      "simSeconds": 780,
+      "tile": 38,
+      "loads": 210,
+      "releases": 172,
+      "pending": 0,
+      "geometries": 266,
+      "textures": 4,
+      "heapMiB": 51,
+      "position": [
+        -10001,
+        349,
+        8250
+      ],
+      "height": 340
+    },
+    {
+      "wallSeconds": 840,
+      "simSeconds": 840,
+      "tile": 40,
+      "loads": 224,
+      "releases": 184,
+      "pending": 0,
+      "geometries": 270,
+      "textures": 4,
+      "heapMiB": 51,
+      "position": [
+        -8004,
+        347,
+        8308
+      ],
+      "height": 338
+    },
+    {
+      "wallSeconds": 900,
+      "simSeconds": 900,
+      "tile": 40,
+      "loads": 238,
+      "releases": 198,
+      "pending": 0,
+      "geometries": 261,
+      "textures": 4,
+      "heapMiB": 69,
+      "position": [
+        -5981,
+        349,
+        8360
+      ],
+      "height": 343
+    },
+    {
+      "wallSeconds": 960,
+      "simSeconds": 960,
+      "tile": 39,
+      "loads": 252,
+      "releases": 213,
+      "pending": 0,
+      "geometries": 277,
+      "textures": 4,
+      "heapMiB": 70,
+      "position": [
+        -3956,
+        348,
+        8406
+      ],
+      "height": 344
+    },
+    {
+      "wallSeconds": 1020,
+      "simSeconds": 1020,
+      "tile": 37,
+      "loads": 266,
+      "releases": 229,
+      "pending": 0,
+      "geometries": 257,
+      "textures": 4,
+      "heapMiB": 67,
+      "position": [
+        -1886,
+        347,
+        8443
+      ],
+      "height": 341
+    },
+    {
+      "wallSeconds": 1080,
+      "simSeconds": 1080,
+      "tile": 38,
+      "loads": 281,
+      "releases": 243,
+      "pending": 0,
+      "geometries": 264,
+      "textures": 4,
+      "heapMiB": 52,
+      "position": [
+        186,
+        347,
+        8471
+      ],
+      "height": 337
+    },
+    {
+      "wallSeconds": 1140,
+      "simSeconds": 1140,
+      "tile": 38,
+      "loads": 295,
+      "releases": 257,
+      "pending": 0,
+      "geometries": 237,
+      "textures": 4,
+      "heapMiB": 53,
+      "position": [
+        2259,
+        347,
+        8486
+      ],
+      "height": 340
+    },
+    {
+      "wallSeconds": 1200,
+      "simSeconds": 1200,
+      "tile": 39,
+      "loads": 310,
+      "releases": 271,
+      "pending": 0,
+      "geometries": 250,
+      "textures": 4,
+      "heapMiB": 49,
+      "position": [
+        4331,
+        347,
+        8486
+      ],
+      "height": 343
+    },
+    {
+      "wallSeconds": 1260,
+      "simSeconds": 1260,
+      "tile": 41,
+      "loads": 326,
+      "releases": 285,
+      "pending": 0,
+      "geometries": 262,
+      "textures": 4,
+      "heapMiB": 50,
+      "position": [
+        6403,
+        347,
+        8468
+      ],
+      "height": 342
+    },
+    {
+      "wallSeconds": 1320,
+      "simSeconds": 1320,
+      "tile": 41,
+      "loads": 340,
+      "releases": 299,
+      "pending": 0,
+      "geometries": 251,
+      "textures": 4,
+      "heapMiB": 33,
+      "position": [
+        8475,
+        347,
+        8423
+      ],
+      "height": 343
+    },
+    {
+      "wallSeconds": 1380,
+      "simSeconds": 1380,
+      "tile": 40,
+      "loads": 353,
+      "releases": 313,
+      "pending": 0,
+      "geometries": 236,
+      "textures": 4,
+      "heapMiB": 45,
+      "position": [
+        10546,
+        347,
+        8335
+      ],
+      "height": 341
+    },
+    {
+      "wallSeconds": 1440,
+      "simSeconds": 1440,
+      "tile": 38,
+      "loads": 365,
+      "releases": 327,
+      "pending": 0,
+      "geometries": 255,
+      "textures": 4,
+      "heapMiB": 27,
+      "position": [
+        12023,
+        345,
+        7545
+      ],
+      "height": 340
+    },
+    {
+      "wallSeconds": 1500,
+      "simSeconds": 1500,
+      "tile": 37,
+      "loads": 377,
+      "releases": 340,
+      "pending": 0,
+      "geometries": 248,
+      "textures": 4,
+      "heapMiB": 43,
+      "position": [
+        12152,
+        348,
+        5573
+      ],
+      "height": 344
+    }
+  ],
+  "passes": [
+    {
+      "waypoint": 0,
+      "wallSeconds": 106,
+      "simSeconds": 106,
+      "tile": 37,
+      "loads": 62,
+      "releases": 25,
+      "pending": 0,
+      "geometries": 403,
+      "textures": 1,
+      "heapMiB": 66,
+      "position": [
+        -2240,
+        343,
+        -1449
+      ],
+      "height": 337
+    },
+    {
+      "waypoint": 1,
+      "wallSeconds": 420,
+      "simSeconds": 420,
+      "tile": 41,
+      "loads": 138,
+      "releases": 97,
+      "pending": 0,
+      "geometries": 253,
+      "textures": 4,
+      "heapMiB": 36,
+      "position": [
+        -12985,
+        349,
+        -1334
+      ],
+      "height": 338
+    },
+    {
+      "waypoint": 2,
+      "wallSeconds": 703,
+      "simSeconds": 702,
+      "tile": 40,
+      "loads": 197,
+      "releases": 157,
+      "pending": 0,
+      "geometries": 236,
+      "textures": 4,
+      "heapMiB": 39,
+      "position": [
+        -12446,
+        348,
+        7985
+      ],
+      "height": 343
+    },
+    {
+      "waypoint": 3,
+      "wallSeconds": 1416,
+      "simSeconds": 1416,
+      "tile": 40,
+      "loads": 362,
+      "releases": 322,
+      "pending": 0,
+      "geometries": 231,
+      "textures": 4,
+      "heapMiB": 28,
+      "position": [
+        11783,
+        347,
+        8235
+      ],
+      "height": 342
+    }
+  ],
+  "finished": true,
+  "environment": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1
+  },
+  "start": {
+    "wallSeconds": 0,
+    "simSeconds": 0,
+    "tile": 10,
+    "loads": 10,
+    "releases": 0,
+    "pending": 2,
+    "geometries": 52,
+    "textures": 1,
+    "heapMiB": 66,
+    "position": [
+      462,
+      345,
+      1721
+    ],
+    "height": 344
+  },
+  "end": {
+    "wallSeconds": 1504,
+    "simSeconds": 1503,
+    "tile": 37,
+    "loads": 378,
+    "releases": 341,
+    "pending": 0,
+    "geometries": 249,
+    "textures": 4,
+    "heapMiB": 49,
+    "position": [
+      12159,
+      348,
+      5458
+    ],
+    "height": 342
+  },
+  "distanceMetres": 51651,
+  "minHeight": 321.60367027138324,
+  "maxHeight": 347.67770739114235,
+  "frames": 90217,
+  "over50": 0,
+  "p50Ms": 16.7,
+  "p95Ms": 17.7,
+  "maxFrame": 33.399999999965075,
+  "maxDrawCalls": 267,
+  "maxTriangles": 238265,
+  "maxTiles": 41,
+  "maxGeometries": 431,
+  "playback": {
+    "errors": [],
+    "external": []
+  },
+  "beforeReset": {
+    "tiles": [
+      "10_3",
+      "10_4",
+      "10_5",
+      "10_6",
+      "10_7",
+      "10_8",
+      "11_2",
+      "11_3",
+      "11_4",
+      "11_5",
+      "11_6",
+      "11_7",
+      "11_8",
+      "12_2",
+      "12_3",
+      "12_4",
+      "12_5",
+      "12_6",
+      "12_7",
+      "12_8",
+      "13_2",
+      "13_3",
+      "13_4",
+      "13_5",
+      "13_6",
+      "13_7",
+      "13_8",
+      "14_3",
+      "14_4",
+      "14_5",
+      "14_6",
+      "14_7",
+      "9_3",
+      "9_4",
+      "9_5",
+      "9_6",
+      "9_7"
+    ],
+    "pending": 0,
+    "peakPending": 2,
+    "failed": [],
+    "loads": 378,
+    "releases": 341
+  },
+  "operatorStop": {
+    "simSeconds": 1503.7166666666667,
+    "scriptStatus": "interrupted flight"
+  },
+  "reset": {
+    "tiles": [
+      "-1_-1",
+      "-1_0",
+      "-1_1",
+      "-1_2",
+      "-1_3",
+      "-1_4",
+      "-2_-1",
+      "-2_0",
+      "-2_1",
+      "-2_2",
+      "-2_3",
+      "-3_0",
+      "-3_1",
+      "-3_2",
+      "0_-1",
+      "0_0",
+      "0_1",
+      "0_2",
+      "0_3",
+      "0_4",
+      "1_-1",
+      "1_0",
+      "1_1",
+      "1_2",
+      "1_3",
+      "1_4",
+      "2_-1",
+      "2_0",
+      "2_1",
+      "2_2",
+      "2_3",
+      "3_0",
+      "3_1",
+      "3_2"
+    ],
+    "pending": 0,
+    "peakPending": 2,
+    "loads": 412,
+    "releases": 378,
+    "geometries": 215,
+    "textures": 4,
+    "steps": 0,
+    "paused": true,
+    "ready": true
+  },
+  "resetHeapAfterGc": {
+    "before": 13370768,
+    "after": 14000116
+  }
+}

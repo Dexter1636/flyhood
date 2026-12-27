@@ -242,10 +242,12 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
   resize();
 
   return {
+    canvas: renderer.domElement,
     pan, center, beginLook, endLook,
     metrics() {
       return {
         drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+        geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
         eye: camera.position.toArray(), rotation: camera.quaternion.toArray(), fov: camera.fov,
       };
     },

@@ -1,0 +1,14 @@
+{
+  "rates": [
+    5,
+    10,
+    1
+  ],
+  "lostAt": 92,
+  "duringLoss": 92,
+  "restoredAt": 92,
+  "resumedAt": 242,
+  "pausedOnBlur": true,
+  "resetAt": 0,
+  "errors": []
+}

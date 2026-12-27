@@ -208,6 +208,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   let previous = current;
   let alpha = 0;
   let paused = true;
+  let graphicsLost = false;
   let view: FlightView = store?.settings.view ?? 'chase';
   let muted = store?.settings.muted ?? false;
   let starting = !!game;
@@ -275,7 +276,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   }
 
   function togglePause(): void {
-    if (current.phase === 'impact' || challenge?.result || !terrainReady()) return;
+    if (graphicsLost || current.phase === 'impact' || challenge?.result || !terrainReady()) return;
     if (paused) {
       starting = false;
       unlockAudio();
@@ -385,6 +386,16 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseInBackground();
   });
+  scene.canvas.addEventListener('webglcontextlost', () => {
+    graphicsLost = true;
+    pauseInBackground();
+    updateReadout();
+  });
+  scene.canvas.addEventListener('webglcontextrestored', () => {
+    graphicsLost = false;
+    snapCamera = true;
+    updateReadout();
+  });
   document.addEventListener('pointerdown', event => {
     if (event.target instanceof Node && !menu.contains(event.target) && !menuToggle.contains(event.target)) {
       setMenu(false);
@@ -461,7 +472,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     if (pause.textContent !== state) pause.textContent = state;
     pause.title = paused ? '继续飞行' : '暂停飞行';
     pause.setAttribute('aria-label', `${state}，${pause.title}`);
-    pause.disabled = current.phase === 'impact' || !!challenge?.result || !terrainReady();
+    pause.disabled = graphicsLost || current.phase === 'impact' || !!challenge?.result || !terrainReady();
     if (startButton) startButton.disabled = pause.disabled;
     if (resumeButton) resumeButton.disabled = pause.disabled;
 
@@ -518,9 +529,10 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     }
     const outside = map?.outside || (blocked && (map?.outsideTerrain(blocked) ?? false));
     const failures = map?.failures.length ?? 0;
-    if (retry) retry.hidden = !failures;
+    if (retry) retry.hidden = graphicsLost || !failures;
     const impactLabel = current.impactCause === 'obstacle' ? '撞击航站楼' : current.impactCause === 'water' ? '触水' : '硬着陆';
-    const warning = current.phase === 'impact' ? `${impactLabel} · 请在菜单中重置`
+    const warning = graphicsLost ? '画面中断 · 等待恢复，或刷新页面'
+      : current.phase === 'impact' ? `${impactLabel} · 请在菜单中重置`
       : outside ? '已到达地图边界 · 可在菜单中重置'
       : !ready && failures ? '地表加载失败 · 重试后继续'
       : !ready ? '正在加载地表…'
@@ -605,7 +617,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
         airport: airport && { ready: terrainReady(), failures: map?.failures, runway: selectedRunway(),
           onRunway: Boolean(runwayAt(current.position[0], current.position[2])),
           paved: pavedAt(current.position[0], current.position[2]), tiles: map?.loadedCount },
-        render: scene.metrics(), view, audio: audio.metrics(),
+        render: scene.metrics(), map: map?.diagnostics(), view, audio: audio.metrics(),
         terrainReady: terrainReady(), challenge: challenge?.result, mode: challenge ? variant : game ? 'free' : 'lab',
       }),
     });
