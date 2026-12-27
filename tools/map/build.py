@@ -16,10 +16,12 @@ import numpy as np
 from pyproj import Transformer, __version__ as pyproj_version
 import rasterio
 import shapely
-from shapely import Polygon
+from shapely import Polygon, box
+from shapely.ops import unary_union
 
+from airports import grade_airports
 from elevated import build_elevated
-from sample import extract, fingerprint, write_json
+from sample import components, extract, fingerprint, packed_polygon, write_json
 from site_grading import grade_landmark_sites
 from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
 from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
@@ -31,7 +33,7 @@ def local_rings(rings, west, north):
     return [[[round(x - west, 2), round(z - north, 2)] for x, z in ring] for ring in rings]
 
 
-def tile_with_terrain(parts, bounds, grid, world):
+def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
     west, north, _, _ = bounds
     grid_west, grid_north, _, _ = world
     col, row = round((west - grid_west) / STEP), round((north - grid_north) / STEP)
@@ -39,6 +41,18 @@ def tile_with_terrain(parts, bounds, grid, world):
     flat = heights.min() == heights.max()
     tile = {"terrainDm": heights.ravel().tolist(), "buildings": [], "landmarks": {}}
     layers = (*LAYERS, *(layer for layer in ("pavement", "railway") if layer in parts))
+    if airport_area is not None and "pavement" in parts and airport_area.intersects(box(*bounds)):
+        pavement = parts["pavement"]
+        parts = parts.copy()
+        parts["pavement"], parts["airportPavement"] = [], []
+        for shell, *holes in pavement:
+            polygon = Polygon(shell, holes)
+            if not polygon.is_valid:
+                polygon = polygon.buffer(0)
+            for layer, area in (("airportPavement", polygon.intersection(airport_area)),
+                                ("pavement", polygon.difference(airport_area))):
+                parts[layer].extend(packed_polygon(part.normalize()) for part in components(area, "Polygon"))
+        layers = (*layers, "airportPavement")
     for layer in layers:
         local = [local_rings(rings, west, north) for rings in parts[layer]]
         tile[layer] = local if flat else [fragment for rings in local for fragment in terrain_fragments(rings)]
@@ -106,6 +120,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     selected_ways = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
     selected_nodes = {int(key[5:]) for key in sites if key.startswith("node/")}
+    airport_configs = config.get("airports", {})
+    airport_boundaries = {item["boundary"][1] for item in airport_configs.values()
+                          if item["boundary"][0] == "relation"}
     snapshots = {}
     with TemporaryDirectory(prefix="flyhood-osm-") as temporary:
         xml_paths = []
@@ -115,6 +132,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
                 xml = Path(temporary) / (source.name + ".osm")
                 snapshots[source.name] = to_xml(
                     source, xml, config.get("riverWay"), selected_ways, selected_nodes,
+                    selected_relations=airport_boundaries,
                     include_railway=bool(visuals and visuals.get("railwayWindow")),
                 )
                 xml_paths.append(xml)
@@ -125,7 +143,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             landmark_ways=landmark_ways, river_way=config.get("riverWay"),
             include_aeroways=config.get("includeAeroways", False),
             include_coastline=config.get("includeCoastline", False),
-            visuals=visuals,
+            visuals=visuals, airports=airport_configs,
         )
     expected_landmarks = set(landmark_ways.values())
     expected_landmarks.update(sites.values())
@@ -145,6 +163,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     last_z = max(last_z, *(z for _, z in tiles))
     world = (*tile_bounds((first_x, first_z))[:2], *tile_bounds((last_x, last_z))[2:])
     grid = read_heights(dem, crs, origin, world)
+    airports = features.get("airportLayouts", {})
+    airport_grades = grade_airports(grid, world, airports, tiles, features.get("aeroways", ()))
+    airport_area = unary_union([item["boundary"] for item in airports.values()]) if airports else None
     landmark_footprints = features.get("landmarkFootprints", {})
     elevated = {}
     graded_sites = {}
@@ -179,6 +200,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         "terrain": {"samples": int(grid.size), "minDm": int(grid.min()), "maxDm": int(grid.max())},
         "files": {},
     }
+    if airports:
+        manifest["airports"] = {code: item["layout"] for code, item in airports.items()}
+        report["airportGrades"] = airport_grades
     if snapshots:
         report["snapshots"] = snapshots
         report["tools"]["pyosmium"] = version("osmium")
@@ -205,11 +229,19 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             index = x, z
             identifier = f"{x}_{z}"
             bounds = tile_bounds(index)
-            tile = tile_with_terrain(tiles.get(index, empty), bounds, grid, world)
+            tile = tile_with_terrain(tiles.get(index, empty), bounds, grid, world, airport_area)
             if layouts := {name: landmark_footprints[name]
                            for name in tile["landmarks"] if name in landmark_footprints}:
                 tile["landmarkFootprints"] = layouts
             tile.update(elevated.get(index, {}))
+            for building in tile["buildings"]:
+                if code := building.pop("terminalAirport", None):
+                    base = building["baseDm"] / 10
+                    rings = [[[round(px + bounds[0], 2), round(pz + bounds[1], 2)] for px, pz in ring]
+                             for ring in building["rings"]]
+                    manifest["airports"][code]["terminals"].append(
+                        {"rings": rings, "base": base, "roof": base + building["height"]},
+                    )
             name = f"{identifier}.tile"
             file = staged / name
             file.write_bytes(gzip.compress(tile_payload(tile), compresslevel=9, mtime=0))

@@ -21,7 +21,7 @@ export class FlightClock {
     this.remainder = 0;
   }
 
-  advance(elapsed: number, canAccelerate: () => boolean, simulate: () => boolean | void): number {
+  advance(elapsed: number, canAccelerate: () => boolean, simulate: () => boolean | 'waiting' | void): number {
     // Wall time for hidden tabs and long interruptions does not advance simulation.
     if (elapsed <= 0.25) this.remainder += elapsed;
     this.rate = canAccelerate() ? this.requested : 1;
@@ -30,6 +30,11 @@ export class FlightClock {
     while (this.remainder + 1e-10 >= fixedStep / this.rate && frameSteps < maxStepsPerFrame) {
       this.remainder = Math.max(0, this.remainder - fixedStep / this.rate);
       const keepGoing = simulate();
+      if (keepGoing === 'waiting') {
+        this.remainder = 0;
+        this.rate = 1;
+        return 1;
+      }
       this.steps++;
       frameSteps++;
       if (keepGoing === false) {

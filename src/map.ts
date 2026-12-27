@@ -53,6 +53,7 @@ type Building = {
   height: number;
   tone: 0 | 1 | 2 | 3;
   baseDm?: number;
+  terminal?: 0 | 1;
 };
 
 export type MapTile = ElevatedRoads & {
@@ -64,6 +65,7 @@ export type MapTile = ElevatedRoads & {
   roads: Rings[];
   bridges: Rings[];
   pavement?: Rings[];
+  airportPavement?: Rings[];
   railway?: Rings[];
   terrainDm?: number[];
 };
@@ -90,12 +92,13 @@ export function readMapTile(value: unknown): MapTile {
           ((id === 'bund-customs' || footprint.tower !== undefined) && !validPoint(footprint.tower));
       }) ||
       ![tile.water, tile.green, tile.roads, tile.bridges].every(layer => Array.isArray(layer) && layer.every(validPolygon)) ||
-      (tile.pavement !== undefined && (!Array.isArray(tile.pavement) || !tile.pavement.every(validPolygon))) ||
-      (tile.railway !== undefined && (!Array.isArray(tile.railway) || !tile.railway.every(validPolygon))) ||
+      ![tile.pavement, tile.airportPavement, tile.railway].every(layer =>
+        layer === undefined || (Array.isArray(layer) && layer.every(validPolygon))) ||
       !Array.isArray(tile.buildings) || !tile.buildings.every(building =>
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
-        (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)))) {
+        (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)) &&
+        (building.terminal === undefined || building.terminal === 0 || building.terminal === 1))) {
     throw new Error('Invalid map tile geometry.');
   }
   return tile as MapTile;
@@ -134,13 +137,13 @@ const facades = [
 ] as const;
 const towerFacade = new Color(0x8ba6ad);
 
-function coloredBuilding(building: Building, facade: Color): ExtrudeGeometry {
+function coloredBuilding(building: Building, facade: Color, top = roof): ExtrudeGeometry {
   const geometry = new ExtrudeGeometry(polygonShape(building.rings), {
     depth: building.height, bevelEnabled: false,
   });
   const colors = new Float32Array(geometry.getAttribute('position').count * 3);
   for (const { start, count, materialIndex } of geometry.groups) {
-    const color = materialIndex === 0 ? roof : facade;
+    const color = materialIndex === 0 ? top : facade;
     for (let i = start; i < start + count; i++) color.toArray(colors, i * 3);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -184,6 +187,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
   groundLayer(map, tile.roads, 0xb2b5a7, 0.26, terrain);
   if (tile.pavement) groundLayer(map, tile.pavement, 0x707976, 0.38, terrain);
+  if (tile.airportPavement) groundLayer(map, tile.airportPavement, 0x868987, 0.04, terrain);
   if (tile.railway) groundLayer(map, tile.railway, 0x555959, 0.33, terrain);
   groundLayer(map, tile.water, 0x527d82, 0.45, terrain, waterTime && (() => createCityWater(waterTime)));
   groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
@@ -191,7 +195,25 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
 
   const low: BufferGeometry[] = [];
   const tall: BufferGeometry[] = [];
+  const terminalWall = new Color(0x70858a);
+  const terminalSkirt = new Color(0x999b91);
+  const terminalRoof = [new Color(0x9eaaa7), new Color(0xd5d9d2)] as const;
   for (const building of tile.buildings) {
+    if (building.terminal !== undefined) {
+      const cap = terminalRoof[building.terminal];
+      const base = (building.baseDm ?? 0) / 10;
+      const layers = [
+        { height: 2.5, y: 0, facade: terminalSkirt },
+        { height: building.height - 5, y: 2.5, facade: terminalWall },
+        { height: 2.5, y: building.height - 2.5, facade: cap },
+      ];
+      for (const layer of layers) {
+        const solid = coloredBuilding({ ...building, height: layer.height }, layer.facade, cap);
+        solid.translate(0, 0, base + layer.y);
+        low.push(solid);
+      }
+      continue;
+    }
     const isTall = building.height > 90;
     const geometry = coloredBuilding(building, isTall ? towerFacade : facades[building.tone]);
     if (building.baseDm) geometry.translate(0, 0, building.baseDm / 10);

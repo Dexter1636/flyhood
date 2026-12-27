@@ -49,7 +49,7 @@ def verify(package, report_path):
         edges[x, z] = (heights[:side], heights[-side:], heights[::side], heights[side - 1::side])
         counts = {layer: len(tile.get(layer, []))
                   for layer in ("water", "roads", "bridges", "green", "buildings", "pavement", "landmarks")}
-        for layer in ("decks", "piers", "cableTowers", "trussBridges", "railway"):
+        for layer in ("decks", "piers", "cableTowers", "trussBridges", "railway", "airportPavement"):
             if layer in tile:
                 counts[layer] = len(tile[layer])
         totals.update(counts)
@@ -59,7 +59,7 @@ def verify(package, report_path):
                                     for px, py, pz in pair))
                 if deck_edges.setdefault(edge, key) != key:
                     deck_seams.add(edge)
-        if counts["pavement"]:
+        if counts["pavement"] or counts.get("airportPavement"):
             pavement_tiles.append((x, z))
         for point in points.values():
             if point["tile"] == key:

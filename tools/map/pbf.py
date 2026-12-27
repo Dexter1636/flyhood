@@ -5,7 +5,7 @@ import osmium
 from sample import aeroway_width, layers_for, road_width
 
 
-def to_xml(source, output, river_way, selected_ways=(), selected_nodes=(), include_railway=False):
+def to_xml(source, output, river_way, selected_ways=(), selected_nodes=(), include_railway=False, selected_relations=()):
     reader = osmium.FileProcessor(source)
     metadata = {
         name: reader.header.get(name)
@@ -21,6 +21,8 @@ def to_xml(source, output, river_way, selected_ways=(), selected_nodes=(), inclu
                 or entity.id == river_way or entity.id in selected_ways or tags.get("natural") == "coastline"
                 or (include_railway and tags.get("railway") in ("rail", "platform"))
             ):
+                writer.add(entity)
+            elif entity.is_relation() and entity.id in selected_relations:
                 writer.add(entity)
             elif entity.is_node() and entity.id in selected_nodes:
                 writer.add(entity)

@@ -1,0 +1,95 @@
+{
+  "inputs": {
+    "shanghai-261201.osm.pbf": {
+      "bytes": 26244130,
+      "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+    },
+    "shanghai-city.json": {
+      "bytes": 1007,
+      "sha256": "d1ec511f9762da951cc590346388dfb06649e1d9a079f5c77c65c34f4813c56a"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    },
+    "shanghai-visuals.json": {
+      "bytes": 13307,
+      "sha256": "48c03f2d5c81aba97af2f0e51fb57f0f78c0b51dafa3cfcb9e932551dde7dac8"
+    }
+  },
+  "tools": {
+    "gdal": "3.12.2",
+    "numpy": "2.5.5",
+    "pyosmium": "4.4.0",
+    "pyproj": "3.8.0",
+    "python": "3.14.3",
+    "rasterio": "1.5.2",
+    "shapely": "2.2.0",
+    "zlib": "1.2.12"
+  },
+  "airportGrades": {
+    "ZSSS": {
+      "beforeDm": [
+        5,
+        143
+      ],
+      "gradeDm": 30,
+      "pinnedVertices": 5365
+    }
+  },
+  "packageBytes": 34052277,
+  "airport": {
+    "elevation": 3.0,
+    "name": "上海虹桥国际机场",
+    "runways": [
+      {
+        "ends": [
+          [
+            -15709.78,
+            2312.5
+          ],
+          [
+            -15603.32,
+            5699.05
+          ]
+        ],
+        "osmWay": 16714125,
+        "refs": [
+          "18L",
+          "36R"
+        ],
+        "width": 57.6
+      },
+      {
+        "ends": [
+          [
+            -16075.65,
+            2323.7
+          ],
+          [
+            -15970.87,
+            5603.81
+          ]
+        ],
+        "osmWay": 1477848219,
+        "refs": [
+          "18R",
+          "36L"
+        ],
+        "width": 60.0
+      }
+    ],
+    "taxi": [
+      [
+        -16311.87,
+        3136.84
+      ],
+      [
+        -16312.06,
+        3130.84
+      ]
+    ],
+    "taxiLines": 309,
+    "terminals": 2
+  }
+}

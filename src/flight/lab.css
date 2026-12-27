@@ -266,3 +266,25 @@
   .flight-session { grid-column: 1 / -1; }
   .flight-minimap { right: 14px; bottom: 73px; }
 }
+
+.flight-map-distance strong { font-weight: 600; }
+#flight-surface-label:not(:empty)::before { content: ' · '; }
+.flight-attribution {
+  display: table;
+  margin: 4px 0 0 auto;
+  padding: 3px 6px;
+  color: var(--flight-muted);
+  background: var(--flight-glass);
+  border-radius: 4px;
+  pointer-events: auto;
+  font-size: 10px;
+}
+.flight-retry {
+  pointer-events: auto;
+  padding: 6px 10px;
+  margin-top: 5px;
+  background: var(--flight-glass);
+  color: var(--flight-ink);
+  border: 1px solid var(--flight-line);
+  border-radius: 5px;
+}

@@ -3,12 +3,16 @@ import {
   HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   PlaneGeometry, Scene, SphereGeometry, SRGBColorSpace, WebGLRenderer,
 } from 'three';
+import { createGround } from '../map';
+import type { MapStream } from '../map-stream';
+import type { Airport } from '../airport';
+import { createAirportRunways } from './airport-scene';
 import { createSky } from '../sky';
 import { radians, trainer } from './aircraft';
 import { createFlightCamera, type FlightView } from './camera';
 import { createCockpit } from './cockpit';
-import { flightReadings, type FlightState } from './dynamics';
-import { runway, surface } from './scenarios';
+import { flightReadings, type FlightState, type FlightSurface } from './dynamics';
+import { runway } from './scenarios';
 
 function makeTrainer() {
   const aircraft = new Group();
@@ -124,11 +128,12 @@ function makeRunwayTexture(width: number, length: number, renderer: WebGLRendere
   return texture;
 }
 
-export function createFlightScene(viewport: HTMLElement, measure: boolean) {
+export function createFlightScene(viewport: HTMLElement, measure: boolean, surface: FlightSurface,
+  city?: { map: MapStream; airport: Airport }) {
   const haze = new Color(0xbad0d3);
   const scene = new Scene();
   scene.background = haze;
-  scene.fog = new Fog(haze, 1200, 8600);
+  scene.fog = new Fog(haze, city ? 850 : 1200, city ? 3650 : 8600);
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(measure ? 1 : Math.min(devicePixelRatio, 1.75));
   viewport.append(renderer.domElement);
@@ -138,43 +143,65 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   const sky = createSky(haze, sun.position.clone().normalize());
   scene.add(sky, sun, new HemisphereLight(0xe2f1ff, 0xa39470, 1.75));
 
-  function patch(west: number, east: number, north: number, south: number, material: MeshStandardMaterial) {
-    const mesh = new Mesh(new PlaneGeometry(east - west, south - north), material);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set((west + east) / 2, 0, (north + south) / 2);
-    scene.add(mesh);
+  function addTrainingField(): void {
+    function patch(west: number, east: number, north: number, south: number, material: MeshStandardMaterial) {
+      const mesh = new Mesh(new PlaneGeometry(east - west, south - north), material);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set((west + east) / 2, 0, (north + south) / 2);
+      scene.add(mesh);
+    }
+
+    const grass = new MeshStandardMaterial({ color: 0x718d65, roughness: 1 });
+    const crops = [
+      new MeshStandardMaterial({ color: 0x7d9367, roughness: 1 }),
+      new MeshStandardMaterial({ color: 0x819776, roughness: 1 }),
+    ] as const;
+    const fieldEdge = 75000;
+    const shoulder = 44;
+    const apronEnd = (runway.length + 75) / 2;
+    const runwayMaterial = new MeshStandardMaterial({
+      map: makeRunwayTexture(shoulder * 2, apronEnd * 2, renderer),
+      roughness: 1,
+    });
+    patch(-shoulder, shoulder, -apronEnd, apronEnd, runwayMaterial);
+    patch(-shoulder, shoulder, -fieldEdge, -apronEnd, grass);
+    patch(-shoulder, shoulder, apronEnd, fieldEdge, grass);
+
+    // Adjacent ground patches share edges so only one surface writes depth at each point.
+    for (const side of [-1, 1]) {
+      function strip(start: number, end: number, material: MeshStandardMaterial): void {
+        if (side < 0) patch(-end, -start, -fieldEdge, fieldEdge, material);
+        else patch(start, end, -fieldEdge, fieldEdge, material);
+      }
+      let edge = shoulder;
+      for (let x = 500; x <= 5000; x += 500) {
+        strip(edge, x - 105, grass);
+        strip(x - 105, x + 105, x % 1000 === 0 ? crops[0] : crops[1]);
+        edge = x + 105;
+      }
+      strip(edge, fieldEdge, grass);
+    }
+
+    const markers = new InstancedMesh(
+      new BoxGeometry(0.18, 0.23, 0.28), new MeshStandardMaterial({ color: 0xebddab, roughness: 0.84 }), 38,
+    );
+    const marker = new Object3D();
+    let index = 0;
+    for (const side of [-1, 1]) {
+      for (let z = -864; z <= 864; z += 96) {
+        marker.position.set(side * (runway.width / 2 + 0.55), 0.115, z);
+        marker.updateMatrix();
+        markers.setMatrixAt(index++, marker.matrix);
+      }
+    }
+
+    scene.add(markers);
   }
 
-  const grass = new MeshStandardMaterial({ color: 0x718d65, roughness: 1 });
-  const crops = [
-    new MeshStandardMaterial({ color: 0x7d9367, roughness: 1 }),
-    new MeshStandardMaterial({ color: 0x819776, roughness: 1 }),
-  ] as const;
-  const fieldEdge = 75000;
-  const shoulder = 44;
-  const apronEnd = (runway.length + 75) / 2;
-  const runwayMaterial = new MeshStandardMaterial({
-    map: makeRunwayTexture(shoulder * 2, apronEnd * 2, renderer),
-    roughness: 1,
-  });
-  patch(-shoulder, shoulder, -apronEnd, apronEnd, runwayMaterial);
-  patch(-shoulder, shoulder, -fieldEdge, -apronEnd, grass);
-  patch(-shoulder, shoulder, apronEnd, fieldEdge, grass);
-
-  // Adjacent ground patches share edges so only one surface writes depth at each point.
-  for (const side of [-1, 1]) {
-    function strip(start: number, end: number, material: MeshStandardMaterial): void {
-      if (side < 0) patch(-end, -start, -fieldEdge, fieldEdge, material);
-      else patch(start, end, -fieldEdge, fieldEdge, material);
-    }
-    let edge = shoulder;
-    for (let x = 500; x <= 5000; x += 500) {
-      strip(edge, x - 105, grass);
-      strip(x - 105, x + 105, x % 1000 === 0 ? crops[0] : crops[1]);
-      edge = x + 105;
-    }
-    strip(edge, fieldEdge, grass);
-  }
+  const backdrop = city && createGround(city.map.backdropHeight);
+  if (city && backdrop) scene.add(backdrop, city.map.group,
+    createAirportRunways(city.airport, Math.min(8, renderer.capabilities.getMaxAnisotropy())));
+  else addTrainingField();
 
   const shadow = new Mesh(
     new CircleGeometry(1, 20),
@@ -185,24 +212,11 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(4.7, 2.35, 1);
-  const markers = new InstancedMesh(
-    new BoxGeometry(0.18, 0.23, 0.28), new MeshStandardMaterial({ color: 0xebddab, roughness: 0.84 }), 38,
-  );
-  const marker = new Object3D();
-  let index = 0;
-  for (const side of [-1, 1]) {
-    for (let z = -864; z <= 864; z += 96) {
-      marker.position.set(side * (runway.width / 2 + 0.55), 0.115, z);
-      marker.updateMatrix();
-      markers.setMatrixAt(index++, marker.matrix);
-    }
-  }
-
   const { aircraft, propeller, blade, blur, moveSurfaces } = makeTrainer();
   const { cockpit, update: instruments } = createCockpit();
   const plane = new Group();
   plane.add(aircraft, cockpit, propeller);
-  scene.add(shadow, markers, plane);
+  scene.add(shadow, plane);
 
   function resize(): void {
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
@@ -227,8 +241,11 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
       aircraft.visible = view === 'chase';
       cockpit.visible = view === 'cockpit';
       if (cockpit.visible) {
-        const { airspeed, height } = flightReadings(state, trainer, surface);
-        instruments(state, airspeed * 1.94384, height);
+        const terrain = city?.map.terrainAt(plane.position);
+        if (!city || terrain !== undefined) {
+          const { airspeed, height } = flightReadings(state, trainer, surface);
+          instruments(state, airspeed * 1.94384, height);
+        }
       } else {
         moveSurfaces(state.rollRate);
       }
@@ -238,12 +255,14 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean) {
       blade.visible = motionBlur < 1;
       blur.material.opacity = motionBlur * (view === 'cockpit' ? 0.055 : 0.18);
       blur.visible = motionBlur > 0;
-      shadow.position.set(state.position[0], 0, state.position[2]);
+      const ground = city ? city.map.terrainAt(plane.position) : 0;
+      shadow.position.set(state.position[0], (ground ?? 0) + (city ? 0.085 : 0), state.position[2]);
       shadow.rotation.z = -state.heading;
-      shadow.material.opacity = 0.28 * Math.max(0, 1 - state.position[1] / 34);
+      shadow.material.opacity = ground === undefined ? 0 : 0.28 * Math.max(0, 1 - (state.position[1] - ground) / 34);
       shadow.visible = shadow.material.opacity > 0;
 
-      updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap, now);
+      updateCamera(state, plane.position, plane.quaternion, view, elapsed, snap, now, city && (point => city.map.terrainAt(point)));
+      if (backdrop) backdrop.position.set(camera.position.x, backdrop.position.y, camera.position.z);
       sky.position.copy(camera.position);
       renderer.render(scene, camera);
     },

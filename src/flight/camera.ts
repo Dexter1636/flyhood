@@ -1,5 +1,6 @@
 import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { radians } from './aircraft';
+import type { Position } from '../terrain-grid';
 import type { FlightState } from './dynamics';
 
 export type FlightView = 'chase' | 'cockpit';
@@ -43,7 +44,7 @@ export function createFlightCamera() {
     endLook(now: number) {
       if (yaw !== 0 || pitch !== 0) returning = { start: now + returnDelayMs, yaw, pitch };
     },
-    update(state: FlightState, position: Vector3, attitude: Quaternion, view: FlightView, elapsed: number, snap: boolean, now: number) {
+    update(state: FlightState, position: Vector3, attitude: Quaternion, view: FlightView, elapsed: number, snap: boolean, now: number, groundAt?: (point: Position) => number | undefined) {
       // Use wall time so the return also works while paused and at accelerated rates.
       if (returning && now >= returning.start) {
         const t = Math.min(1, (now - returning.start) / returnDurationMs);
@@ -74,7 +75,7 @@ export function createFlightCamera() {
 
       look.setFromEuler(lookAngles.set(pitch, yaw, 0));
       camera.position.set(0, 5.5, 18).applyQuaternion(look).applyQuaternion(rig).add(position);
-      camera.position.y = Math.max(1.5, camera.position.y);
+      camera.position.y = Math.max((groundAt?.(camera.position) ?? 0) + 1.5, camera.position.y);
       const lookAhead = 5.5 * (1 + Math.cos(yaw));
       focus.set(0, 0.8, -lookAhead).applyQuaternion(rig).add(position);
       camera.up.set(0, 1, 0).applyQuaternion(rig);

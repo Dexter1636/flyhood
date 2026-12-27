@@ -1,5 +1,6 @@
+import { runwayAxis, type Airport, type RunwayDirection } from '../airport.ts';
 import { radians, trainer } from './aircraft.ts';
-import { flatSurface, type FlightState } from './dynamics.ts';
+import { flatSurface, type FlightState, type FlightSurface } from './dynamics.ts';
 
 export const surface = flatSurface(0);
 export const runway = { width: 28, length: 1800 };
@@ -29,7 +30,31 @@ export const spawns: Readonly<Record<Scenario, FlightState>> = {
   },
 };
 
-export function allowsAcceleration(state: FlightState): boolean {
-  const height = state.position[1] - surface.elevationAt(state.position) - ground;
-  return state.phase === 'airborne' && height + Math.min(0, state.velocity[1]) * 10 > 120;
+export function allowsAcceleration(state: FlightState, groundSurface: FlightSurface = surface): boolean {
+  if (state.phase !== 'airborne') return false;
+  const height = state.position[1] - groundSurface.elevationAt(state.position) - ground;
+  return height + Math.min(0, state.velocity[1]) * 10 > 120;
+}
+
+export function airportSpawn(airport: Airport, direction: RunwayDirection, scenario: Scenario | 'taxi'): FlightState {
+  if (scenario === 'taxi') {
+    const [[x, z], [endX, endZ]] = airport.taxi;
+    return {
+      ...spawns.takeoff,
+      position: [x, airport.elevation + ground, z],
+      heading: (Math.atan2(endX - x, z - endZ) + 2 * Math.PI) % (2 * Math.PI),
+    };
+  }
+
+  const { x, z, dx, dz, heading } = runwayAxis(direction);
+  const distance = scenario === 'approach' ? -370 : 125;
+  const altitude = { takeoff: 0, cruise: 530, approach: 34 }[scenario];
+  const initial = spawns[scenario];
+  const forwardSpeed = -initial.velocity[2];
+  return {
+    ...initial,
+    position: [x + distance * dx, airport.elevation + ground + altitude, z + distance * dz],
+    velocity: [dx * forwardSpeed, initial.velocity[1], dz * forwardSpeed],
+    heading,
+  };
 }

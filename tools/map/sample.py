@@ -210,11 +210,14 @@ def landmark_sites(elements, sites, bounds, project):
 
 
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
-            river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None):
+            river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None, airports=None):
     from elevated import corridor_style
 
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
+    terminals = {key: (code, value) for code, airport in (airports or {}).items()
+                 for key, value in airport.get("terminals", {}).items()}
+    found_terminals = set()
     buildings = Counter({
         "tagged_nodes_without_footprint": 0, "candidates": 0, "valid_unique": 0,
         "invalid_or_missing": 0, "duplicate_geometry": 0, "outside_or_zero_area": 0,
@@ -294,6 +297,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         )
                     feature_id = f"{kind}/{key}"
                     height, source = building_height(properties, projected.area)
+                    terminal = terminals.get(feature_id)
+                    if terminal:
+                        found_terminals.add(feature_id)
+                        height, source = terminal[1]["height"], "estimated"
                     if feature_id in building_heights:
                         height, source = building_heights[feature_id], "estimated"
                     buildings["valid_unique"] += 1
@@ -317,6 +324,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         continue
                     layers[layer].extend(
                         {"rings": packed_polygon(part), "height": round(height, 2), "source": source}
+                        | ({"terminal": terminal[1]["tone"], "terminalAirport": terminal[0]} if terminal else {})
                         for part in parts
                     )
                 else:
@@ -366,8 +374,14 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                 route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
                 layers[layer].extend(
                     {"line": points(part.coords), "width": width, "bridge": bridge}
+                    | ({"kind": properties["aeroway"]} if layer == "aeroways" else {})
                     for part in components(route, "LineString") if part.length > 1
                 )
+    if found_terminals != terminals.keys():
+        raise ValueError(f"Missing airport terminals: {terminals.keys() - found_terminals}")
+    if airports:
+        from airports import extract_airports
+        layers["airportLayouts"] = extract_airports(airports, elements, project)
     if surface_nodes:
         layers["elevatedSurfaceNodes"] = surface_nodes
     coast = {}

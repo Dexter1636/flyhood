@@ -1,8 +1,16 @@
 {
   "city": "shanghai",
-  "boundsWGS84": [121.270, 31.060, 121.900, 31.415],
+  "boundsWGS84": [
+    121.27,
+    31.06,
+    121.9,
+    31.415
+  ],
   "projection": "EPSG:32651",
-  "originLonLat": [121.5, 31.236],
+  "originLonLat": [
+    121.5,
+    31.236
+  ],
   "verticalDatum": "EGM2008",
   "includeCoastline": true,
   "includeAeroways": true,
@@ -12,5 +20,36 @@
     "165792123": "shanghai-tower",
     "376075961": "jin-mao"
   },
-  "riverWay": 47088277
+  "riverWay": 47088277,
+  "airports": {
+    "ZSSS": {
+      "name": "上海虹桥国际机场",
+      "boundary": [
+        "relation",
+        21913346
+      ],
+      "gradeDm": 30,
+      "runways": {
+        "16714125": [
+          "18L",
+          "36R"
+        ],
+        "1477848219": [
+          "18R",
+          "36L"
+        ]
+      },
+      "taxiStart": [520931650, 0.52],
+      "terminals": {
+        "way/93184730": {
+          "height": 16,
+          "tone": 0
+        },
+        "relation/21913345": {
+          "height": 24,
+          "tone": 1
+        }
+      }
+    }
+  }
 }

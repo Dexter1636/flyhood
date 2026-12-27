@@ -1,3 +1,4 @@
+import { readAirports, type Airport } from './airport.ts';
 import type { Position } from './terrain-grid';
 
 type Bounds = readonly [west: number, north: number, east: number, south: number];
@@ -9,6 +10,7 @@ type Manifest = {
   minimumHeightDm?: number;
   bounds?: Bounds;
   tiles: TileEntry[];
+  airports?: unknown;
 };
 
 function validBounds(bounds: unknown): bounds is Bounds {
@@ -103,7 +105,7 @@ export class TileGrid {
   }
 }
 
-export function readMapIndex(value: unknown): { tiles: TileEntry[]; grid?: TileGrid } {
+export function readMapIndex(value: unknown): { tiles: TileEntry[]; grid?: TileGrid; airports: ReadonlyMap<string, Airport> } {
   const manifest = value as Partial<Manifest> | null;
   if (!manifest || (manifest.version !== 1 && manifest.version !== 2) ||
       !Array.isArray(manifest.tiles) || !manifest.tiles.length ||
@@ -112,6 +114,7 @@ export function readMapIndex(value: unknown): { tiles: TileEntry[]; grid?: TileG
   }
   return {
     tiles: manifest.tiles,
+    airports: readAirports(manifest.airports),
     grid: manifest.version === 2 ? new TileGrid(manifest as Manifest) : undefined,
   };
 }

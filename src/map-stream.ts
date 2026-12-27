@@ -1,13 +1,15 @@
 import { BufferGeometry, Group, Material, Mesh } from 'three';
-import { createMapTile, readMapTile } from './map';
+import { createMapTile, readMapTile, type MapTile } from './map';
 import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
 import { TerrainGrid, type Position } from './terrain-grid';
+import type { Airport } from './airport';
+import { containsPoint } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
 const concurrency = 2;
-type Tile = { group: Group; terrain?: TerrainGrid };
+type Tile = { group: Group; terrain?: TerrainGrid; surfaces: Pick<MapTile, 'water' | 'airportPavement'> };
 type MapOptions = { loadRadius?: number; waterTime?: WaterTime };
 
 function releaseTile(tile: Group): void {
@@ -40,14 +42,15 @@ export class MapStream {
     private readonly entries: TileEntry[],
     private readonly grid: TileGrid | undefined,
     private readonly loadRadius: number,
+    readonly airports: ReadonlyMap<string, Airport>,
     private readonly waterTime?: WaterTime,
   ) {}
 
   static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime }: MapOptions = {}): Promise<MapStream> {
     const response = await fetch(new URL('index.json', base));
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
-    const { tiles, grid } = readMapIndex(await response.json());
-    return new MapStream(base, tiles, grid, loadRadius, waterTime);
+    const { tiles, grid, airports } = readMapIndex(await response.json());
+    return new MapStream(base, tiles, grid, loadRadius, airports, waterTime);
   }
 
   update(eye: Position, focus?: Position): void {
@@ -100,6 +103,22 @@ export class MapStream {
     if (!entry) return undefined;
     const [west, north] = entry.bounds;
     return this.loaded.get(entry.id)?.terrain?.height(point.x - west, point.z - north);
+  }
+
+  get terrainStep(): number {
+    if (!this.grid) throw new Error('Flight requires a terrain grid.');
+    return this.grid.tileMetres / this.grid.segments;
+  }
+
+  surfaceIncludes(x: number, z: number, kind: 'water' | 'airportPavement'): boolean {
+    const entry = this.grid?.at({ x, z });
+    if (!entry) return false;
+    const [west, north] = entry.bounds;
+    return this.loaded.get(entry.id)?.surfaces[kind]?.some(rings => containsPoint(rings, x - west, z - north)) ?? false;
+  }
+
+  outsideTerrain(point: Position): boolean {
+    return !this.grid?.at(point);
   }
 
   coversTerrain(from: Position, to: Position): boolean {
@@ -160,7 +179,7 @@ export class MapStream {
       const group = createMapTile(tile, terrain, this.waterTime);
       if (terrain) group.position.set(bounds[0], 0, bounds[1]);
       this.group.add(group);
-      this.loaded.set(id, { group, terrain });
+      this.loaded.set(id, { group, terrain, surfaces: { water: tile.water, airportPavement: tile.airportPavement } });
       this.loads++;
     } catch {
       if (!request.signal.aborted) this.failed.add(id);

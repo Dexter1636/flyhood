@@ -17,11 +17,15 @@ export type FlightState = Readonly<{
   throttle: number;
   power: number;
   phase: 'ground' | 'airborne' | 'impact';
+  impactCause?: 'obstacle' | 'water';
 }>;
 
 export type SurfaceContact = { fraction: number; elevation: number };
 export interface FlightSurface {
   elevationAt(position: Vector): number;
+  extraRollingDeceleration?(position: Vector): number;
+  isWater?(position: Vector): boolean;
+  obstacleSweep?(from: Vector, to: Vector, clearance: number): number | undefined;
   sweep(from: Vector, to: Vector, clearance: number): SurfaceContact | undefined;
 }
 
@@ -207,10 +211,27 @@ export function stepFlight(
   const next = { ...state, heading, pitch, bank, pitchRate, turnPitch, rollRate, yawRate, throttle, power };
 
   const groundDirection = headingVector(heading);
-  function rollOnSurface(position: Vector, rollingSpeed: number): FlightState {
+  function impact(position: Vector, fraction: number, cause?: FlightState['impactCause']): FlightState {
     return {
       ...next,
-      position: [position[0], surface.elevationAt(position) + gear.height, position[2]],
+      position,
+      velocity: [0, 0, 0],
+      pitch: lerp(state.pitch, pitch, fraction),
+      bank: lerp(state.bank, bank, fraction),
+      pitchRate: 0,
+      rollRate: 0,
+      yawRate: 0,
+      turnPitch: 0,
+      phase: 'impact',
+      impactCause: cause,
+    };
+  }
+
+  function rollOnSurface(position: Vector, rollingSpeed: number, fraction: number): FlightState {
+    if (surface.isWater?.(position)) return impact(position, fraction, 'water');
+    return {
+      ...next,
+      position,
       velocity: scale(groundDirection, rollingSpeed),
       yawRate: 0,
       turnPitch: 0,
@@ -219,36 +240,36 @@ export function stepFlight(
   }
 
   if (onGround && (speed < gear.rotationSpeed || acceleration[1] <= 0 || input.brake)) {
-    const resistance = gear.rollingDeceleration + (input.brake ? gear.brakingDeceleration : 0);
+    const resistance = gear.rollingDeceleration + (surface.extraRollingDeceleration?.(state.position) ?? 0)
+      + (input.brake ? gear.brakingDeceleration : 0);
     const rollingSpeed = Math.max(0, speed + (dot(acceleration, groundDirection) - resistance) * dt);
-    return rollOnSurface(add(state.position, scale(groundDirection, rollingSpeed * dt)), rollingSpeed);
+    const position = add(state.position, scale(groundDirection, rollingSpeed * dt));
+    const elevation = surface.elevationAt(position);
+    const destination: Vector = [position[0], elevation + gear.height, position[2]];
+    const obstacle = surface.obstacleSweep?.(state.position, destination, gear.height);
+    if (obstacle !== undefined) return impact(lerpVector(state.position, destination, obstacle), obstacle, 'obstacle');
+    return rollOnSurface(destination, rollingSpeed, 1);
   }
 
   const nextVelocity = add(velocity, scale(acceleration, dt));
   const position = add(state.position, scale(nextVelocity, dt));
   const contact = surface.sweep(state.position, position, gear.height);
+  const obstacle = surface.obstacleSweep?.(state.position, position, gear.height);
+  if (obstacle !== undefined && (!contact || obstacle <= contact.fraction)) {
+    return impact(lerpVector(state.position, position, obstacle), obstacle, 'obstacle');
+  }
   if (!contact) return { ...next, position, velocity: nextVelocity, phase: 'airborne' };
 
   const impactPoint = lerpVector(state.position, position, contact.fraction);
+  const surfacePoint: Vector = [impactPoint[0], contact.elevation + gear.height, impactPoint[2]];
   const impactVelocity = lerpVector(velocity, nextVelocity, contact.fraction);
   const impactPitch = lerp(state.pitch, pitch, contact.fraction);
   const impactBank = lerp(state.bank, bank, contact.fraction);
   if (impactVelocity[1] < -gear.maxSinkRate || Math.abs(impactBank) > gear.maxBank
     || impactPitch < gear.minPitch || impactPitch > gear.maxPitch) {
-    return {
-      ...next,
-      position: [impactPoint[0], contact.elevation + gear.height, impactPoint[2]],
-      velocity: [0, 0, 0],
-      pitch: impactPitch,
-      bank: impactBank,
-      pitchRate: 0,
-      rollRate: 0,
-      yawRate: 0,
-      turnPitch: 0,
-      phase: 'impact',
-    };
+    return impact(surfacePoint, contact.fraction, surface.isWater?.(surfacePoint) ? 'water' : undefined);
   }
 
   // Ground contact captures the forward component and removes the sink and sideways slip.
-  return rollOnSurface(impactPoint, Math.max(0, dot(impactVelocity, groundDirection)));
+  return rollOnSurface(surfacePoint, Math.max(0, dot(impactVelocity, groundDirection)), contact.fraction);
 }

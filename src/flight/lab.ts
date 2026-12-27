@@ -1,10 +1,14 @@
+import { MapStream } from '../map-stream';
+import { runwayContains, type RunwayDirection } from '../airport';
+import { terminalSweep } from './terminal-contact';
+import { terrainSurface, TerrainUnavailable } from './terrain-contact';
 import { trainer } from './aircraft';
 import { createFlightAudio } from './audio';
 import type { FlightView } from './camera';
 import { FlightClock, fixedStep, type TimeRate } from './clock';
-import { flightReadings, interpolateFlight, stepFlight, type Controls } from './dynamics';
+import { flightReadings, interpolateFlight, stepFlight, type Controls, type FlightState } from './dynamics';
 import { createMinimap } from './minimap';
-import { allowsAcceleration, scenarioNames, spawns, surface, type Scenario } from './scenarios';
+import { allowsAcceleration, airportSpawn, scenarioNames, spawns, surface as trainingSurface, type Scenario } from './scenarios';
 import { createFlightScene } from './scene';
 import './lab.css';
 
@@ -26,15 +30,37 @@ function compassMarks(): string {
   return marks;
 }
 
-export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams): void {
+export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams): Promise<void> {
   const measure = query.has('measure');
-  const scene = createFlightScene(viewport, measure);
+  const airportId = query.get('airport');
+  const url = new URL(`${import.meta.env.BASE_URL}maps/shanghai-city-v2/`, location.href);
+  const waterTime = { value: 0 };
+  let city;
+  if (airportId) {
+    const map = await MapStream.open(url, { loadRadius: 2700, waterTime });
+    const airport = map.airports.get(airportId);
+    if (!airport) throw new Error('Airport is unavailable in this city package.');
+    city = { map, airport };
+  }
+  const directions: RunwayDirection[] = city?.airport.runways.flatMap(runway => [
+    { runway, end: 0 as const }, { runway, end: 1 as const },
+  ]) ?? [];
+  const map = city?.map;
+  const airport = city?.airport;
+  const runwayAt = (x: number, z: number) => airport?.runways.find(runway => runwayContains(runway, x, z));
+  const pavedAt = (x: number, z: number) => !!runwayAt(x, z) || (map?.surfaceIncludes(x, z, 'airportPavement') ?? false);
+  const surface = map && airport ? terrainSurface((x, z) => map.terrainAt({ x, z }), map.terrainStep, {
+    roughGround: (x, z) => !pavedAt(x, z),
+    water: (x, z) => map.surfaceIncludes(x, z, 'water'),
+    obstacleSweep: terminalSweep(airport.terminals),
+  }) : trainingSurface;
+  const scene = createFlightScene(viewport, measure, surface, city);
   const audio = createFlightAudio(measure);
   document.body.classList.add('flight-lab');
-  viewport.setAttribute('aria-label', '飞行试验场三维场景');
+  viewport.setAttribute('aria-label', airport?.name ?? '飞行试验场三维场景');
   const panel = document.createElement('section');
   panel.className = 'flight-panel';
-  panel.setAttribute('aria-label', '飞行试验场');
+  panel.setAttribute('aria-label', airport?.name ?? '飞行试验场');
   panel.innerHTML = `
     <div class="flight-hud">
       <div class="flight-telemetry" aria-label="飞行读数" aria-live="off">
@@ -57,26 +83,32 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
           <button type="button" id="flight-rate">1×</button>
         </div>
         <p id="flight-alert" role="status" hidden></p>
+        ${airport ? '<button type="button" class="flight-retry" id="flight-retry" hidden>重试加载地图</button>' : ''}
       </div>
     </div>
     <div class="flight-minimap">
       <div class="flight-map-frame">
-        <canvas id="flight-minimap" width="352" height="352" role="img" aria-label="北向上的试飞场地图，中央箭头表示飞机与航向"></canvas>
+        <canvas id="flight-minimap" width="352" height="352" role="img" aria-label="北向上的跑道图，中央箭头表示飞机与航向"></canvas>
         <span class="flight-map-north" aria-hidden="true">N</span>
         <span class="flight-map-scale" aria-hidden="true">1 km</span>
       </div>
+      ${airport ? '<div class="flight-map-distance"><strong id="flight-airfield"></strong><span id="flight-surface-label"></span></div>' : ''}
       <div class="flight-map-distance">距跑道中心 <output id="flight-runway-distance" aria-live="off"></output></div>
+      ${airport ? '<a class="flight-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>' : ''}
     </div>
     <div class="flight-dock">
       <section id="flight-menu" class="flight-menu" aria-label="试飞菜单" hidden>
+        ${airport ? `<label>跑道 <select id="flight-runway">
+          ${directions.map(({ runway, end }, index) => `<option value="${index}">${runway.refs[end]}</option>`).join('')}
+        </select></label>` : ''}
         <label>出生点 <select id="flight-scenario">
-          ${Object.entries(scenarioNames).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
+          ${Object.entries(airport ? { ...scenarioNames, taxi: '滑行道练习' } : scenarioNames).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
         </select></label>
         <div class="flight-menu-actions">
           <button type="button" id="flight-view"></button>
           <button type="button" id="flight-sound" aria-pressed="true">声音</button>
           <button type="button" id="flight-reset">重置</button>
-          <a href="./">上海观察</a>
+          <a href="${airport ? '?map=city' : './'}">上海观察</a>
         </div>
       </section>
       <div class="flight-controls">
@@ -93,11 +125,17 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   viewport.after(panel);
 
   const scenario = panel.querySelector<HTMLSelectElement>('#flight-scenario')!;
+  const runway = panel.querySelector<HTMLSelectElement>('#flight-runway');
+  const airportLabel = panel.querySelector<HTMLElement>('#flight-airfield');
+  const surfaceLabel = panel.querySelector<HTMLElement>('#flight-surface-label');
+  const retry = panel.querySelector<HTMLButtonElement>('#flight-retry');
+  const selectedRunway = () => directions[Number(runway?.value ?? 0)]!;
   const rate = panel.querySelector<HTMLButtonElement>('#flight-rate')!;
   const menu = panel.querySelector<HTMLElement>('#flight-menu')!;
   const menuToggle = panel.querySelector<HTMLButtonElement>('#flight-menu-toggle')!;
   const minimap = createMinimap(
     panel.querySelector<HTMLCanvasElement>('#flight-minimap')!, panel.querySelector<HTMLOutputElement>('#flight-runway-distance')!,
+    airport ? selectedRunway : undefined, directions.filter(direction => direction.end === 0),
   );
   const pause = panel.querySelector<HTMLButtonElement>('#flight-pause')!;
   const brakeHint = panel.querySelector<HTMLSpanElement>('#flight-brake')!;
@@ -117,7 +155,12 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
 
   const keys = new Set<string>();
   const clock = new FlightClock();
-  let current = spawns.takeoff;
+  function spawn(): ReturnType<typeof airportSpawn> {
+    const id = scenario.value as Scenario | 'taxi';
+    return airport ? airportSpawn(airport, selectedRunway(), id) : spawns[id as Scenario];
+  }
+
+  let current = spawn();
   let previous = current;
   let alpha = 0;
   let paused = true;
@@ -129,6 +172,9 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   let compassDegrees = NaN;
   let shownBearing = NaN;
   let lastMapFrame = -Infinity;
+  let blocked: { x: number; z: number } | undefined;
+  const atAircraft = () => ({ x: current.position[0], z: current.position[2] });
+  const terrainReady = () => !map || map.coversTerrain(atAircraft(), blocked ?? atAircraft());
   let drag: { id: number; x: number; y: number } | undefined;
 
   function setPaused(value: boolean): void {
@@ -142,7 +188,8 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   }
 
   function restart(): void {
-    current = spawns[scenario.value as Scenario];
+    current = spawn();
+    blocked = undefined;
     previous = current;
     snapCamera = true;
     scene.center();
@@ -163,7 +210,7 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   }
 
   function togglePause(): void {
-    if (current.phase === 'impact') return;
+    if (current.phase === 'impact' || !terrainReady()) return;
     if (paused) unlockAudio();
     setPaused(!paused);
   }
@@ -291,6 +338,8 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     restart();
     setMenu(false, true);
   });
+  retry?.addEventListener('click', () => map?.retry());
+  runway?.addEventListener('change', () => restart());
   scenario.addEventListener('change', () => {
     restart();
     setMenu(false, true);
@@ -312,11 +361,11 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     if (pause.textContent !== state) pause.textContent = state;
     pause.title = paused ? '继续飞行' : '暂停飞行';
     pause.setAttribute('aria-label', `${state}，${pause.title}`);
-    pause.disabled = current.phase === 'impact';
+    pause.disabled = current.phase === 'impact' || !terrainReady();
 
     const selected = `${clock.requested}×`;
     if (rate.textContent !== selected) rate.textContent = selected;
-    const limited = clock.requested !== 1 && !allowsAcceleration(current);
+    const limited = clock.requested !== 1 && (!terrainReady() || !allowsAcceleration(current, surface));
     const reason = clock.overloaded ? '因帧预算降回 1×，' : limited ? '地面或进近实际为 1×，' : '';
     rate.title = `当前选择 ${selected}，${reason}点击切换至 ${nextRate()}×`;
     rate.setAttribute('aria-label', rate.title);
@@ -324,11 +373,12 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
   }
 
   function updateReadout(): void {
-    const readings = flightReadings(current, trainer, surface);
-    const knots = readings.airspeed * 1.94384;
+    const ready = terrainReady();
+    const readings = ready ? flightReadings(current, trainer, surface) : undefined;
+    const knots = (readings?.airspeed ?? 0) * 1.94384;
     speed.value = knots.toFixed(0);
-    height.value = readings.height.toFixed(0);
-    if (!paused) audio.update(current.power, readings.airspeed, view);
+    height.value = readings?.height.toFixed(0) ?? '—';
+    if (!paused && readings) audio.update(current.power, readings.airspeed, view);
     throttle.value = (current.throttle * 100).toFixed(0);
     vertical.value = current.velocity[1].toFixed(1);
     const trendMark = current.velocity[1] > 0.15 ? '↗' : current.velocity[1] < -0.15 ? '↘' : '—';
@@ -336,9 +386,26 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     power.style.setProperty('--flight-throttle', `${(current.throttle * 100).toFixed(1)}%`);
 
     updateSessionControls();
-    const stallPrompt = readings.angleOfAttack >= 0 ? '降低机头以恢复空速' : '抬高机头以减小负迎角';
-    const warning = current.phase === 'impact' ? '硬着陆 · 请在菜单中重置'
-      : !paused && readings.stalled ? `失速 · ${stallPrompt}` : '';
+    if (airport && airportLabel && surfaceLabel) {
+      const [x, , z] = current.position;
+      const label = `${airport.name} · ${selectedRunway().runway.refs[selectedRunway().end]}`;
+      if (airportLabel.textContent !== label) airportLabel.textContent = label;
+      const strip = runwayAt(x, z);
+      const groundLabel = ready && current.phase === 'ground'
+        ? strip ? '跑道' : pavedAt(x, z) ? '滑行道 / 停机坪' : '跑道外 · 非铺装地面'
+        : '';
+      if (surfaceLabel.textContent !== groundLabel) surfaceLabel.textContent = groundLabel;
+    }
+    const stallPrompt = (readings?.angleOfAttack ?? 0) >= 0 ? '降低机头以恢复空速' : '抬高机头以减小负迎角';
+    const outside = map?.outside || (blocked && (map?.outsideTerrain(blocked) ?? false));
+    const failures = map?.failures.length ?? 0;
+    if (retry) retry.hidden = !failures;
+    const impactLabel = current.impactCause === 'obstacle' ? '撞击航站楼' : current.impactCause === 'water' ? '触水' : '硬着陆';
+    const warning = current.phase === 'impact' ? `${impactLabel} · 请在菜单中重置`
+      : outside ? '已到达地图边界 · 可在菜单中重置'
+      : !ready && failures ? '地表加载失败 · 重试后继续'
+      : !ready ? '正在加载地表…'
+      : !paused && readings?.stalled ? `失速 · ${stallPrompt}` : '';
     if (alert.textContent !== warning) alert.textContent = warning;
     alert.hidden = !warning;
   }
@@ -348,11 +415,25 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
     lastFrame = now;
     const before = clock.seconds;
     let landed = false;
+    if (map) {
+      waterTime.value = now / 1000;
+      map.update(atAircraft(), blocked && !map.outsideTerrain(blocked) ? blocked : undefined);
+      if (blocked && terrainReady()) blocked = undefined;
+    }
     if (!paused) {
       const controls = readControls();
-      alpha = clock.advance(elapsed, () => allowsAcceleration(current), () => {
+      alpha = clock.advance(elapsed, () => allowsAcceleration(current, surface), () => {
+        let next: FlightState;
+        try {
+          next = stepFlight(current, controls, trainer, surface, fixedStep);
+        } catch (error) {
+          if (!(error instanceof TerrainUnavailable)) throw error;
+          blocked = error.point;
+          setPaused(true);
+          return 'waiting';
+        }
         previous = current;
-        current = stepFlight(current, controls, trainer, surface, fixedStep);
+        current = next;
         landed ||= previous.phase === 'airborne' && current.phase === 'ground';
         return current.phase !== 'impact';
       });
@@ -391,7 +472,10 @@ export function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams)
       flyhoodFlight: () => ({
         state: current, steps: clock.steps, seconds: clock.seconds, rate: clock.rate,
         requested: clock.requested, overloaded: clock.overloaded, paused,
-        readings: flightReadings(current, trainer, surface),
+        readings: terrainReady() ? flightReadings(current, trainer, surface) : undefined,
+        airport: airport && { ready: terrainReady(), failures: map?.failures, runway: selectedRunway(),
+          onRunway: Boolean(runwayAt(current.position[0], current.position[2])),
+          paved: pavedAt(current.position[0], current.position[2]), tiles: map?.loadedCount },
         render: scene.metrics(), view, audio: audio.metrics(),
       }),
     });

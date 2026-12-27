@@ -1,0 +1,138 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "visible": "visible",
+    "firstReadyMs": 186.69999980926514,
+    "transferBytes": 314739
+  },
+  "rollFrames": {
+    "count": 120,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 16.900000000001455,
+    "maxMs": 17.599999999998545,
+    "over50Ms": 0,
+    "maxDrawCalls": 119,
+    "maxTriangles": 101572,
+    "missingFrames": 0
+  },
+  "approachFrames": {
+    "count": 180,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17,
+    "maxMs": 17.5,
+    "over50Ms": 0,
+    "maxDrawCalls": 145,
+    "maxTriangles": 121719,
+    "missingFrames": 0
+  },
+  "cruiseFrames": {
+    "count": 150,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 17.10000000000582,
+    "maxMs": 17.60000000000582,
+    "over50Ms": 0,
+    "maxDrawCalls": 133,
+    "maxTriangles": 110235,
+    "missingFrames": 0
+  },
+  "taxi": {
+    "start": {
+      "position": [
+        -16311.87,
+        4.18,
+        3136.84
+      ],
+      "heading": 6.251529219025672,
+      "speedMs": 0,
+      "height": 0,
+      "steps": 0,
+      "rate": 1
+    },
+    "stop": {
+      "position": [
+        -16311.912217125331,
+        4.18,
+        3108.8910732995973
+      ],
+      "heading": 0.0442859597389722,
+      "speedMs": 0,
+      "height": 0,
+      "steps": 625,
+      "rate": 1
+    }
+  },
+  "takeoff": {
+    "liftoff": {
+      "position": [
+        -15695.413643733285,
+        4.180000110603127,
+        2769.5015387480375
+      ],
+      "heading": 3.1101668805174736,
+      "speedMs": 26.541780654529862,
+      "height": 1.10603127323472e-07,
+      "steps": 1317,
+      "rate": 1
+    },
+    "climb": {
+      "position": [
+        -15686.356031719863,
+        12.263908494912016,
+        3057.6290604843653
+      ],
+      "heading": 3.1101668805174736,
+      "speedMs": 29.292989112130133,
+      "height": 8.083908494912016,
+      "steps": 1929,
+      "rate": 1
+    }
+  },
+  "landing": {
+    "approach": {
+      "position": [
+        -15959.056726984205,
+        38.18,
+        5973.621366213445
+      ],
+      "heading": 6.251252115349821,
+      "speedMs": 34.06479120734486,
+      "height": 35,
+      "steps": 0,
+      "rate": 1
+    },
+    "touchdown": {
+      "position": [
+        -15973.034997780353,
+        4.18,
+        5536.035320964997
+      ],
+      "heading": 6.251252115349821,
+      "speedMs": 31.681767356926915,
+      "height": 2.220446049250313e-16,
+      "steps": 806,
+      "rate": 1
+    },
+    "stopped": {
+      "position": [
+        -15977.459820994884,
+        4.18,
+        5397.517408441319
+      ],
+      "heading": 6.251252115349821,
+      "speedMs": 0,
+      "height": 0,
+      "steps": 1343,
+      "rate": 1
+    }
+  },
+  "reset": true,
+  "retry": true,
+  "external": [],
+  "errors": []
+}
