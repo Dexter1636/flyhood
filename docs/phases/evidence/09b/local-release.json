@@ -1,0 +1,111 @@
+{
+  "qualityBaseline": "58d0ade",
+  "localToolchain": {
+    "node": "22.18.0",
+    "pnpm": "10.28.0",
+    "cleanFrozenInstall": "offline from local package cache"
+  },
+  "checks": {
+    "typescriptTests": 37,
+    "pythonMapTests": 15,
+    "typecheck": "passed",
+    "productionBuild": "passed"
+  },
+  "package": {
+    "files": 2591,
+    "bytes": 35961174,
+    "largest": {
+      "file": "assets/sky-B08G_M_E.js",
+      "bytes": 627679
+    },
+    "manifestSha256": "0585a0a155a989139b99907d11e84d9c0f6a7aad92e576e2b50b8527267ed959",
+    "maps": [
+      {
+        "map": "shanghai-city-v2",
+        "tiles": 2542,
+        "bytes": 34397684
+      },
+      {
+        "map": "shanghai-pipeline-v2",
+        "tiles": 16,
+        "bytes": 456686
+      },
+      {
+        "map": "shanghai-sample",
+        "tiles": 16,
+        "bytes": 212237
+      }
+    ],
+    "allIndexTilesPresentAndDecoded": true
+  },
+  "browser": {
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 1
+    },
+    "firstFlightBytes": 578749,
+    "riverP95Ms": 16.8,
+    "challengeResults": [
+      {
+        "airport": "ZSSS",
+        "mode": "takeoff",
+        "runway": "18L",
+        "score": 95
+      },
+      {
+        "airport": "ZSSS",
+        "mode": "landing",
+        "runway": "36R",
+        "score": 79
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "takeoff",
+        "runway": "17L",
+        "score": 95
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "landing",
+        "runway": "35R",
+        "score": 92
+      }
+    ],
+    "settingsAndBestScore": "跑道 35R · 个人最佳 92 分",
+    "legacyLinks": true,
+    "reset": true,
+    "failureRetry": true,
+    "errors": [],
+    "external": []
+  },
+  "creditsBrowser": {
+    "creditEntrances": [
+      "home",
+      "observation",
+      "flight HUD"
+    ],
+    "maps": [
+      {
+        "map": "shanghai-city-v2",
+        "tiles": 2542
+      },
+      {
+        "map": "shanghai-pipeline-v2",
+        "tiles": 16
+      },
+      {
+        "map": "shanghai-sample",
+        "tiles": 16
+      }
+    ],
+    "notice": true,
+    "threeMit": true,
+    "errors": [],
+    "external": []
+  }
+}

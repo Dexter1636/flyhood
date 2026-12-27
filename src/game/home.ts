@@ -41,7 +41,7 @@ export function showHome(query: URLSearchParams): void {
     </div>
     <div class="home-links">
       <a href="?map=city">上海全图</a>
-      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+      <a href="/credits.html">© OpenStreetMap contributors · 数据来源</a>
     </div>`;
 
   const form = main.querySelector('form')!;

@@ -2,7 +2,7 @@
 
 *Your city. Your sky.*
 
-Flyhood（`flyhood`）是一款桌面浏览器 3D 飞行游戏。V1.0 计划让玩家驾驶轻型螺旋桨飞机，以真实地理比例飞过上海，在虹桥、浦东起降，或自由探索熟悉的城市。
+Flyhood（`flyhood`）是一款桌面浏览器 3D 飞行游戏。V1.0 让玩家驾驶轻型螺旋桨飞机，以真实地理比例飞过上海，在虹桥、浦东起降，或自由探索熟悉的城市。
 
 ## 本地运行
 
@@ -24,7 +24,11 @@ pnpm build
 pnpm preview --host 127.0.0.1
 ```
 
-生产产物输出到 `dist/`。地图开发环境使用 Python `3.14.3` 和 uv `0.9.8`，依赖以 `tools/map/uv.lock` 为准。使用 `/?map=pipeline` 打开含地形的上海构建样本。样本见 [Phase 04](docs/phases/04-map-pipeline.md)，全图构建命令见 [Phase 07B](docs/phases/07b-pudong.md#重建与浏览器回放)。Cloudflare Pages 预览待获得外部部署授权。 [Phase 01 验证](docs/phases/01-feasibility.md)
+生产产物输出到 `dist/`。地图开发环境使用 Python `3.14.3` 和 uv `0.9.8`，依赖以 `tools/map/uv.lock` 为准。使用 `/?map=pipeline` 打开含地形的上海构建样本。 [Phase 04 样本](docs/phases/04-map-pipeline.md) · [上海全图重建](docs/phases/07b-pudong.md#重建与浏览器回放)
+
+## 部署
+
+项目负责人通过 GitHub 的 `main` 分支连接 Cloudflare Pages Free。生产构建直接使用仓库内的地图包。Pages 配置、上线后验收步骤及发布状态见 [V1.0 发布交接](docs/phases/09b-release.md)。 [数据来源与许可证](public/credits.html)
 
 ## 项目入口
 

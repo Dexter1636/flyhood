@@ -108,7 +108,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       ${airport ? '<div class="flight-map-distance"><strong id="flight-airfield"></strong><span id="flight-surface-label"></span></div>' : ''}
       ${game ? '<label class="flight-map-target" id="flight-target" hidden><span>目的地</span><select id="flight-destination"></select></label>' : ''}
       <div class="flight-map-distance" id="flight-nav-row"><span id="flight-nav-label">距跑道中心</span> <output id="flight-runway-distance" aria-live="off"></output></div>
-      ${map ? '<a class="flight-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>' : ''}
+      ${map ? '<a class="flight-attribution" href="/credits.html" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>' : ''}
     </div>
     <div class="flight-dock">
       <section id="flight-menu" class="flight-menu" aria-label="${game ? '飞行菜单' : '试飞菜单'}" hidden>

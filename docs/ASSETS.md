@@ -86,3 +86,8 @@ out geom;
 ## 08 实际使用
 
 - 首页天际线为游戏自身的上海全图渲染截图。由 Chrome 在 1920 × 1080 下从默认城市观察机位截取，隐藏观察控件后保存为同源 JPEG。画面沿用冻结上海数据和原创地标，首页显示 OSM 署名。 [首页图像](../src/game/shanghai-cover.jpg)
+
+## 09B 发布告知
+
+- 首页、地图观察页和上海飞行 HUD 的可见 OSM 署名链接到同源告知页。该页提供三套实际发布的地图索引、瓦片下载方式及随附告知。每套索引和其列出的完整 gzip JSON 瓦片提供游戏使用的机器可读地图数据库，落实 ODbL §4.2、§4.3 及 §4.6 的告知与数据获取方式。 [发布告知](../public/credits.html) · [随地图下载的告知](../public/maps/NOTICE.txt) · [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)
+- 已核对 Copernicus GLO-30 Free & Open 许可第 4 至 6 条，允许复制、分发、公开传播、修改及组合，附带署名、责任告知及后续分发要求。发布告知页和下载告知均采用修改后高程的署名和责任文字。模型、机场图和实拍资料的使用范围见其阶段登记。Three.js `0.188.0` 的 MIT 全文作为静态文件提供。 [Copernicus 官方许可](https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf) · [Three.js 授权](../public/licenses/three.txt)
