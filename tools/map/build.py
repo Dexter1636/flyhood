@@ -121,11 +121,14 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     sites = visuals.get("landmarkSites", {}) if visuals else {}
     selected_ways = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
+    building_parts = visuals.get("buildingParts", ()) if visuals else ()
+    selected_ways.update(int(key[4:]) for key in building_parts if key.startswith("way/"))
     selected_nodes = {int(key[5:]) for key in sites if key.startswith("node/")}
     airport_configs = config.get("airports", {})
     selected_nodes.update(item["details"]["tower"] for item in airport_configs.values() if item.get("details", {}).get("tower"))
     airport_boundaries = {item["boundary"][1] for item in airport_configs.values()
                           if item["boundary"][0] == "relation"}
+    selected_relations = airport_boundaries | {int(key[9:]) for key in building_parts if key.startswith("relation/")}
     snapshots = {}
     with TemporaryDirectory(prefix="flyhood-osm-") as temporary:
         xml_paths = []
@@ -135,9 +138,10 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
                 xml = Path(temporary) / (source.name + ".osm")
                 snapshots[source.name] = to_xml(
                     source, xml, config.get("riverWay"), selected_ways, selected_nodes,
-                    selected_relations=airport_boundaries,
+                    selected_relations=selected_relations,
                     include_airport_details=any(item.get("details") for item in airport_configs.values()),
                     include_railway=bool(visuals and visuals.get("railwayWindow")),
+                    include_road_links=bool(visuals and visuals.get("airportRoadWindows")),
                 )
                 xml_paths.append(xml)
             else:

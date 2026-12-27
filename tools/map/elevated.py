@@ -27,15 +27,25 @@ def interpolate(a, b, fraction):
     return tuple(start + (end - start) * fraction for start, end in zip(a, b, strict=True))
 
 
-def corridor_style(tags, corridors, layer_override=None):
-    if (tags.get("name") not in corridors or tags.get("highway") not in {"trunk", "motorway"}
-            or tags.get("bridge") not in {"yes", "viaduct"} or tags.get("tunnel", "no") != "no"):
+AIRPORT_ROADS = {"motorway", "trunk", "primary", "motorway_link", "trunk_link", "primary_link"}
+
+
+def corridor_style(tags, corridors, layer_override=None, *, near_airport=False):
+    highway = tags.get("highway")
+    named_corridor = tags.get("name") in corridors and highway in {"trunk", "motorway"}
+    if not (named_corridor or near_airport and highway in AIRPORT_ROADS):
+        return None
+    if tags.get("bridge") not in {"yes", "viaduct"} or tags.get("tunnel", "no") != "no":
         return None
     layer = str(layer_override) if layer_override is not None else tags.get("layer", "1")
     if layer not in {"1", "2", "3", "4", "5"}:
         return None
     lanes = tags.get("lanes", "")
-    lanes = int(lanes) if lanes in {"2", "3", "4", "5", "6"} else 3
+    if named_corridor:
+        lanes = int(lanes) if lanes in {"2", "3", "4", "5", "6"} else 3
+    else:
+        default_lanes = 1 if highway.endswith("_link") else 2 if highway == "primary" else 3
+        lanes = int(lanes) if lanes in {"1", "2", "3", "4", "5", "6"} else default_lanes
     return [lanes * 3.35 + 1.75, 1.65], int(layer)
 
 
@@ -46,6 +56,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
     styles = dict(visuals["elevatedWays"])
     node_levels = defaultdict(list)
     junctions = defaultdict(list)
+    interior_nodes = set()
     layers = defaultdict(lambda: defaultdict(list))
 
     def add(layer, point, geometry):
@@ -71,6 +82,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
             for node in nodes:
                 node_levels[node].append(13 + 5 * (layer - 1))
         width, _ = styles[key][:2]
+        interior_nodes.update(nodes[1:-1])
         for i, adjacent in [(0, 1), (-1, -2)]:
             junctions[nodes[i]].append((key, width, direction(coordinates[i], coordinates[adjacent])))
 
@@ -81,7 +93,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
             level = authored[node]
             return level if level is not None else round(height_at(*point) / 10 + 5, 2)
         level = mean(node_levels[node])
-        if node in surface_nodes and len(junctions[node]) == 1:
+        if node in surface_nodes and node not in interior_nodes and len(junctions[node]) == 1:
             return min(level, height_at(*point) / 10 + 0.45)
         return level
 
@@ -107,7 +119,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
         controls = [
             (i, elevation(node, coordinates[i]))
             for i, node in enumerate(nodes)
-            if node in authored or (i in {0, len(nodes) - 1} and node in node_levels)
+            if node in authored or (node in junctions and node in node_levels)
         ]
         if not controls or controls[0][0] != 0 or controls[-1][0] != len(nodes) - 1:
             raise ValueError(f"Elevated way {key} is missing its endpoint elevation")

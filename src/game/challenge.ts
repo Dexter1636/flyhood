@@ -44,13 +44,13 @@ export function createChallenge(mode: ChallengeMode, direction: RunwayDirection,
     prompt(state: FlightState): string {
       if (mode === 'takeoff') {
         if (state.phase === 'airborne') return `保持机翼平稳，爬升至跑道上方 ${climbHeight} m`;
-        if (Math.hypot(...state.velocity) >= trainer.gear.rotationSpeed) return '按住 S 抬头，离地后松开';
+        if (Math.hypot(...state.velocity) >= trainer.gear.rotationSpeed) return '按住 S 或 ↓ 抬头，离地后松开';
         return `按 R 加油，沿中心线加速至约 ${rotationKnots} kt`;
       }
       if (touched) return '按 F 收油、空格刹车，沿中心线停稳';
       const height = state.position[1] - elevation - trainer.gear.height;
       if (height < 5 && state.velocity[1] < -1.2 && onRunway(state.position)) {
-        return '轻点 S 抬头，减小接地下降率';
+        return '轻点 S 或 ↓ 抬头，减小接地下降率';
       }
       return `对准 ${ref}，保持平稳下降，接近跑道时用 F 收油`;
     },

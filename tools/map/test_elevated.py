@@ -70,6 +70,22 @@ class ElevatedRoadTests(unittest.TestCase):
         self.assertEqual(tiles[1, 0]["trussBridges"], [[4, 7.2, 20, 1, 0, 108, 18.4, 7.8]])
         self.assertEqual(tiles[1, 0]["piers"][0][:3], [4, 6.1, 20])
 
+    def test_airport_ramp_joins_the_inside_of_a_main_road_and_returns_to_ground(self):
+        ramp_tags = {"highway": "motorway_link", "bridge": "yes", "layer": "2", "lanes": "1"}
+        ramp = corridor_style(ramp_tags, set(), near_airport=True)
+        self.assertAlmostEqual(ramp[0][0], 5.1)
+        self.assertIsNone(corridor_style(ramp_tags, set()))
+        self.assertIsNone(corridor_style(ramp_tags | {"tunnel": "yes"}, set(), near_airport=True))
+        roads = {
+            "main": {"line": [(40, 100), (80, 100), (120, 100)], "nodes": ["1", "2", "3"],
+                     "corridor": ([11.8, 1.65], 1)},
+            "ramp": {"line": [(80, 100), (80, 140)], "nodes": ["2", "4"], "corridor": ramp},
+        }
+        visuals = {"deckJunctions": {}, "elevatedWays": {}, "cableBridges": {}}
+        decks = build_elevated(roads, visuals, lambda *_: 40, {"4"})[0, 0]["decks"]
+        self.assertEqual([deck[0][0][1] for deck in decks], [13, 15.5, 15.5])
+        self.assertEqual(decks[-1][0][1][1], 4.45)
+
 
 if __name__ == "__main__":
     unittest.main()

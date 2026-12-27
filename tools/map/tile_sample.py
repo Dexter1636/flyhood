@@ -58,7 +58,7 @@ def partition(sample):
             continue
         outer, *holes = building["rings"]
         anchor = Polygon(outer, holes).representative_point()
-        tiles[tile_index(anchor.x, anchor.y)]["buildings"].append({**building, "tone": number % 4})
+        tiles[tile_index(anchor.x, anchor.y)]["buildings"].append({"tone": number % 4, **building})
 
     for name, point in sample["landmarks"].items():
         tiles[tile_index(*point)]["landmarks"][name] = point

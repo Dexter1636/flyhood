@@ -1,7 +1,11 @@
 import unittest
 import xml.etree.ElementTree as ET
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from sample import building_height, feature_polygon, local_xy, ORIGIN, PROJECT
+from shapely.geometry import Polygon
+
+from sample import building_height, extract, feature_polygon, local_xy, ORIGIN, PROJECT
 
 
 class SampleTests(unittest.TestCase):
@@ -15,6 +19,29 @@ class SampleTests(unittest.TestCase):
             (16, "levels"),
         )
         self.assertEqual(building_height({"building": "house"}, 600), (7, "estimated"))
+
+    def test_configured_tower_uses_its_own_height_and_does_not_duplicate_the_podium(self):
+        osm = ET.Element("osm")
+        coordinates = [(0, 0), (4, 0), (4, 4), (0, 4), (1, 1), (2, 1), (2, 2), (1, 2)]
+        for key, (x, z) in enumerate(coordinates, start=1):
+            ET.SubElement(osm, "node", id=str(key), lon=str(x), lat=str(z))
+        for key, nodes, properties in [
+            ("101", [1, 2, 3, 4, 1], {"building": "commercial", "height": "20"}),
+            ("102", [5, 6, 7, 8, 5], {"building:part": "yes", "height": "100"}),
+        ]:
+            way = ET.SubElement(osm, "way", id=key)
+            for ref in nodes:
+                ET.SubElement(way, "nd", ref=str(ref))
+            for name, value in properties.items():
+                ET.SubElement(way, "tag", k=name, v=value)
+        visuals = {"buildingParts": {"way/102": "way/101"}, "buildingReplacements": {}, "elevatedWays": {}}
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "parts.osm"
+            ET.ElementTree(osm).write(source)
+            layers, _, _ = extract([source], (-1, -1, 5, 5), True, project=lambda x, z: (x, z), visuals=visuals)
+        podium, tower = [building for building in layers["buildings"] if not building.get("replaced")]
+        self.assertEqual((podium["height"], tower["height"], tower["source"]), (20, 100, "tag"))
+        self.assertEqual(Polygon(podium["rings"][0], podium["rings"][1:]).intersection(Polygon(tower["rings"][0])).area, 0)
 
     def test_axes_use_east_and_south(self):
         self.assertEqual(local_xy(121.5, 31.236), (0, 0))

@@ -137,7 +137,7 @@ def building_height(properties, area):
     floors = positive_number(properties.get("building:levels"))
     if floors is not None:
         return max(2, floors * 3.2), "levels"
-    kind = properties["building"]
+    kind = properties.get("building")
     if kind in {"garage", "shed", "service", "hut", "toilets", "entrance"}:
         return 3.2, "estimated"
     if kind in {"house", "detached", "terrace", "bungalow"}:
@@ -154,13 +154,15 @@ def layers_for(properties):
         yield "green"
 
 
-def road_width(properties):
+def road_width(properties, *, include_links=False):
     highway = properties.get("highway")
     if properties.get("tunnel", "no") != "no":
         return None
     if highway in {"motorway", "trunk", "primary"}:
         return 14
     if highway in {"secondary", "tertiary", "residential"}:
+        return 7
+    if include_links and highway in {"motorway_link", "trunk_link", "primary_link"}:
         return 7
     return None
 
@@ -211,7 +213,7 @@ def landmark_sites(elements, sites, bounds, project):
 
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
             river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None, airports=None):
-    from elevated import corridor_style
+    from elevated import AIRPORT_ROADS, corridor_style
 
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
@@ -226,7 +228,21 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
     replacements = visuals["buildingReplacements"] if visuals else {}
     building_heights = visuals.get("buildingHeightOverrides", {}) if visuals else {}
+    building_parts = visuals.get("buildingParts", {}) if visuals else {}
+    podium_cuts = {}
+    for part_id, podium_id in building_parts.items():
+        kind, key = part_id.split("/")
+        part = elements[kind].get(int(key))
+        footprint = feature_polygon(part, elements) if part is not None else None
+        if footprint is None or not footprint.is_valid or tags(part).get("building:part") in (None, "no"):
+            raise ValueError(f"Invalid configured building part: {part_id}")
+        podium_cuts.setdefault(podium_id, []).append(footprint)
+    podium_cuts = {key: shapely.union_all(cuts) for key, cuts in podium_cuts.items()}
+    tower_buildings = []
+    found_parts = set()
+    found_podiums = set()
     elevated_ways = visuals["elevatedWays"] if visuals else {}
+    airport_road_windows = [box(*window) for window in visuals.get("airportRoadWindows", {}).values()] if visuals else []
     corridors = set(visuals.get("elevatedCorridors", ())) if visuals else set()
     layer_overrides = visuals.get("elevatedLayerOverrides", {}) if visuals else {}
     frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
@@ -234,7 +250,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     railway_area = box(*railway_bounds).intersection(area) if railway_bounds else None
     if frontages:
         layers["landmarkFootprints"] = {}
-    if elevated_ways or corridors:
+    if elevated_ways or corridors or airport_road_windows:
         layers["elevatedRoads"] = {}
     surface_nodes = set()
     if include_aeroways:
@@ -255,7 +271,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     for kind in ("relation", "way"):
         for key, element in sorted(elements[kind].items()):
             properties = tags(element)
+            feature_id = f"{kind}/{key}"
             feature_layers = list(layers_for(properties))
+            if feature_id in building_parts and "buildings" not in feature_layers:
+                feature_layers.append("buildings")
             aeroway_area = properties.get("aeroway") == "apron" or (
                 properties.get("area") == "yes" and aeroway_width(properties) is not None
             )
@@ -295,7 +314,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                             int(member.attrib["ref"]) for member in element.findall("member")
                             if member.attrib["type"] == "way" and member.get("role") in ("outer", "", None)
                         )
-                    feature_id = f"{kind}/{key}"
+                    if feature_id in building_parts:
+                        found_parts.add(feature_id)
                     height, source = building_height(properties, projected.area)
                     terminal = terminals.get(feature_id)
                     if terminal:
@@ -322,11 +342,22 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         # Preserve the palette sequence of the surrounding buildings.
                         layers[layer].extend({"replaced": True} for _ in parts)
                         continue
-                    layers[layer].extend(
-                        {"rings": packed_polygon(part), "height": round(height, 2), "source": source}
-                        | ({"terminal": terminal[1]["tone"], "terminalAirport": terminal[0]} if terminal else {})
-                        for part in parts
-                    )
+                    attributes = {"height": round(height, 2), "source": source}
+                    if terminal:
+                        attributes.update(terminal=terminal[1]["tone"], terminalAirport=terminal[0])
+                    if cut := podium_cuts.get(feature_id):
+                        if polygon.intersection(cut).area < cut.area * 0.99:
+                            raise ValueError(f"A building part extends beyond podium {feature_id}")
+                        found_podiums.add(feature_id)
+                        remaining = transform(clipped.difference(cut), project, interleaved=False).normalize()
+                        tone = len(layers[layer]) % 4
+                        tower_buildings.extend({"rings": packed_polygon(part), "tone": tone, **attributes}
+                                               for part in components(remaining, "Polygon"))
+                        # Reserve the original palette slots even if the cut splits the podium.
+                        layers[layer].extend({"replaced": True} for _ in parts)
+                    else:
+                        target = tower_buildings if feature_id in building_parts else layers[layer]
+                        target.extend({"rings": packed_polygon(part), **attributes} for part in parts)
                 else:
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
@@ -344,9 +375,15 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         platform = feature_polygon(element, elements)
                         if platform is not None and platform.is_valid and railway_area.covers(platform):
                             layers["pavement"].append(packed_polygon(transform(platform, project, interleaved=False)))
-                style = corridor_style(properties, corridors, layer_overrides.get(str(key)))
-                if str(key) in elevated_ways or style:
+                near_airport = False
+                line = None
+                if airport_road_windows and properties.get("highway") in AIRPORT_ROADS:
                     line = way_line(element, elements["node"])
+                    near_airport = line is not None and any(line.intersects(window) for window in airport_road_windows)
+                style = corridor_style(properties, corridors, layer_overrides.get(str(key)), near_airport=near_airport)
+                if str(key) in elevated_ways or style:
+                    if line is None:
+                        line = way_line(element, elements["node"])
                     if line is not None and area.covers(line):
                         layers["elevatedRoads"][str(key)] = {
                             "line": points(transform(line, project, interleaved=False).coords),
@@ -357,19 +394,20 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         continue
                     if str(key) in elevated_ways:
                         raise ValueError(f"Elevated way {key} needs a complete centreline inside the map")
-                width = road_width(properties)
+                width = road_width(properties, include_links=near_airport)
                 layer = "roads"
                 if width is None and include_aeroways and not aeroway_area:
                     width = aeroway_width(properties)
                     layer = "aeroways"
                 if width is None:
                     continue
-                line = way_line(element, elements["node"])
+                if line is None:
+                    line = way_line(element, elements["node"])
                 if line is None:
                     rejected[layer] += 1
                     continue
                 bridge = layer == "roads" and properties.get("bridge", "no") != "no"
-                if layer == "roads" and not bridge and properties.get("name") in corridors:
+                if layer == "roads" and not bridge and (near_airport or properties.get("name") in corridors):
                     surface_nodes.update(child.attrib["ref"] for child in element.findall("nd"))
                 route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
                 layers[layer].extend(
@@ -377,6 +415,11 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     | ({"kind": properties["aeroway"]} if layer == "aeroways" else {})
                     for part in components(route, "LineString") if part.length > 1
                 )
+    if missing := building_parts.keys() - found_parts:
+        raise ValueError(f"Missing configured building parts: {', '.join(sorted(missing))}")
+    if missing := podium_cuts.keys() - found_podiums:
+        raise ValueError(f"Missing configured podiums: {', '.join(sorted(missing))}")
+    layers["buildings"].extend(tower_buildings)
     if found_terminals != terminals.keys():
         raise ValueError(f"Missing airport terminals: {terminals.keys() - found_terminals}")
     if airports:

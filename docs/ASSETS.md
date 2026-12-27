@@ -82,6 +82,7 @@ out geom;
 ## 07B 实际使用
 
 - 浦东机场复用冻结 PBF 与 GLO-30 DSM。跑道编号、长度、宽度、灯光类型和机场标高参考 2026 年 CAAC 机场图，跑道端点、铺面、引导线及建筑平面取冻结 OSM。航站楼造型查阅 2024 航拍，运行时使用原创几何和程序纹理。 [浦东来源与估算范围](phases/07b-pudong.md#数据与场景)
+- 发布前补充两机场高架与市区塔楼使用相同的冻结 PBF。太古地产前滩太古里项目页的照片用于对照裙房与周边塔楼相对体量。照片仅供参考，未纳入游戏包。 [太古地产项目页](https://www.swireproperties.com/en/portfolio/current-developments/taikoo-li-qiantan/) · [地图配置](../tools/map/config/shanghai-visuals.json)
 
 ## 08 实际使用
 

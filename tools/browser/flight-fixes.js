@@ -95,6 +95,27 @@ async page => {
     }
     assert(pitches[10].steps >= pitches[1].steps * 5, '10× did not advance extra simulation time');
 
+    checkpoint = 'arrow flight controls';
+    const arrows = {};
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+      await choose('cruise');
+      await click('flight-pause');
+      const before = await read();
+      await sample.keyboard.down(key);
+      await sample.waitForTimeout(280);
+      const after = await read();
+      await sample.keyboard.up(key);
+      await click('flight-pause');
+      arrows[key] = {
+        pitchDegrees: degrees(after.state.pitch - before.state.pitch),
+        bankDegrees: degrees(after.state.bank - before.state.bank),
+      };
+    }
+    assert(arrows.ArrowUp.pitchDegrees < -0.35 && arrows.ArrowDown.pitchDegrees > 0.35,
+      'up and down did not control pitch like W and S');
+    assert(arrows.ArrowLeft.bankDegrees < -0.5 && arrows.ArrowRight.bankDegrees > 0.5,
+      'left and right did not control roll like A and D');
+
     checkpoint = 'low approach time rate';
     await choose('approach');
     await click('flight-rate');
@@ -114,14 +135,14 @@ async page => {
     await sample.keyboard.up('r');
     await wait(() => window.flyhoodFlight().readings.airspeed >= 7);
     // Turn toward the ordinary building north-west of the Hongqiao taxi spawn.
-    await sample.keyboard.down('a');
+    await sample.keyboard.down('ArrowLeft');
     await wait(() => {
       const { state } = window.flyhoodFlight();
       const [x, , z] = state.position;
       const bearing = (Math.atan2(-16630 - x, z - 2850) + 2 * Math.PI) % (2 * Math.PI);
       return state.heading <= bearing;
     });
-    await sample.keyboard.up('a');
+    await sample.keyboard.up('ArrowLeft');
     await click('flight-rate');
     await click('flight-rate');
     await wait(() => window.flyhoodFlight().rate === 10 && window.flyhoodFlight().state.phase === 'ground');
@@ -134,7 +155,7 @@ async page => {
     await sample.screenshot({ path: 'output/playwright/flight-fixes-collision.jpg', type: 'jpeg', quality: 84 });
     assert(!errors.length && !external.length, JSON.stringify({ errors, external }));
     return {
-      overviewLabels: visible, mapPausedAtStep: frozen.steps, pitches, nearGroundRate: approach.rate,
+      overviewLabels: visible, mapPausedAtStep: frozen.steps, pitches, arrows, nearGroundRate: approach.rate,
       impact: { rate: impact.rate, position: impact.state.position, cause: impact.state.impactCause },
       externalRequests: external.length, errors,
     };

@@ -18,7 +18,9 @@ import { createFlightScene } from './scene';
 import './lab.css';
 
 const rates: readonly TimeRate[] = [1, 5, 10];
-const flightKeys = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyR', 'KeyF', 'Space']);
+const flightKeys = new Set([
+  'KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyR', 'KeyF', 'Space',
+]);
 const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 const compassStart = -60;
 const pixelsPerDegree = 3;
@@ -136,8 +138,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
         </div>
       </section>
       <div class="flight-controls">
-        <span><kbd>W</kbd> <kbd>S</kbd> 俯仰</span>
-        <span><kbd>A</kbd> <kbd>D</kbd> 左右转</span>
+        <span><kbd>W</kbd> <kbd>S</kbd> 或 <kbd>↑</kbd> <kbd>↓</kbd> 俯仰</span>
+        <span><kbd>A</kbd> <kbd>D</kbd> 或 <kbd>←</kbd> <kbd>→</kbd> 左右转</span>
         <span><kbd>R</kbd> <kbd>F</kbd> 油门</span>
         <span id="flight-brake"><kbd>空格</kbd> 刹车</span>
         <span><kbd>V</kbd> 切视角</span>
@@ -290,11 +292,10 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   }
 
   function readControls(): Controls {
-    const pressed = (key: string) => Number(keys.has(key));
     return {
-      pitch: pressed('KeyS') - pressed('KeyW'),
-      roll: pressed('KeyD') - pressed('KeyA'),
-      throttle: pressed('KeyR') - pressed('KeyF'),
+      pitch: Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')),
+      roll: Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')),
+      throttle: Number(keys.has('KeyR')) - Number(keys.has('KeyF')),
       brake: keys.has('Space'),
     };
   }
@@ -535,8 +536,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     }
     const stallPrompt = (readings?.angleOfAttack ?? 0) >= 0 ? '降低机头以恢复空速' : '抬高机头以减小负迎角';
     if (guide && activity && instruction && startButton) {
-      const controlsTip = current.phase === 'ground' ? 'R 加油 · A / D 转向 · 空格刹车'
-        : 'W / S 调俯仰 · A / D 转向 · V 切换视角';
+      const controlsTip = current.phase === 'ground' ? 'R 加油 · A / D 或 ← / → 转向 · 空格刹车'
+        : 'W / S 或 ↑ / ↓ 调俯仰 · A / D 或 ← / → 转向 · V 切换视角';
       const detail = (store?.settings.hints && (challenge?.prompt(current) ?? (starting ? controlsTip : ''))) || '';
       const activeLabel = challenge && variant ? `${modes[variant].title} · ${challengeRef}` : modes.free.title;
       guide.hidden = (!starting && (!challenge || !detail)) || !!challenge?.result;

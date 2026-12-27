@@ -1,0 +1,236 @@
+{
+  "map": {
+    "changedTiles": 145,
+    "airports": {
+      "ZSSS": {
+        "newDeckSections": 5658,
+        "oldDeckSections": 214,
+        "oldRunwayIntersections": 0,
+        "newRunwayIntersections": 0
+      },
+      "ZSPD": {
+        "newDeckSections": 1937,
+        "oldDeckSections": 0,
+        "oldRunwayIntersections": 0,
+        "newRunwayIntersections": 0
+      }
+    },
+    "qiantanTallBuildingsInChangedTiles": {
+      "old": {
+        "levels": 2
+      },
+      "new": {
+        "estimated": 18,
+        "levels": 2,
+        "tag": 1
+      }
+    },
+    "heightChecks": {
+      "Golden Bell Plaza": {
+        "heightM": 208,
+        "source": "tag",
+        "tile": "-3_0",
+        "baseM": 3.8
+      },
+      "Haitong Securities Building": {
+        "heightM": 150,
+        "source": "tag",
+        "tile": "-3_0",
+        "baseM": 6.2
+      },
+      "New Bund WTC office": {
+        "heightM": 108,
+        "source": "estimated",
+        "tile": "-3_8",
+        "baseM": 3.5
+      },
+      "New Bund Center": {
+        "heightM": 280,
+        "source": "tag",
+        "tile": "-3_9",
+        "baseM": 3.1
+      },
+      "New Bund hotel": {
+        "heightM": 108,
+        "source": "estimated",
+        "tile": "-3_9",
+        "baseM": 3.0
+      },
+      "Henderson Metropolitan": {
+        "heightM": 105.6,
+        "source": "levels",
+        "tile": "-2_-1",
+        "baseM": 3.3
+      },
+      "Hang Seng Bank Tower": {
+        "heightM": 203.4,
+        "source": "tag",
+        "tile": "0_-1",
+        "baseM": 1.1
+      },
+      "Huaneng Union Tower": {
+        "heightM": 188,
+        "source": "tag",
+        "tile": "0_-1",
+        "baseM": 6.7
+      }
+    },
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "packageBytes": 34640448
+  },
+  "scenery": {
+    "views": [
+      {
+        "name": "qiantan",
+        "residentTiles": 46,
+        "geometries": 168
+      },
+      {
+        "name": "hongqiao",
+        "residentTiles": 41,
+        "geometries": 131
+      },
+      {
+        "name": "pudong",
+        "residentTiles": 39,
+        "geometries": 137
+      },
+      {
+        "name": "lujiazui",
+        "residentTiles": 42,
+        "geometries": 164
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "flight": {
+    "overviewLabels": 21,
+    "mapPausedAtStep": 14,
+    "pitches": {
+      "1": {
+        "pitchDegrees": -0.3888496337826338,
+        "steps": 6
+      },
+      "5": {
+        "pitchDegrees": -0.3113247161180069,
+        "steps": 28
+      },
+      "10": {
+        "pitchDegrees": -0.31620310138825,
+        "steps": 57
+      }
+    },
+    "arrows": {
+      "ArrowUp": {
+        "pitchDegrees": -1.7302331577241663,
+        "bankDegrees": 0
+      },
+      "ArrowDown": {
+        "pitchDegrees": 1.7302331577241683,
+        "bankDegrees": 0
+      },
+      "ArrowLeft": {
+        "pitchDegrees": 0.004625462109851566,
+        "bankDegrees": -4.472240402664029
+      },
+      "ArrowRight": {
+        "pitchDegrees": 0.004625462109851566,
+        "bankDegrees": 4.472240402664029
+      }
+    },
+    "nearGroundRate": 10,
+    "impact": {
+      "rate": 10,
+      "position": [
+        -16572.61920342961,
+        6.5866806272932825,
+        2900.3199788310926
+      ],
+      "cause": "obstacle"
+    },
+    "externalRequests": 0,
+    "errors": []
+  },
+  "gameplayEnvironment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1
+  },
+  "gameplay": [
+    {
+      "airport": "ZSSS",
+      "mode": "takeoff",
+      "runway": "18L",
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999818,
+        "p95Ms": 17.200000000000045,
+        "maxMs": 17.700000000000045,
+        "over50Ms": 0,
+        "maxDrawCalls": 188,
+        "maxTriangles": 167294,
+        "missing": 0
+      },
+      "score": 95
+    },
+    {
+      "airport": "ZSSS",
+      "mode": "landing",
+      "runway": "36R",
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999932,
+        "p95Ms": 17.5,
+        "maxMs": 18.699999999999818,
+        "over50Ms": 0,
+        "maxDrawCalls": 201,
+        "maxTriangles": 184194,
+        "missing": 0
+      },
+      "score": 79
+    },
+    {
+      "airport": "ZSPD",
+      "mode": "takeoff",
+      "runway": "17L",
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999932,
+        "p95Ms": 17.90000000000009,
+        "maxMs": 18.5,
+        "over50Ms": 0,
+        "maxDrawCalls": 159,
+        "maxTriangles": 170974,
+        "missing": 0
+      },
+      "score": 95
+    },
+    {
+      "airport": "ZSPD",
+      "mode": "landing",
+      "runway": "35R",
+      "sampleFrames": {
+        "frames": 120,
+        "p50Ms": 16.699999999999818,
+        "p95Ms": 16.799999999999955,
+        "maxMs": 18.200000000000045,
+        "over50Ms": 0,
+        "maxDrawCalls": 142,
+        "maxTriangles": 154433,
+        "missing": 0
+      },
+      "score": 92
+    }
+  ],
+  "prompt": {
+    "instruction": "按住 S 或 ↓ 抬头，离地后松开",
+    "rate": 10,
+    "airborne": true
+  }
+}
