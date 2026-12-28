@@ -1,0 +1,109 @@
+{
+  "map": {
+    "tiles": 2542,
+    "packageBytes": 34637910,
+    "seamsChecked": 4981,
+    "connectedCrossTileDeckEdges": 662,
+    "changedTiles": 12
+  },
+  "automatedChecks": {
+    "typecheck": true,
+    "productionBuild": true,
+    "typeScriptTests": 39,
+    "pythonTests": 18
+  },
+  "bridgeGeometry": {
+    "lupu": {
+      "osmWayIds": [
+        10590745,
+        47053980,
+        10590738,
+        10590743,
+        10590746,
+        14788291,
+        47053955,
+        1236161125
+      ],
+      "minimumDeckCoverage": 1.0,
+      "ordinaryPiersInRiverMainSpan": 0,
+      "arches": 1,
+      "towers": 1
+    },
+    "xupu": {
+      "osmWayIds": [
+        47045391,
+        1204705379,
+        47045365,
+        47045366,
+        47045373,
+        47045383,
+        47045809,
+        47045810,
+        1031041542,
+        1204705373,
+        1204705375,
+        1204705376,
+        1204705378,
+        1204705380,
+        1204705393,
+        1204705394,
+        1204705395,
+        1204705396,
+        1204705397,
+        1204705398,
+        1204953095,
+        1216838018
+      ],
+      "minimumDeckCoverage": 0.9999,
+      "ordinaryPiersInRiverMainSpan": 0,
+      "arches": 0,
+      "towers": 2
+    }
+  },
+  "browser": {
+    "name": "Headless Chrome 159.0.0.0 on macOS",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "name": "lupu",
+        "cameraTile": "-2_5",
+        "bridgeTile": "-3_4",
+        "residentTiles": 37,
+        "geometries": 106
+      },
+      {
+        "name": "xupu",
+        "cameraTile": "-3_12",
+        "bridgeTile": "-4_11",
+        "residentTiles": 36,
+        "geometries": 124
+      },
+      {
+        "name": "nanpu",
+        "cameraTile": "-1_3",
+        "bridgeTile": "0_3",
+        "residentTiles": 39,
+        "geometries": 107
+      },
+      {
+        "name": "yangpu",
+        "cameraTile": "4_-3",
+        "bridgeTile": "3_-3",
+        "residentTiles": 38,
+        "geometries": 98
+      }
+    ],
+    "navigation": {
+      "杨浦大桥": "041° · 5.3 km",
+      "南浦大桥": "200° · 1.5 km",
+      "卢浦大桥": "221° · 4.2 km",
+      "徐浦大桥": "202° · 10.8 km"
+    },
+    "fullMapPaused": true,
+    "runtimeErrors": [],
+    "externalRequests": []
+  }
+}

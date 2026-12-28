@@ -70,6 +70,24 @@ class ElevatedRoadTests(unittest.TestCase):
         self.assertEqual(tiles[1, 0]["trussBridges"], [[4, 7.2, 20, 1, 0, 108, 18.4, 7.8]])
         self.assertEqual(tiles[1, 0]["piers"][0][:3], [4, 6.1, 20])
 
+    def test_arch_crosses_tile_edge_without_river_piers(self):
+        roads = {"1": {"line": [(640, 20), (1360, 20)], "nodes": ["10", "11"]}}
+        visuals = {
+            "deckJunctions": {"10": 53, "11": 53},
+            "elevatedWays": {"1": [12, 3, "bridge"]},
+            "cableBridges": {},
+            "archBridges": {"bridge": {
+                "springings": [(725, 20), (1275, 20)],
+                "springY": 7, "deckY": 53, "width": 25, "rise": 105,
+            }},
+        }
+        tiles = build_elevated(roads, visuals, lambda *_: 9)
+        self.assertEqual(tiles[1, 0]["archBridges"], [[0, 7, 20, 1, 0, 550, 25, 105, 53]])
+        piers = [x + col * 1000 for (col, _), tile in tiles.items()
+                 for x, _, _, _ in tile.get("piers", ())]
+        self.assertTrue(any(x < 725 for x in piers) and any(x > 1275 for x in piers))
+        self.assertFalse(any(725 < x < 1275 for x in piers))
+
     def test_airport_ramp_joins_the_inside_of_a_main_road_and_returns_to_ground(self):
         ramp_tags = {"highway": "motorway_link", "bridge": "yes", "layer": "2", "lanes": "1"}
         ramp = corridor_style(ramp_tags, set(), near_airport=True)

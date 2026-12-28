@@ -54,6 +54,9 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
         raise ValueError(f"Missing elevated road ways: {', '.join(sorted(missing))}")
 
     styles = dict(visuals["elevatedWays"])
+    arches = visuals.get("archBridges", {})
+    bridge_spans = {name: bridge["towers"] for name, bridge in visuals["cableBridges"].items()}
+    bridge_spans.update({name: bridge["springings"] for name, bridge in arches.items()})
     node_levels = defaultdict(list)
     junctions = defaultdict(list)
     interior_nodes = set()
@@ -111,7 +114,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
     for key, road in roads.items():
         coordinates, nodes = road["line"], road["nodes"]
         width, thickness, *bridge_id = styles[key]
-        bridge = visuals["cableBridges"][bridge_id[0]] if bridge_id else None
+        bridge_span = bridge_spans[bridge_id[0]] if bridge_id else None
         truss = visuals.get("trussWays", {}).get(key)
         lengths = [hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(coordinates)]
         directions = [direction(a, b) for a, b in pairwise(coordinates)]
@@ -137,7 +140,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
         cross_sections.append(tuple(-axis for axis in last))
         along = 0
         # Set the first support half a bay from the join and avoid short final bays.
-        bay = total / max(1, round(total / (58 if bridge else 37 if key in visuals["elevatedWays"] else 47)))
+        bay = total / max(1, round(total / (58 if bridge_span else 37 if key in visuals["elevatedWays"] else 47)))
         next_pier = total / 2 if truss else bay / 2
         for i, (a, b) in enumerate(pairwise(coordinates)):
             length = lengths[i]
@@ -156,7 +159,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
                 fraction = (next_pier - along) / length
                 x, z = interpolate(a, b, fraction)
                 y = heights[i] + (heights[i + 1] - heights[i]) * fraction - thickness
-                if not bridge or not in_bridge_span(x, z, bridge):
+                if not bridge_span or not in_bridge_span(x, z, bridge_span):
                     add("piers", (x, z), (x, y, z, max(2.2, width * 0.23)))
                 next_pier += total if truss else bay
             along += length
@@ -171,16 +174,25 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
         (ax, az), (bx, bz) = bridge["towers"]
         dx, dz = direction((ax, az), (bx, bz))
         length = hypot(bx - ax, bz - az)
+        shape = [bridge["towerShape"]] if "towerShape" in bridge else []
         for x, z, sign in [(ax, az, 1), (bx, bz, -1)]:
             add("cableTowers", (x, z), (
                 x, bridge["deckY"], z, dx * sign, dz * sign, length,
-                bridge["towerTopY"], bridge["deckWidth"], bridge["taper"],
+                bridge["towerTopY"], bridge["deckWidth"], bridge["taper"], *shape,
             ))
+    for bridge in arches.values():
+        a, b = bridge["springings"]
+        x, z = interpolate(a, b, 0.5)
+        dx, dz = direction(a, b)
+        add("archBridges", (x, z), (
+            x, bridge["springY"], z, dx, dz, hypot(b[0] - a[0], b[1] - a[1]),
+            bridge["width"], bridge["rise"], bridge["deckY"],
+        ))
     return {index: {name: values for name, values in parts.items() if values} for index, parts in layers.items()}
 
 
-def in_bridge_span(x, z, bridge):
-    (ax, az), (bx, bz) = bridge["towers"]
+def in_bridge_span(x, z, springings):
+    (ax, az), (bx, bz) = springings
     dx, dz = direction((ax, az), (bx, bz))
     station = (x - ax) * dx + (z - az) * dz
     return -12 < station < hypot(bx - ax, bz - az) + 12

@@ -1,4 +1,4 @@
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { SceneMesh } from './scene-mesh';
 import type { TerrainGrid } from './terrain-grid';
 
@@ -7,12 +7,22 @@ type Deck = readonly [corners: readonly [Point3, Point3, Point3, Point3], thickn
 type Pier = readonly [x: number, y: number, z: number, width: number];
 type CableTower = readonly [
   x: number, deckY: number, z: number, dx: number, dz: number, span: number,
-  towerTop: number, deckWidth: number, taper: number,
+  towerTop: number, deckWidth: number, taper: number, shape?: 'a-frame',
 ];
 type TrussBridge = readonly [
   x: number, deckY: number, z: number, dx: number, dz: number, span: number, width: number, height: number,
 ];
-export type ElevatedRoads = { decks?: Deck[]; piers?: Pier[]; cableTowers?: CableTower[]; trussBridges?: TrussBridge[] };
+type ArchBridge = readonly [
+  x: number, springY: number, z: number, dx: number, dz: number, span: number,
+  width: number, rise: number, deckY: number,
+];
+export type ElevatedRoads = {
+  decks?: Deck[];
+  piers?: Pier[];
+  cableTowers?: CableTower[];
+  trussBridges?: TrussBridge[];
+  archBridges?: ArchBridge[];
+};
 
 function validTuple(value: unknown, length: number): value is number[] {
   return Array.isArray(value) && value.length === length && Array.from(value).every(Number.isFinite);
@@ -29,10 +39,15 @@ export function validElevatedRoads(tile: ElevatedRoads): boolean {
     (tile.piers === undefined || Array.isArray(tile.piers) &&
       tile.piers.every(pier => validTuple(pier, 4) && pier[3] > 0)) &&
     (tile.cableTowers === undefined || Array.isArray(tile.cableTowers) &&
-      tile.cableTowers.every(tower => validSpan(tower, 9) &&
+      tile.cableTowers.every(tower => Array.isArray(tower) &&
+        (tower.length === 9 || tower.length === 10 && tower[9] === 'a-frame') &&
+        validSpan(tower.slice(0, 9), 9) &&
         tower[6] > tower[1] && tower[7] > 0 && tower[8] >= 0 && tower[8] < 1)) &&
     (tile.trussBridges === undefined || Array.isArray(tile.trussBridges) &&
-      tile.trussBridges.every(bridge => validSpan(bridge, 8) && bridge[6] > 0 && bridge[7] > 0));
+      tile.trussBridges.every(bridge => validSpan(bridge, 8) && bridge[6] > 0 && bridge[7] > 0)) &&
+    (tile.archBridges === undefined || Array.isArray(tile.archBridges) &&
+      tile.archBridges.every(bridge => validSpan(bridge, 9) && bridge[6] > 0 &&
+        bridge[8] > bridge[1] && bridge[8] < bridge[1] + bridge[7]));
 }
 
 const deckColor = 0x636b6a;
@@ -79,12 +94,13 @@ function member(model: SceneMesh, color: number, from: Point3, to: Point3, radiu
 }
 
 function createCableTower(tower: CableTower, terrain?: TerrainGrid): Group {
-  const [x, deck, z, dx, dz, span, top, width, taper] = tower;
+  const [x, deck, z, dx, dz, span, top, width, taper, shape] = tower;
   const bottom = Math.min(terrain?.height(x, z) ?? 0, deck - 5) - 1;
   const towerHeight = top - deck;
   const structure = new SceneMesh();
-  const invertedY = taper > 0.5;
-  const paint = invertedY ? 0xd9d3bc : 0xc3b9a5;
+  const aFrame = shape === 'a-frame';
+  const invertedY = !aFrame && taper > 0.5;
+  const paint = aFrame ? 0xdbd9ce : invertedY ? 0xd9d3bc : 0xc3b9a5;
   const cable = 0xd1d9cf;
   const halfWidth = width / 2 + 2;
   const legTop = invertedY ? deck + towerHeight * 0.62 : top;
@@ -92,20 +108,32 @@ function createCableTower(tower: CableTower, terrain?: TerrainGrid): Group {
   for (const side of [-1, 1]) {
     const foot = side * halfWidth;
     const crown = side * legTopHalfWidth;
-    structure.box(concrete, [0, (deck + bottom) / 2, foot], [9, deck - bottom, 7]);
-    member(structure, paint, [0, deck - 1, foot], [0, legTop, crown], invertedY ? 6.2 : 5.2, 4);
-    for (let stay = 0; stay < 12; stay++) {
-      const t = stay / 11;
-      const elevation = top - towerHeight * (0.08 + t * (invertedY ? 0.26 : 0.38));
+    const base = aFrame ? foot + (foot - crown) * (deck - bottom) / towerHeight : foot;
+    if (aFrame) {
+      structure.box(concrete, [0, bottom + 0.5, base], [16, 3, 15]);
+      member(structure, paint, [0, bottom, base], [0, top, crown], 5.5, 3.1);
+    } else {
+      structure.box(concrete, [0, (deck + bottom) / 2, foot], [9, deck - bottom, 7]);
+      member(structure, paint, [0, deck - 1, foot], [0, legTop, crown], invertedY ? 6.2 : 5.2, 4);
+    }
+    const stays = aFrame ? 21 : 12;
+    const anchor = side * (width / 2 - 1);
+    const radius = aFrame ? 0.28 : 0.48;
+    for (let stay = 0; stay < stays; stay++) {
+      const t = stay / (stays - 1);
+      const elevation = top - towerHeight * (0.08 + t * (invertedY ? 0.26 : aFrame ? 0.44 : 0.38));
       const across = invertedY ? side * 3.9 : crown + (foot - crown) * (top - elevation) / towerHeight;
-      const reach = span * (0.47 - 0.33 * t);
-      member(structure, cable, [0, elevation, across], [reach, deck + 0.65, side * (width / 2 - 1)], 0.48);
+      const reach = span * (0.47 - (aFrame ? 0.40 : 0.33) * t);
+      member(structure, cable, [0, elevation, across], [reach, deck + 0.65, anchor], radius);
       member(structure, cable, [0, elevation, across],
-        [-reach * 0.59, deck - reach * 0.028, side * (width / 2 - 1)], 0.48);
+        [-reach * (aFrame ? 0.72 : 0.59), aFrame ? deck + 0.65 : deck - reach * 0.028, anchor], radius);
     }
   }
   if (invertedY) {
     member(structure, paint, [0, legTop - 8, 0], [0, top, 0], 7.6, 4.5);
+  } else if (aFrame) {
+    structure.box(paint, [0, top - towerHeight * 0.58, 0], [7, 8, width * 0.67]);
+    structure.box(paint, [0, top - 1, 0], [10, 4, 2 * legTopHalfWidth + 8]);
   } else {
     structure.box(paint, [0, top - 18, 0], [8, 5.5, width * 0.94]);
     structure.box(paint, [0, top - 3, 0], [8, 6, 2 * legTopHalfWidth + 6]);
@@ -155,6 +183,47 @@ function createTrussBridge([x, y, z, dx, dz, span, width, height]: TrussBridge):
   return group;
 }
 
+function createArchBridge([x, y, z, dx, dz, span, width, rise, deckY]: ArchBridge): Group {
+  const structure = new SceneMesh();
+  const steel = 0xc2cece;
+  const hanger = 0xd7ddd8;
+  const road = deckY - y;
+  const bays = 36;
+  const rib = (index: number, side: number): Point3 => {
+    const t = 2 * index / bays - 1;
+    const y = rise * (1 - t * t);
+    return [t * span / 2, y, side * (width / 2 - 3.5 * y / rise)];
+  };
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < bays; i++) {
+      const a = rib(i, side);
+      const b = rib(i + 1, side);
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      structure.add(steel, new BoxGeometry(length + 1.8, 4.8, 3.1)
+        .rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0]))
+        .rotateY(-Math.atan2(b[2] - a[2], b[0] - a[0]))
+        .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2));
+      if (a[1] > road + 3) member(structure, hanger, a, [a[0], road, side * width / 2], 0.22);
+    }
+  }
+  for (let i = 2; i < bays; i += 2) {
+    const left = rib(i, -1);
+    const right = rib(i, 1);
+    // Keep transverse braces clear of the traffic deck near the arch feet.
+    if (left[1] > road + 9 || left[1] < road - 9) member(structure, steel, left, right, 1.15);
+  }
+  for (const end of [-1, 1]) {
+    const at = end * span / 2;
+    for (const side of [-1, 1]) {
+      structure.box(concrete, [at, -3, side * width / 2], [14, 10, 9]);
+    }
+  }
+  const group = structure.build();
+  group.position.set(x, y, z);
+  group.rotation.y = -Math.atan2(dz, dx);
+  return group;
+}
+
 export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: TerrainGrid): void {
   if (roads.decks?.length) map.add(makeDecks(roads.decks));
   if (roads.piers?.length) {
@@ -169,4 +238,5 @@ export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: Ter
   }
   for (const tower of roads.cableTowers ?? []) map.add(createCableTower(tower, terrain));
   for (const bridge of roads.trussBridges ?? []) map.add(createTrussBridge(bridge));
+  for (const bridge of roads.archBridges ?? []) map.add(createArchBridge(bridge));
 }

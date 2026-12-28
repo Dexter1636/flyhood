@@ -83,6 +83,7 @@ out geom;
 
 - 浦东机场复用冻结 PBF 与 GLO-30 DSM。跑道编号、长度、宽度、灯光类型和机场标高参考 2026 年 CAAC 机场图，跑道端点、铺面、引导线及建筑平面取冻结 OSM。航站楼造型查阅 2024 航拍，运行时使用原创几何和程序纹理。 [浦东来源与估算范围](phases/07b-pudong.md#数据与场景)
 - 发布前补充两机场高架与市区塔楼使用相同的冻结 PBF。太古地产前滩太古里项目页的照片用于对照裙房与周边塔楼相对体量。照片仅供参考，未纳入游戏包。 [太古地产项目页](https://www.swireproperties.com/en/portfolio/current-developments/taikoo-li-qiantan/) · [地图配置](../tools/map/config/shanghai-visuals.json)
+- 卢浦、徐浦的桥面与引桥沿用同一冻结 PBF。原创几何按 OSM 桥体轮廓和桥型标签定位，并参考卢浦钢拱和徐浦 A 形塔的公开照片。桥塔、拱肋、桥面标高和结构细节是观景估算。 [卢浦照片](https://commons.wikimedia.org/wiki/File:View_of_Lupu_Bridge_from_Pudong_in_Shanghai,_China_20260711_01.jpg) · [徐浦照片](https://commons.wikimedia.org/wiki/File:The_Xupu_Bridge.jpg) · [桥梁配置](../tools/map/config/shanghai-visuals.json)
 
 ## 08 实际使用
 

@@ -231,7 +231,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             "authoredWays": len(visuals["elevatedWays"]),
             "corridorWays": len(ways.keys() - visuals["elevatedWays"].keys()),
             **{layer: sum(len(parts.get(layer, [])) for parts in elevated.values())
-               for layer in ("decks", "piers", "cableTowers", "trussBridges")},
+               for layer in ("decks", "piers", "cableTowers", "trussBridges", "archBridges")},
         }
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".map-build-") as temporary:
