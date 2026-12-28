@@ -9,6 +9,11 @@ async page => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const status = pattern => home.waitForFunction(text => document.querySelector('#home-map-status')?.textContent.includes(text), pattern);
   const button = name => home.getByRole('button', { name, exact: true });
+  const manage = async () => {
+    if (!await home.locator('.home-map').evaluate(details => details.open)) {
+      await home.locator('.home-map summary').click();
+    }
+  };
   const activeVersion = () => home.evaluate(async city => {
     const response = await caches.match(city + '.download-active');
     return response && (await response.json()).version;
@@ -24,6 +29,7 @@ async page => {
       attempted.push(route.request().url());
       return ++attempts === 41 ? route.abort('internetdisconnected') : route.continue();
     });
+    await manage();
     await button('下载上海地图').click();
     await status('下载未完成');
     const savedBefore = await home.evaluate(async () => {
@@ -33,6 +39,7 @@ async page => {
     assert(savedBefore.length > 0 && !await activeVersion(), 'a partial map disappeared or was promoted');
     await home.reload();
     await status('已准备');
+    await manage();
     attempted.length = 0;
     const resumeStart = Date.now();
     await button('继续下载地图').click();
@@ -42,6 +49,17 @@ async page => {
     assert(attempted.length + savedBefore.length === manifest.files.length, 'resume downloaded the wrong number of files');
     assert(savedBefore.every(url => !attempted.includes(url)), 'resume re-downloaded an existing file');
     await home.unrouteAll();
+
+    checkpoint = 'saved map bypasses the probe wait';
+    await home.route('**/-2_0.tile?probe=1', async route => {
+      await home.waitForTimeout(2400);
+      await route.continue().catch(() => {});
+    });
+    await home.reload();
+    await home.waitForFunction(() => !document.querySelector('#home-start')?.disabled &&
+      document.querySelector('.home-connection')?.getAttribute('data-quality') === 'checking');
+    await home.goto('about:blank');
+    await home.unrouteAll({ behavior: 'ignoreErrors' });
 
     checkpoint = 'offline 10x flight';
     const flight = await context.newPage();
@@ -66,9 +84,10 @@ async page => {
     await context.setOffline(false);
 
     checkpoint = 'automatic update and integrity check';
+    await home.bringToFront();
     const overview = manifest.files.find(([name]) => name === 'overview.json');
     const changedBody = await (await context.request.get(origin + city + 'overview.json')).text() + '\n';
-    const digest = await home.evaluate(async body => {
+    const digest = await flight.evaluate(async body => {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
       return btoa(String.fromCharCode(...new Uint8Array(digest)));
     }, changedBody);
@@ -84,24 +103,26 @@ async page => {
       changedRequests.push(route.request().url());
       return route.fulfill({ contentType: 'application/json', body: correct ? changedBody : '{}' });
     });
-    await home.reload();
+    await home.goto(origin + '/');
     await status('下载未完成');
+    assert(changedRequests.length === 1, 'the invalid update did not request the changed resource');
     assert(await activeVersion() === manifest.version, 'an invalid update replaced the usable map');
     correct = true;
+    const updatedResource = home.waitForResponse(response => response.url().includes('/overview.json?map=') && response.ok());
     await home.reload();
-    await home.waitForFunction(async ({ city, version }) => {
-      const response = await caches.match(city + '.download-active');
-      return response && (await response.json()).version === version;
-    }, { city, version: fixture.version });
-    await status('本机地图可用');
+    await updatedResource;
+    await home.waitForFunction(() => document.querySelector('.home-map-progress').hidden &&
+      document.querySelector('#home-map-status').textContent === '✓ 本机地图可用');
+    assert(await activeVersion() === fixture.version, 'the valid update did not become active');
     assert(changedRequests.length === 2 && changedRequests.every(url => url.includes('/overview.json?map=')),
-      'automatic update transferred unchanged map resources');
+      `automatic update transferred unexpected resources: ${JSON.stringify(changedRequests.slice(0, 10))}`);
     const oldOverview = origin + city + overview[0] + '?map=' + encodeURIComponent(overview[2]);
     assert(await home.evaluate(async url => !!await caches.match(url), oldOverview), 'update removed data used by a flight tab');
 
     checkpoint = 'delete and direct flight';
     const settings = JSON.stringify({ settings: { muted: true }, scores: { 'ZSSS:takeoff': 88 } });
     await home.evaluate(value => localStorage.setItem('flyhood.game.v1', value), settings);
+    await manage();
     await button('删除本地地图').click();
     await status('地图正被其他标签页使用');
     await flight.close();
@@ -122,7 +143,7 @@ async page => {
     await home.getByRole('button', { name: '开始飞行' }).click();
     await home.locator('#flight-start').click();
     assert(errors.length === 0, `page errors: ${errors.join(', ')}`);
-    return { files: manifest.files.length, resumedFrom: savedBefore.length, resumeMs,
+    return { files: manifest.files.length, resumedFrom: savedBefore.length, resumeMs, cachedLaunchDuringProbe: true,
       offline: { seconds: after.seconds, distance, newTiles: after.map.loads - before.map.loads, mapRequests },
       updateRequests: changedRequests.length, removed: true, directFlight: true };
   } catch (error) {

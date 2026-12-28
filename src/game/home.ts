@@ -1,12 +1,14 @@
 import { freeSpawns, modes, readAirport, readMode, shanghaiAirports } from './config';
-import { showMapDownload } from './map-download';
+import { showFlightLaunch } from './map-download';
 import { gameStore } from './storage';
+import shanghaiCover from './shanghai-cover.jpg';
 import './home.css';
 
 export function showHome(query: URLSearchParams): void {
   const main = document.querySelector('main')!;
   document.body.classList.add('game-home');
   main.innerHTML = `
+    <div class="home-layout">
     <div class="home-content">
       <div class="home-brand">
         <h1>Flyhood</h1>
@@ -14,15 +16,18 @@ export function showHome(query: URLSearchParams): void {
       </div>
       <form class="home-flight" method="get">
         <input type="hidden" name="mode" value="play">
-        <fieldset class="home-modes">
+        <fieldset class="home-modes" aria-describedby="home-mode-description">
           <legend>选择玩法</legend>
-          ${Object.entries(modes).map(([id, { title, description }]) => `
-            <label>
+          <div class="home-mode-cards">
+          ${Object.entries(modes).map(([id, { title }]) => `
+            <label data-mode="${id}">
               <input type="radio" name="activity" value="${id}">
+              <span class="home-mode-icon" aria-hidden="true"></span>
               <strong>${title}</strong>
-              <span>${description}</span>
             </label>`).join('')}
+          </div>
         </fieldset>
+        <p class="home-mode-description" id="home-mode-description"></p>
         <div class="home-options">
           <label for="home-airport">出发地</label>
           <select id="home-airport" name="airport">
@@ -37,13 +42,14 @@ export function showHome(query: URLSearchParams): void {
         </div>
         <p class="home-runway" id="home-runway" aria-live="polite" hidden></p>
         ${query.has('measure') ? '<input type="hidden" name="measure" value="1">' : ''}
-        <button type="submit" class="home-start">开始飞行 <span aria-hidden="true">↗</span></button>
+        <section class="home-launch" aria-label="起飞准备"></section>
       </form>
-      <section class="home-map" aria-label="本地地图"></section>
     </div>
-    <div class="home-links">
-      <a href="?map=city">上海全图</a>
-      <a href="/credits.html">© OpenStreetMap contributors · 数据来源</a>
+    <figure class="home-shanghai">
+      <img src="${shanghaiCover}" width="1440" height="1080" fetchpriority="high" alt="">
+      <a class="home-city-link" href="?map=city">上海全图 <span aria-hidden="true">↗</span></a>
+      <figcaption><span>上海 · 陆家嘴</span><a href="/credits.html">© OpenStreetMap contributors · 数据来源</a></figcaption>
+    </figure>
     </div>`;
 
   const form = main.querySelector('form')!;
@@ -51,6 +57,7 @@ export function showHome(query: URLSearchParams): void {
   const spawn = form.querySelector<HTMLSelectElement>('#home-spawn')!;
   const spawnLabel = form.querySelector<HTMLElement>('#home-spawn-label')!;
   const runway = form.querySelector<HTMLElement>('#home-runway')!;
+  const description = form.querySelector<HTMLElement>('#home-mode-description')!;
   const river = airport.options[0]!;
   const store = gameStore();
   const initialMode = readMode(query.get('choose'));
@@ -63,6 +70,7 @@ export function showHome(query: URLSearchParams): void {
 
   function update(): void {
     const mode = readMode(new FormData(form).get('activity')?.toString());
+    description.textContent = modes[mode].description;
     if (mode !== previousMode) {
       if (previousMode === 'free') freeAirport = airport.value;
       else challengeAirport = readAirport(airport.value) ?? challengeAirport;
@@ -82,5 +90,5 @@ export function showHome(query: URLSearchParams): void {
   form.addEventListener('change', update);
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   update();
-  showMapDownload(main.querySelector<HTMLElement>('.home-map')!);
+  showFlightLaunch(form, form.querySelector<HTMLElement>('.home-launch')!);
 }

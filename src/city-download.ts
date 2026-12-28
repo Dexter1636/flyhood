@@ -97,21 +97,22 @@ export class CityDownload {
     };
   }
 
-  async download(progress: (size: DownloadProgress) => void, signal: AbortSignal): Promise<void> {
+  async download(progress: (size: DownloadProgress) => void, signal: AbortSignal, updateOnly = false): Promise<void> {
     await navigator.locks.request(writerLock, { signal }, async () => {
+      const cache = await caches.open(cacheName);
+      const active = await this.localManifest(cache, 'active');
+      const stored = await this.storedUrls(cache);
+      if (updateOnly && (!active || !this.size(active, stored).complete)) return;
       const response = await fetch(new URL('download.json', this.base), {
         cache: 'no-cache', signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
       });
       if (!response.ok) throw new Error(`Map manifest failed (${response.status}).`);
       const manifest = readManifest(await response.json());
-      const cache = await caches.open(cacheName);
-      const stored = await this.storedUrls(cache);
       const missing = manifest.files.filter(file => !stored.has(this.resourceUrl(file)));
       const size = this.size(manifest, stored);
       const { total } = size;
       let { saved } = size;
 
-      const active = await this.localManifest(cache, 'active');
       if (!missing.length && active?.version === manifest.version && !await this.localManifest(cache, 'pending')) {
         if (stored.size > manifest.files.length + 1) await this.prune(cache, manifest);
         return;
