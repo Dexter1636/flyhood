@@ -5,6 +5,7 @@ from itertools import accumulate, pairwise
 from math import ceil, hypot
 from statistics import mean
 
+from airport_grades import fit_airport_grades, split_at_airport_crossings, stations_for
 from tile_sample import tile_index, tile_bounds
 
 
@@ -49,11 +50,15 @@ def corridor_style(tags, corridors, layer_override=None, *, near_airport=False):
     return [lanes * 3.35 + 1.75, 1.65], int(layer)
 
 
-def build_elevated(roads, visuals, height_at, surface_nodes=()):
-    if missing := visuals["elevatedWays"].keys() - roads.keys():
+def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_decks=None, pier_clear=None,
+                   grade_report=None):
+    guideways = set(visuals.get("airportGuideways", ()))
+    authored_styles = visuals["elevatedWays"] | dict.fromkeys(guideways, [2.8, 1.25])
+    if missing := authored_styles.keys() - roads.keys():
         raise ValueError(f"Missing elevated road ways: {', '.join(sorted(missing))}")
+    roads, crossings = split_at_airport_crossings(roads, authored_styles)
 
-    styles = dict(visuals["elevatedWays"])
+    styles = dict(authored_styles)
     arches = visuals.get("archBridges", {})
     bridge_spans = {name: bridge["towers"] for name, bridge in visuals["cableBridges"].items()}
     bridge_spans.update({name: bridge["springings"] for name, bridge in arches.items()})
@@ -65,7 +70,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
     def add(layer, point, geometry):
         tile = tile_index(*point)
         west, north, *_ = tile_bounds(tile)
-        if layer == "decks":
+        if layer in {"decks", "guideways"}:
             corners, thickness = geometry
             geometry = [
                 [[round(x - west, 2), round(y, 2), round(z - north, 2)] for x, y, z in corners],
@@ -90,15 +95,45 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
             junctions[nodes[i]].append((key, width, direction(coordinates[i], coordinates[adjacent])))
 
     authored = visuals["deckJunctions"]
+    grounded = {node for node in junctions if node in surface_nodes and node not in interior_nodes
+                and len(junctions[node]) == 1}
 
     def elevation(node, point):
         if node in authored:
             level = authored[node]
             return level if level is not None else round(height_at(*point) / 10 + 5, 2)
         level = mean(node_levels[node])
-        if node in surface_nodes and node not in interior_nodes and len(junctions[node]) == 1:
+        if node in grounded:
             return min(level, height_at(*point) / 10 + 0.45)
         return level
+
+    def controls_for(road):
+        crossings = road.get("crossingNodes", ())
+        return [(i, node) for i, node in enumerate(road["nodes"])
+                if node in authored or node in crossings or (node in junctions and node in node_levels)]
+
+    airport_levels = {}
+    airport_links = defaultdict(list)
+    for key, road in roads.items():
+        if not road.get("airport") or key in authored_styles:
+            continue
+        coordinates = road["line"]
+        distances = stations_for(coordinates)
+        controls = controls_for(road)
+        for i, node in controls:
+            airport_levels[node] = elevation(node, coordinates[i])
+        for (i, a), (j, b) in pairwise(controls):
+            distance = distances[j] - distances[i]
+            airport_links[a].append((b, distance))
+            airport_links[b].append((a, distance))
+    crossing_gaps = fit_airport_grades(airport_levels, airport_links, grounded | authored.keys(), crossings)
+    if grade_report is not None and crossing_gaps:
+        grade_report.update({
+            "crossings": len(crossing_gaps),
+            "atLeast4_5m": sum(gap >= 4.5 - 1e-6 for gap in crossing_gaps),
+            "overlapping": sum(gap < 0 for gap in crossing_gaps),
+            "minimumGapM": round(min(crossing_gaps), 2),
+        })
 
     def entrance(key, node, outbound, width):
         # On a straight-through pair both ways receive the same edge at the node.
@@ -119,11 +154,8 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
         lengths = [hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(coordinates)]
         directions = [direction(a, b) for a, b in pairwise(coordinates)]
         stations = [0, *accumulate(lengths)]
-        controls = [
-            (i, elevation(node, coordinates[i]))
-            for i, node in enumerate(nodes)
-            if node in authored or (node in junctions and node in node_levels)
-        ]
+        controls = [(i, airport_levels[node] if node in airport_levels else elevation(node, coordinates[i]))
+                    for i, node in controls_for(road)]
         if not controls or controls[0][0] != 0 or controls[-1][0] != len(nodes) - 1:
             raise ValueError(f"Elevated way {key} is missing its endpoint elevation")
         heights = []
@@ -140,7 +172,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
         cross_sections.append(tuple(-axis for axis in last))
         along = 0
         # Set the first support half a bay from the join and avoid short final bays.
-        bay = total / max(1, round(total / (58 if bridge_span else 37 if key in visuals["elevatedWays"] else 47)))
+        bay = total / max(1, round(total / (58 if bridge_span else 37 if key in authored_styles else 47)))
         next_pier = total / 2 if truss else bay / 2
         for i, (a, b) in enumerate(pairwise(coordinates)):
             length = lengths[i]
@@ -153,14 +185,18 @@ def build_elevated(roads, visuals, height_at, surface_nodes=()):
                 y = heights[i] + (heights[i + 1] - heights[i]) * fraction
                 sections.append(((x, z), (x + ox, y, z + oz), (x - ox, y, z - oz)))
             for (a_pos, left, right), (b_pos, next_left, next_right) in pairwise(sections):
-                add("decks", interpolate(a_pos, b_pos, 0.5),
-                    ((left, next_left, next_right, right), thickness))
+                corners = (left, next_left, next_right, right)
+                add("guideways" if key in guideways else "decks", interpolate(a_pos, b_pos, 0.5), (corners, thickness))
+                if clearance_decks is not None and key in clearance_decks:
+                    clearance_decks[key].append((corners, thickness))
             while next_pier <= along + length:
                 fraction = (next_pier - along) / length
                 x, z = interpolate(a, b, fraction)
                 y = heights[i] + (heights[i + 1] - heights[i]) * fraction - thickness
-                if not bridge_span or not in_bridge_span(x, z, bridge_span):
-                    add("piers", (x, z), (x, y, z, max(2.2, width * 0.23)))
+                pier_width = max(2.2, width * 0.23)
+                clear = not road.get("airport") or pier_clear is None or pier_clear(x, z, pier_width * 0.75)
+                if clear and (not bridge_span or not in_bridge_span(x, z, bridge_span)):
+                    add("piers", (x, z), (x, y, z, pier_width))
                 next_pier += total if truss else bay
             along += length
         if truss:

@@ -1,4 +1,5 @@
 import { containsPoint } from './point-in-polygon.ts';
+import { terminalPrisms, type Terminal } from './airport.ts';
 import type { Rings } from './map-shape.ts';
 import type { Vector } from './flight/dynamics.ts';
 
@@ -58,8 +59,8 @@ function sweepSolid({ x: ox, z: oz, base, roof, rings, west, north, east, south 
   }
 }
 
-export function terminalSweep(terminals: readonly Prism[]) {
-  const solids = terminals.map(terminal => solid(terminal));
+export function terminalSweep(terminals: readonly Terminal[]) {
+  const solids = terminals.flatMap(terminalPrisms).map(prism => solid(prism));
   return (from: Vector, to: Vector, clearance: number) => firstHit(solids, from, to, clearance);
 }
 

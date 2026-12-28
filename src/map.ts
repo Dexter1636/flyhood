@@ -55,6 +55,7 @@ type Building = {
   tone: 0 | 1 | 2 | 3;
   baseDm?: number;
   terminal?: TerminalFinish;
+  terminalWalls?: Rings[];
 };
 
 export type MapTile = ElevatedRoads & {
@@ -90,7 +91,10 @@ export function readMapTile(value: unknown): MapTile {
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
         (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)) &&
-        (building.terminal === undefined || isTerminalFinish(building.terminal)))) {
+        (building.terminal === undefined || isTerminalFinish(building.terminal)) &&
+        (building.terminalWalls === undefined || building.terminal !== undefined &&
+          Array.isArray(building.terminalWalls) && building.terminalWalls.length > 0 &&
+          building.terminalWalls.every(validPolygon)))) {
     throw new Error('Invalid map tile geometry.');
   }
   return tile as MapTile;
@@ -192,7 +196,8 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   const tall: BufferGeometry[] = [];
   for (const building of tile.buildings) {
     if (building.terminal !== undefined) {
-      map.add(createAirportTerminal(building.rings, (building.baseDm ?? 0) / 10, building.height, building.terminal));
+      map.add(createAirportTerminal(building.rings, (building.baseDm ?? 0) / 10, building.height,
+        building.terminal, building.terminalWalls));
       continue;
     }
     const isTall = building.height > 90;

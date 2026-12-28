@@ -7,7 +7,14 @@ export type Runway = Readonly<{
   thresholdInset?: number;
   endInset?: number;
 }>;
-export type Terminal = Readonly<{ rings: Rings; base: number; roof: number }>;
+export type Terminal = Readonly<{ rings: Rings; base: number; roof: number; walls?: readonly Rings[] }>;
+export const terminalRoofDepth = 2.7;
+
+export function terminalPrisms({ rings, base, roof, walls }: Terminal) {
+  if (!walls) return [{ rings, base, roof }];
+  const canopyBase = roof - terminalRoofDepth;
+  return [{ rings, base: canopyBase, roof }, ...walls.map(wall => ({ rings: wall, base, roof: canopyBase }))];
+}
 type Axis = readonly [Point, Point];
 type WorldPoint = readonly [x: number, y: number, z: number];
 type ApproachLights = Readonly<{ white: readonly WorldPoint[]; red?: readonly WorldPoint[]; papi?: readonly WorldPoint[] }>;
@@ -49,6 +56,10 @@ function isPolyline(line: unknown, minimum: number): line is readonly Point[] {
   return Array.isArray(line) && line.length >= minimum && line.every(isPoint);
 }
 
+function isFootprint(value: unknown): value is Rings {
+  return Array.isArray(value) && value.length > 0 && value.every(ring => isPolyline(ring, 3));
+}
+
 function isAxis(value: unknown): value is Axis {
   return isPolyline(value, 2) && value.length === 2 && runwayLength(value as Axis) > 0.5;
 }
@@ -87,7 +98,9 @@ export function readAirports(value: unknown): ReadonlyMap<string, Airport> {
         !Array.isArray(airport.taxiLines) || !airport.taxiLines.every(line => isPolyline(line, 2)) ||
         !Array.isArray(airport.terminals) || !airport.terminals.every(terminal =>
           terminal && Number.isFinite(terminal.base) && Number.isFinite(terminal.roof) && terminal.roof > terminal.base &&
-          Array.isArray(terminal.rings) && terminal.rings.length && terminal.rings.every((ring: unknown) => isPolyline(ring, 3))) ||
+          isFootprint(terminal.rings) && (terminal.walls === undefined ||
+            terminal.roof - terminal.base > terminalRoofDepth && Array.isArray(terminal.walls) &&
+            terminal.walls.length > 0 && terminal.walls.every(isFootprint))) ||
         (airport.details !== undefined && !validDetails(airport.details, airport.runways))) throw new Error('Invalid airport layout.');
     airports.set(id, airport as Airport);
   }

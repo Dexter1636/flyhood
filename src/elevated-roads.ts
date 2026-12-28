@@ -18,6 +18,7 @@ type ArchBridge = readonly [
 ];
 export type ElevatedRoads = {
   decks?: Deck[];
+  guideways?: Deck[];
   piers?: Pier[];
   cableTowers?: CableTower[];
   trussBridges?: TrussBridge[];
@@ -33,9 +34,10 @@ function validSpan(value: unknown, length: number): value is number[] {
 }
 
 export function validElevatedRoads(tile: ElevatedRoads): boolean {
-  return (tile.decks === undefined || Array.isArray(tile.decks) && tile.decks.every(deck =>
+  const validDecks = (decks: Deck[] | undefined) => decks === undefined || Array.isArray(decks) && decks.every(deck =>
     Array.isArray(deck) && deck.length === 2 && Array.isArray(deck[0]) && deck[0].length === 4 &&
-    deck[0].every(point => validTuple(point, 3)) && Number.isFinite(deck[1]) && deck[1] > 0)) &&
+    deck[0].every(point => validTuple(point, 3)) && Number.isFinite(deck[1]) && deck[1] > 0);
+  return validDecks(tile.decks) && validDecks(tile.guideways) &&
     (tile.piers === undefined || Array.isArray(tile.piers) &&
       tile.piers.every(pier => validTuple(pier, 4) && pier[3] > 0)) &&
     (tile.cableTowers === undefined || Array.isArray(tile.cableTowers) &&
@@ -54,7 +56,7 @@ const deckColor = 0x636b6a;
 const edgeColor = 0xc0c5b9;
 const concrete = 0x88958e;
 
-function makeDecks(decks: Deck[]): Group {
+function makeDecks(decks: Deck[], guideway = false): Group {
   const group = new Group();
   const tops: number[] = [];
   const sides: number[] = [];
@@ -73,10 +75,13 @@ function makeDecks(decks: Deck[]): Group {
     quad(sides, b, a, lower(a), lower(b));
     quad(sides, d, c, lower(c), lower(d));
     quad(sides, lower(d), lower(c), lower(b), lower(a));
-    quad(shoulders, shoulder(a, d, 0.16), shoulder(b, c, 0.16), shoulder(b, c, 0.53), shoulder(a, d, 0.53));
-    quad(shoulders, shoulder(d, a, 0.53), shoulder(c, b, 0.53), shoulder(c, b, 0.16), shoulder(d, a, 0.16));
+    if (!guideway) {
+      quad(shoulders, shoulder(a, d, 0.16), shoulder(b, c, 0.16), shoulder(b, c, 0.53), shoulder(a, d, 0.53));
+      quad(shoulders, shoulder(d, a, 0.53), shoulder(c, b, 0.53), shoulder(c, b, 0.16), shoulder(d, a, 0.16));
+    }
   }
-  for (const [buffer, color] of [[tops, deckColor], [sides, concrete], [shoulders, edgeColor]] as const) {
+  for (const [buffer, color] of [[tops, guideway ? 0xb1b7af : deckColor], [sides, concrete], [shoulders, edgeColor]] as const) {
+    if (!buffer.length) continue;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(buffer, 3));
     geometry.computeVertexNormals();
@@ -226,6 +231,7 @@ function createArchBridge([x, y, z, dx, dz, span, width, rise, deckY]: ArchBridg
 
 export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: TerrainGrid): void {
   if (roads.decks?.length) map.add(makeDecks(roads.decks));
+  if (roads.guideways?.length) map.add(makeDecks(roads.guideways, true));
   if (roads.piers?.length) {
     const supports = new SceneMesh();
     for (const [x, top, z, width] of roads.piers) {

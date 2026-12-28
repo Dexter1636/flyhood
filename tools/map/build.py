@@ -19,6 +19,7 @@ import shapely
 from shapely import Polygon, box
 from shapely.ops import unary_union
 
+from airport_clearance import apply_airport_clearance, road_pier_clearance
 from airport_details import add_approach_lights
 from airports import grade_airports
 from elevated import build_elevated
@@ -33,6 +34,12 @@ LAYERS = ("water", "green", "roads", "bridges")
 
 def local_rings(rings, west, north):
     return [[[round(x - west, 2), round(z - north, 2)] for x, z in ring] for ring in rings]
+
+
+def building_base(rings, height_at):
+    outer, *holes = rings
+    anchor = Polygon(outer, holes).representative_point()
+    return round(min(height_at(anchor.x, anchor.y), *(height_at(x, z) for x, z in outer)))
 
 
 def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
@@ -65,14 +72,14 @@ def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
         return triangle_height(grid, (x - grid_west) / STEP, (z - grid_north) / STEP)
 
     for building in parts["buildings"]:
-        outer, *holes = building["rings"]
-        anchor = Polygon(outer, holes).representative_point()
-        base = min(height_at(anchor.x, anchor.y), *(height_at(x, z) for x, z in outer))
-        tile["buildings"].append({
+        local = {
             **building,
-            "baseDm": round(base),
+            "baseDm": building["baseDm"] if "baseDm" in building else building_base(building["rings"], height_at),
             "rings": local_rings(building["rings"], west, north),
-        })
+        }
+        if walls := building.get("terminalWalls"):
+            local["terminalWalls"] = [local_rings(rings, west, north) for rings in walls]
+        tile["buildings"].append(local)
     return tile
 
 
@@ -120,6 +127,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     landmark_ways = {int(key): name for key, name in config.get("landmarkWays", {}).items()}
     sites = visuals.get("landmarkSites", {}) if visuals else {}
     selected_ways = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
+    if visuals:
+        selected_ways.update(map(int, visuals.get("airportGuideways", ())))
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
     building_parts = visuals.get("buildingParts", ()) if visuals else ()
     selected_ways.update(int(key[4:]) for key in building_parts if key.startswith("way/"))
@@ -177,6 +186,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     landmark_footprints = features.get("landmarkFootprints", {})
     elevated = {}
     graded_sites = {}
+    airport_clearance_report = {}
+    airport_grade_report = {}
     def height_at(x, z):
         return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
 
@@ -185,9 +196,21 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             grid, world, landmarks, visuals.get("landmarkGrades", {}), landmark_footprints,
         )
 
+        roads = features.get("elevatedRoads", {})
+        clearance = visuals.get("airportBuildingClearance", {})
+        clearance_decks = {way: [] for item in clearance.values() for way in item["ways"]}
+        if missing := clearance_decks.keys() - roads.keys():
+            raise ValueError(f"Missing airport approach ways: {', '.join(sorted(missing))}")
         elevated = build_elevated(
-            features.get("elevatedRoads", {}), visuals, height_at, features.get("elevatedSurfaceNodes", ()),
+            roads, visuals, height_at, features.get("elevatedSurfaceNodes", ()),
+            clearance_decks=clearance_decks,
+            pier_clear=road_pier_clearance(tiles) if visuals.get("airportRoadWindows") else None,
+            grade_report=airport_grade_report,
         )
+        if clearance:
+            airport_clearance_report = apply_airport_clearance(
+                tiles, clearance, clearance_decks, lambda rings: building_base(rings, height_at),
+            )
     for item in airports.values():
         if "detailsData" in item:
             add_approach_lights(item, lambda x, z: height_at(x, z) / 10)
@@ -224,14 +247,18 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         report["landmarkFootprints"] = landmark_footprints
     if graded_sites:
         report["landmarkGrades"] = graded_sites
+    if airport_clearance_report:
+        report["airportBuildingClearance"] = airport_clearance_report
+    if airport_grade_report:
+        report["airportRoadGradeSeparation"] = airport_grade_report
     if elevated:
         ways = features["elevatedRoads"]
         report["elevated"] = {
             "tiles": len(elevated),
             "authoredWays": len(visuals["elevatedWays"]),
-            "corridorWays": len(ways.keys() - visuals["elevatedWays"].keys()),
+            "corridorWays": len(ways.keys() - visuals["elevatedWays"].keys() - set(visuals.get("airportGuideways", ()))),
             **{layer: sum(len(parts.get(layer, [])) for parts in elevated.values())
-               for layer in ("decks", "piers", "cableTowers", "trussBridges", "archBridges")},
+               for layer in ("decks", "guideways", "piers", "cableTowers", "trussBridges", "archBridges")},
         }
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".map-build-") as temporary:
@@ -249,11 +276,11 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             for building in tile["buildings"]:
                 if code := building.pop("terminalAirport", None):
                     base = building["baseDm"] / 10
-                    rings = [[[round(px + bounds[0], 2), round(pz + bounds[1], 2)] for px, pz in ring]
-                             for ring in building["rings"]]
-                    manifest["airports"][code]["terminals"].append(
-                        {"rings": rings, "base": base, "roof": base + building["height"]},
-                    )
+                    rings = local_rings(building["rings"], -bounds[0], -bounds[1])
+                    terminal = {"rings": rings, "base": base, "roof": base + building["height"]}
+                    if walls := building.get("terminalWalls"):
+                        terminal["walls"] = [local_rings(footprint, -bounds[0], -bounds[1]) for footprint in walls]
+                    manifest["airports"][code]["terminals"].append(terminal)
             name = f"{identifier}.tile"
             file = staged / name
             file.write_bytes(gzip.compress(tile_payload(tile), compresslevel=9, mtime=0))

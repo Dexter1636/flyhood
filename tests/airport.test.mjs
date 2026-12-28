@@ -191,6 +191,16 @@ test('waiting for terrain consumes no simulation step or accumulated wall time',
   assert.equal(clock.steps, 10);
 });
 
+test('a covered terminal drive stays clear below the canopy and solid at the walls', () => {
+  const sweep = terminalSweep([{
+    rings: [[[0, 0], [20, 0], [20, 20], [0, 20]]], base: 3, roof: 18,
+    walls: [[[[0, 0], [5, 0], [5, 20], [0, 20]]]],
+  }]);
+  assert.equal(sweep([12, 10, -5], [12, 10, 25], 0), undefined);
+  assert.equal(sweep([12, 17, -5], [12, 17, 25], 0), 1 / 6);
+  assert.equal(sweep([2, 10, -5], [2, 10, 25], 0), 1 / 6);
+});
+
 test('Hongqiao preserves chart thresholds and keeps the apron and approach assets on the city terrain', () => {
   assert.deepEqual(airport.runways.map(({ refs, width, thresholdInset, endInset }) =>
     [refs.join('/'), width, thresholdInset, endInset]), [

@@ -71,6 +71,19 @@ pnpm preview --host 127.0.0.1 --port 4199
 
 本次更新 12 块瓦片。重建与交付包逐字节一致，4,981 条相邻地形边一致。对照 OSM 中心线检查两座新桥的主跨与所选引桥，覆盖率均超过 99.9%，江面主跨没有普通桥墩。类型检查、生产构建、39 项 TypeScript 测试和 18 项地图测试通过。Mac Chrome 加载四座大桥机位，验证飞行导航与全屏地图暂停，零页面异常及第三方请求。待负责人试飞验收。 [验证数据](evidence/09b/huangpu-bridges.json) · [卢浦画面](evidence/09b/huangpu-lupu.jpg) · [徐浦画面](evidence/09b/huangpu-xupu.jpg)
 
+## 两场陆侧路网与接驳
+
+- **虹桥 T1** 机场楼层图确认出发落客在二层。冻图的虹桥路 `861043486` 标记为有盖高架。保留原有屋顶轮廓，在靠陆侧的折线落客车道上方保留雨棚，按二层关系估算车道标高。 [虹桥 T1 官方二层图](https://www.shanghaiairport.com/uploadfiles/2023/10/20231016170418478.jpg) · [OSM 车道](https://www.openstreetmap.org/way/861043486)
+- **虹桥 T2** 校对东交通中心南北两侧 P6/P7 停车楼、三层出发及虹桥站股道。保留停车楼的整体占地和底层体量，上层沿四条整宽穿过足迹的车道分开，桥墩避开已绘制的股道。车库的真实剖面尚未确认，开放通道和车库体量为观景简化。 [机场集团停车指南](https://www.shanghaiairport.com/tcc/index.html) · [虹桥 T2 官方三层图](https://www.shanghaiairport.com/uploadfiles/2023/12/20231225083756766.jpg) · [虹桥航拍](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_2024_(cropped).jpg)
+- **浦东 T1/T2** 保留既有航站楼轮廓，为 `204306701`、`864112881` 两条有盖落客道让出雨棚下空间。海天三路站与迎宾大道并行，局部修整原来伸入桥面的模型边缘。冻结图 `1088983812` 是地下机场联络线站，移除按该足迹生成的地面盒体。按冻图补上北侧迎宾大道附近的双线磁浮，导轨在终点站入口收进站房，轨面高程和截面为估算。 [浦东航拍](https://commons.wikimedia.org/wiki/File:Shanghai_Pudong_Airport_2024_(cropped).jpg) · [海天三路站实拍](https://commons.wikimedia.org/wiki/File:The_Station_Building_of_Haitiansan_Road_Station_in_Shanghai_2024.jpg) · [机场集团磁浮指南](https://www.shairport.com/enpd/cxf/index.html) · [终点站台](https://commons.wikimedia.org/wiki/File:Shanghai_Maglev_2.jpg)
+
+本批目标为 15 美元，实时 API 费用不可见。用两名子 Agent 分别核对虹桥与浦东，几何由主工作区统一实现。现有 OSM 路线及相对上下关系保留，机场外侧高架进行视觉净空拟合。资料图片用于形态核对，游戏资源仍由项目自行托管。
+
+在生产预览打开 `/?map=city`，从「地标观景」选择虹桥 T1、虹桥 T2、浦东航站楼接驳或浦东北侧磁浮。可在已打开预览的 Chrome 会话运行 `playwright-cli -s=flyhood-airport-roads run-code --filename tools/browser/airport-road-scenery.js` 复跑四个机位及两场试飞入口。
+
+- 两个机场道路窗口的几何复核中，桥面与建筑实体的相交从 16 对降为 0，虹桥站股道的桥墩占用从 32 处降为 0。跑道范围内无桥面或磁浮导轨相交。256 处异层道路中心线交叉中，253 处估算净空达到 4.5 m，其余三处桥面已分开，最小约 2.4 m。净空仅反映游戏模型在交叉点的估算。
+- 更新 55 块瓦片并核对 4,981 条相邻地形边。类型检查、生产构建、40 项 TypeScript 测试和 23 项地图测试通过。Mac Chrome 复看四个观景机位并完成两场四项起降回放，零应用错误和外部请求。负责人试飞观察待验收。 [复验数据](evidence/09b/airport-road-clearance.json) · [虹桥 T2 匝道](evidence/09b/airport-road-hongqiao.jpg) · [浦东北侧磁浮](evidence/09b/airport-road-maglev.jpg)
+
 ## 上线验收
 
 1. 在 Pages 日志核对生产分支、提交号、构建退出状态和已发布的 `dist`。使用隐身窗口访问真实 HTTPS 站点，检查首页和黄浦江自由飞行正常进入。

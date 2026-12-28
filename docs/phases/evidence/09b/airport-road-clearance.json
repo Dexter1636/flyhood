@@ -1,0 +1,148 @@
+{
+  "map": {
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "packageBytes": 34662464,
+    "largestFile": {
+      "bytes": 528104,
+      "name": "index.json"
+    },
+    "connectedCrossTileDeckEdges": 663
+  },
+  "geometry": {
+    "deckBuildingPairs": {
+      "ZSSS": {
+        "before": 9,
+        "after": 0
+      },
+      "ZSPD": {
+        "before": 7,
+        "after": 0
+      }
+    },
+    "hongqiaoStationPiersOnTrack": {
+      "before": 32,
+      "after": 0
+    },
+    "runwayDeckIntersections": 0,
+    "guidewaySections": 264,
+    "guidewayRoadIntersections": 0,
+    "guidewayObstructingPiers": 0,
+    "roadCrossings": {
+      "atLeast4_5m": 253,
+      "crossings": 256,
+      "minimumGapM": 2.4,
+      "overlapping": 0
+    },
+    "buildingAdjustments": {
+      "way/101936681": {
+        "mode": "parking",
+        "wallAreaRemovedM2": 3511.7
+      },
+      "way/108731268": {
+        "mode": "edge",
+        "wallAreaRemovedM2": 481.5
+      },
+      "way/39023151": {
+        "mode": "canopy",
+        "wallAreaRemovedM2": 4191.0
+      },
+      "way/41128791": {
+        "mode": "canopy",
+        "wallAreaRemovedM2": 4103.1
+      },
+      "way/590426959": {
+        "mode": "edge",
+        "wallAreaRemovedM2": 125.9
+      },
+      "way/71898265": {
+        "mode": "parking",
+        "wallAreaRemovedM2": 3567.8
+      },
+      "way/93184730": {
+        "mode": "canopy",
+        "wallAreaRemovedM2": 2450.8
+      }
+    }
+  },
+  "checks": {
+    "typescriptTests": 40,
+    "mapTests": 23,
+    "typecheck": "passed",
+    "build": "passed"
+  },
+  "chrome": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "views": [
+      {
+        "name": "hongqiao-t1",
+        "tile": "-16_4",
+        "residentTiles": 37,
+        "geometries": 127
+      },
+      {
+        "name": "hongqiao-t2",
+        "tile": "-18_4",
+        "residentTiles": 42,
+        "geometries": 204
+      },
+      {
+        "name": "pudong",
+        "tile": "28_9",
+        "residentTiles": 37,
+        "geometries": 112
+      },
+      {
+        "name": "pudong-maglev",
+        "tile": "27_7",
+        "residentTiles": 43,
+        "geometries": 168
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "flight": {
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 1
+    },
+    "sameOrigin": true,
+    "errors": [],
+    "scenarios": [
+      {
+        "airport": "ZSSS",
+        "mode": "takeoff",
+        "runway": "18L",
+        "score": 95,
+        "p95FrameMs": 17.2
+      },
+      {
+        "airport": "ZSSS",
+        "mode": "landing",
+        "runway": "36R",
+        "score": 79,
+        "p95FrameMs": 16.8
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "takeoff",
+        "runway": "17L",
+        "score": 95,
+        "p95FrameMs": 17.8
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "landing",
+        "runway": "35R",
+        "score": 92,
+        "p95FrameMs": 17.1
+      }
+    ]
+  }
+}

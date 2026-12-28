@@ -104,6 +104,36 @@ class ElevatedRoadTests(unittest.TestCase):
         self.assertEqual([deck[0][0][1] for deck in decks], [13, 15.5, 15.5])
         self.assertEqual(decks[-1][0][1][1], 4.45)
 
+    def test_airport_crossing_leaves_space_below_the_upper_deck(self):
+        roads = {
+            "lower": {"line": [(100, 200), (300, 200)], "nodes": ["1", "2"],
+                      "corridor": ([8, 1.65], 1), "airport": True},
+            "upper": {"line": [(200, 100), (200, 300)], "nodes": ["3", "4"],
+                      "corridor": ([8, 1.65], 2), "airport": True},
+        }
+        visuals = {"deckJunctions": {}, "elevatedWays": {}, "cableBridges": {}}
+        decks = {key: [] for key in roads}
+        report = {}
+        build_elevated(roads, visuals, lambda *_: 0, clearance_decks=decks, grade_report=report)
+        self.assertEqual(report["atLeast4_5m"], 1)
+        self.assertEqual(report["overlapping"], 0)
+        self.assertEqual(report["minimumGapM"], 4.5)
+
+    def test_short_approach_descends_across_way_boundary(self):
+        roads = {
+            "deck": {"line": [(10, 100), (190, 100)], "nodes": ["1", "2"],
+                     "corridor": ([8, 1.65], 1), "airport": True},
+            "ramp": {"line": [(190, 100), (200, 100)], "nodes": ["2", "3"],
+                     "corridor": ([8, 1.65], 1), "airport": True},
+        }
+        visuals = {"deckJunctions": {}, "elevatedWays": {}, "cableBridges": {}}
+        decks = {key: [] for key in roads}
+        build_elevated(roads, visuals, lambda *_: 40, {"3"}, clearance_decks=decks)
+        first, last, *_ = decks["ramp"][0][0]
+        self.assertAlmostEqual(first[1], 5.2)
+        self.assertAlmostEqual(last[1], 4.45)
+        self.assertAlmostEqual(decks["deck"][-1][0][1][1], first[1])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@ import { BufferGeometry, Group, Material, Mesh } from 'three';
 import { createMapTile, readMapTile, type MapTile } from './map';
 import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
 import { TerrainGrid, type Position } from './terrain-grid';
-import type { Airport } from './airport';
+import { terminalPrisms, type Airport } from './airport';
 import type { Rings } from './map-shape';
 import { containsPoint } from './point-in-polygon';
 import type { WaterTime } from './city-water';
@@ -211,9 +211,8 @@ export class MapStream {
 }
 
 function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
-  const prisms = tile.buildings.map(({ rings, height, baseDm = 0 }) => ({
-    rings, base: baseDm / 10, roof: baseDm / 10 + height,
-  }));
+  const prisms = tile.buildings.flatMap(({ rings, height, terminalWalls, baseDm = 0 }) =>
+    terminalPrisms({ rings, walls: terminalWalls, base: baseDm / 10, roof: baseDm / 10 + height }));
   for (const key of Object.keys(tile.landmarkFootprints ?? {}) as (keyof NonNullable<MapTile['landmarkFootprints']>)[]) {
     // These two authored models are open canopies. Their outer footprints are passable.
     if (key === 'hongqiao-canopy-north' || key === 'hongqiao-canopy-south') continue;

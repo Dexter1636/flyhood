@@ -211,6 +211,19 @@ def landmark_sites(elements, sites, bounds, project):
     return result
 
 
+def guideway_to_station(key, line, nodes, entry, elements):
+    station = feature_polygon(elements["way"][entry["station"]], elements)
+    node = entry["approachNode"]
+    coordinates = list(line.coords)
+    start = coordinates[nodes.index(node)]
+    approach = next((part for part in components(line.difference(station), "LineString")
+                     if start in (part.coords[0], part.coords[-1])), None)
+    if approach is None or not station.intersects(line):
+        raise ValueError(f"Guideway {key} no longer approaches its station")
+    coordinates_to_nodes = dict(zip(coordinates, nodes, strict=True))
+    return approach, [coordinates_to_nodes.get(point, f"{key}:station") for point in approach.coords]
+
+
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
             river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None, airports=None):
     from elevated import AIRPORT_ROADS, corridor_style
@@ -241,8 +254,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     tower_buildings = []
     found_parts = set()
     found_podiums = set()
-    elevated_ways = visuals["elevatedWays"] if visuals else {}
+    guideways = visuals.get("airportGuideways", {}) if visuals else {}
+    elevated_ways = visuals["elevatedWays"].keys() | guideways.keys() if visuals else set()
     airport_road_windows = [box(*window) for window in visuals.get("airportRoadWindows", {}).values()] if visuals else []
+    airport_clearance = visuals.get("airportBuildingClearance", {}) if visuals else {}
     corridors = set(visuals.get("elevatedCorridors", ())) if visuals else set()
     layer_overrides = visuals.get("elevatedLayerOverrides", {}) if visuals else {}
     frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
@@ -345,6 +360,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     attributes = {"height": round(height, 2), "source": source}
                     if terminal:
                         attributes.update(terminal=terminal[1]["tone"], terminalAirport=terminal[0])
+                    if feature_id in airport_clearance:
+                        attributes["airportClearanceId"] = feature_id
                     if cut := podium_cuts.get(feature_id):
                         if polygon.intersection(cut).area < cut.area * 0.99:
                             raise ValueError(f"A building part extends beyond podium {feature_id}")
@@ -385,12 +402,17 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     if line is None:
                         line = way_line(element, elements["node"])
                     if line is not None and area.covers(line):
+                        nodes = [child.attrib["ref"] for child in element.findall("nd")]
+                        if entry := guideways.get(str(key)):
+                            line, nodes = guideway_to_station(key, line, nodes, entry, elements)
                         layers["elevatedRoads"][str(key)] = {
                             "line": points(transform(line, project, interleaved=False).coords),
-                            "nodes": [child.attrib["ref"] for child in element.findall("nd")],
+                            "nodes": nodes,
                         }
                         if style:
                             layers["elevatedRoads"][str(key)]["corridor"] = style
+                        if near_airport or str(key) in guideways:
+                            layers["elevatedRoads"][str(key)]["airport"] = True
                         continue
                     if str(key) in elevated_ways:
                         raise ValueError(f"Elevated way {key} needs a complete centreline inside the map")

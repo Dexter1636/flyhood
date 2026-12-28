@@ -49,7 +49,7 @@ def verify(package, report_path):
         edges[x, z] = (heights[:side], heights[-side:], heights[::side], heights[side - 1::side])
         counts = {layer: len(tile.get(layer, []))
                   for layer in ("water", "roads", "bridges", "green", "buildings", "pavement", "landmarks")}
-        for layer in ("decks", "piers", "cableTowers", "trussBridges", "archBridges", "railway", "airportPavement"):
+        for layer in ("decks", "guideways", "piers", "cableTowers", "trussBridges", "archBridges", "railway", "airportPavement"):
             if layer in tile:
                 counts[layer] = len(tile[layer])
         totals.update(counts)

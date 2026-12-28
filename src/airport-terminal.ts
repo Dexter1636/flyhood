@@ -1,4 +1,5 @@
 import { BoxGeometry, ExtrudeGeometry } from 'three';
+import { terminalRoofDepth } from './airport';
 import { polygonShape, type Rings } from './map-shape';
 import { containsPoint } from './point-in-polygon';
 import { SceneMesh } from './scene-mesh';
@@ -20,41 +21,53 @@ export function isTerminalFinish(value: unknown): value is TerminalFinish {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < terminalFinishes.length;
 }
 
-export function createAirportTerminal(rings: Rings, ground: number, height: number, terminal: TerminalFinish) {
+export function createAirportTerminal(rings: Rings, ground: number, height: number, terminal: TerminalFinish,
+  walls = [rings]) {
   const model = new SceneMesh();
   const profile = terminalFinishes[terminal];
   const roof = ground + height;
 
-  function shell(color: number, bottom: number, top: number): void {
-    model.add(color, new ExtrudeGeometry(polygonShape(rings), { depth: top - bottom, bevelEnabled: false })
+  function shell(outline: Rings, color: number, bottom: number, top: number): void {
+    model.add(color, new ExtrudeGeometry(polygonShape(outline), { depth: top - bottom, bevelEnabled: false })
       .rotateX(-Math.PI / 2).translate(0, bottom, 0));
   }
 
-  shell(0x959c96, ground - 0.25, ground + 2.1);
-  shell(profile.glass, ground + 2.1, roof - 2.7);
-  shell(profile.roof, roof - 2.7, roof - 0.55);
+  for (const wall of walls) {
+    shell(wall, 0x959c96, ground - 0.25, ground + 2.1);
+    shell(wall, profile.glass, ground + 2.1, roof - terminalRoofDepth);
+  }
+  shell(rings, profile.roof, roof - terminalRoofDepth, roof - 0.55);
 
-  for (const contour of rings) {
-    for (const [index, [x, z]] of contour.entries()) {
-      const [endX, endZ] = contour[(index + 1) % contour.length]!;
-      const dx = endX - x, dz = endZ - z, length = Math.hypot(dx, dz);
-      if (length < 2) continue;
-      const angle = Math.atan2(-dz, dx);
-      const middleX = (x + endX) / 2, middleZ = (z + endZ) / 2;
-      for (const level of profile.levels) {
-        model.add(profile.fascia, new BoxGeometry(length + 0.22, 0.53, 0.6)
-          .rotateY(angle).translate(middleX, ground + level, middleZ));
-      }
-      model.add(profile.fascia, new BoxGeometry(length + 0.25, 1.6, 1.8)
-        .rotateY(angle).translate(middleX, roof - 1.36, middleZ));
-      if (length < 7) continue;
-      const divisions = Math.ceil(length / profile.spacing);
-      for (let column = 1; column < divisions; column++) {
-        const t = column / divisions;
-        model.add(profile.frame, new BoxGeometry(0.52, height - 5.6, 0.43)
-          .rotateY(angle).translate(x + t * dx, ground + height / 2 + 0.1, z + t * dz));
+  function edges(contours: Rings, visit: (length: number, angle: number, x: number, z: number) => void) {
+    for (const contour of contours) {
+      for (const [index, [x, z]] of contour.entries()) {
+        const [endX, endZ] = contour[(index + 1) % contour.length]!;
+        const dx = endX - x, dz = endZ - z, length = Math.hypot(dx, dz);
+        if (length < 2) continue;
+        visit(length, Math.atan2(-dz, dx), (x + endX) / 2, (z + endZ) / 2);
       }
     }
+  }
+
+  edges(rings, (length, angle, x, z) => {
+    model.add(profile.fascia, new BoxGeometry(length + 0.25, 1.6, 1.8)
+      .rotateY(angle).translate(x, roof - 1.36, z));
+  });
+  for (const wall of walls) {
+    edges(wall, (length, angle, x, z) => {
+      for (const level of profile.levels) {
+        model.add(profile.fascia, new BoxGeometry(length + 0.22, 0.53, 0.6)
+          .rotateY(angle).translate(x, ground + level, z));
+      }
+      if (length < 7) return;
+      const divisions = Math.ceil(length / profile.spacing);
+      for (let column = 1; column < divisions; column++) {
+        const along = length * (column / divisions - 0.5);
+        model.add(profile.frame, new BoxGeometry(0.52, height - 5.6, 0.43)
+          .rotateY(angle).translate(x + along * Math.cos(angle), ground + height / 2 + 0.1,
+            z - along * Math.sin(angle)));
+      }
+    });
   }
 
   // Follow the real branching footprint above the concourse. The seams and glazed
