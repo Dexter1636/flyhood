@@ -7,14 +7,14 @@ import { paintAircraft, paintPlaces, paintWater } from './map-symbols';
 type Bounds = readonly [west: number, north: number, east: number, south: number];
 
 export function createFullMap(panel: HTMLElement, bounds: Bounds, runways: readonly RunwayDirection[],
-  places: readonly MapPlace[], waterUrl: URL | undefined, onClose: () => void) {
+  places: readonly MapPlace[], readWater: (() => Promise<Response>) | undefined, onClose: () => void) {
   const dialog = document.createElement('dialog');
   dialog.id = 'flight-full-map';
   dialog.className = 'flight-full-map';
   dialog.setAttribute('aria-labelledby', 'flight-full-map-title');
   dialog.innerHTML = `
     <div class="flight-full-map-bar">
-      <div><h2 id="flight-full-map-title">${waterUrl ? '上海飞行地图' : '飞行试验场地图'}</h2>
+      <div><h2 id="flight-full-map-title">${readWater ? '上海飞行地图' : '飞行试验场地图'}</h2>
         <output id="flight-map-location"></output>
       </div>
       <button type="button" id="flight-map-close" autofocus>关闭地图 <kbd>Esc</kbd></button>
@@ -32,7 +32,7 @@ export function createFullMap(panel: HTMLElement, bounds: Bounds, runways: reado
     <div class="flight-full-map-bar flight-full-map-footer">
       <span><span class="flight-map-arrow" aria-hidden="true">▲</span> 本机 · 游戏已暂停</span>
       <span id="flight-map-water" role="status"></span>
-      ${waterUrl ? '<a href="/credits.html" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>' : ''}
+      ${readWater ? '<a href="/credits.html" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>' : ''}
     </div>`;
   panel.append(dialog);
   const canvas = dialog.querySelector('canvas')!;
@@ -97,7 +97,7 @@ export function createFullMap(panel: HTMLElement, bounds: Bounds, runways: reado
       paint.lineTo(x(axis.x + axis.dx * axis.length), y(axis.z + axis.dz * axis.length));
       paint.stroke();
     }
-    if (!waterUrl) {
+    if (!readWater) {
       paint.beginPath();
       paint.moveTo(x(0), y(-900));
       paint.lineTo(x(0), y(900));
@@ -163,11 +163,11 @@ export function createFullMap(panel: HTMLElement, bounds: Bounds, runways: reado
     onClose();
   });
 
-  async function loadWater(url: URL): Promise<void> {
+  async function loadWater(read: () => Promise<Response>): Promise<void> {
     loading = true;
     status.textContent = '正在加载水系…';
     try {
-      const response = await fetch(url);
+      const response = await read();
       if (!response.ok) throw new Error('Map overview unavailable.');
       const data: { water?: unknown } | null = await response.json();
       if (!Array.isArray(data?.water) || !data.water.every(validPolygon)) throw new Error('Invalid map overview.');
@@ -204,7 +204,7 @@ export function createFullMap(panel: HTMLElement, bounds: Bounds, runways: reado
         : '航向 ' + bearing + '°';
       dialog.showModal();
       draw();
-      if (waterUrl && !water && !loading) void loadWater(waterUrl);
+      if (readWater && !water && !loading) void loadWater(readWater);
     },
   };
 }

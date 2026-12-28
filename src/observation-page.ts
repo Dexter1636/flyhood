@@ -4,6 +4,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createGround } from './map';
 import { MapStream } from './map-stream';
+import { CityDownload } from './city-download';
 import { createObservation, isRouteId, presets, type RouteId } from './observation';
 import { createSky } from './sky';
 
@@ -46,7 +47,9 @@ export async function startObservation(): Promise<void> {
     : selectedMap === 'pipeline' ? 'shanghai-pipeline-v2' : 'shanghai-sample';
   const mapUrl = new URL(`${import.meta.env.BASE_URL}maps/${packageName}/`, location.href);
   const waterTime = city ? { value: 0 } : undefined;
-  const map = await MapStream.open(mapUrl, { loadRadius: city ? 2600 : undefined, waterTime });
+  const map = await MapStream.open(mapUrl, {
+    loadRadius: city ? 2600 : undefined, waterTime, read: city ? await new CityDownload(mapUrl).open() : undefined,
+  });
   const scene = new Scene();
   const horizon = new Color(city ? 0xb7ced5 : 0xc0d3d6);
   scene.background = horizon;

@@ -7,6 +7,7 @@ import type { Rings } from './map-shape';
 import { containsPoint } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 import { GroundObstacles } from './obstacle-contact';
+import type { MapReader } from './city-download';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
@@ -17,7 +18,7 @@ type Tile = {
   surfaces: Pick<MapTile, 'water' | 'airportPavement'>;
   releaseObstacles?: () => void;
 };
-type MapOptions = { loadRadius?: number; waterTime?: WaterTime; groundCollision?: boolean };
+type MapOptions = { loadRadius?: number; waterTime?: WaterTime; groundCollision?: boolean; read?: MapReader };
 
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
@@ -45,7 +46,7 @@ export class MapStream {
   private nearestId = '';
 
   private constructor(
-    private readonly base: URL,
+    readonly readResource: MapReader,
     private readonly entries: TileEntry[],
     private readonly grid: TileGrid | undefined,
     private readonly loadRadius: number,
@@ -54,11 +55,13 @@ export class MapStream {
     private readonly waterTime?: WaterTime,
   ) {}
 
-  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, groundCollision }: MapOptions = {}): Promise<MapStream> {
-    const response = await fetch(new URL('index.json', base));
+  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, groundCollision,
+    read = (name, signal) => fetch(new URL(name, base), { signal }),
+  }: MapOptions = {}): Promise<MapStream> {
+    const response = await read('index.json');
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
     const { tiles, grid, airports } = readMapIndex(await response.json());
-    return new MapStream(base, tiles, grid, loadRadius, airports, groundCollision ? new GroundObstacles() : undefined, waterTime);
+    return new MapStream(read, tiles, grid, loadRadius, airports, groundCollision ? new GroundObstacles() : undefined, waterTime);
   }
 
   get bounds() {
@@ -189,7 +192,7 @@ export class MapStream {
     this.pending.set(id, request);
     this.loadingPeak = Math.max(this.loadingPeak, this.pending.size);
     try {
-      const response = await fetch(new URL(`${id}.tile`, this.base), { signal: request.signal });
+      const response = await this.readResource(`${id}.tile`, request.signal);
       if (!response.ok || !response.body) throw new Error(`Tile ${id} request failed (${response.status}).`);
       const decoded = response.body.pipeThrough(new DecompressionStream('gzip'));
       const value: unknown = await new Response(decoded).json();

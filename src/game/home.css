@@ -108,6 +108,21 @@
 }
 .home-start:hover, .home-start:focus-visible { background: #ffe1a3; }
 
+.home-map {
+  width: min(380px, calc(100vw - 52px));
+  margin-top: 16px;
+  color: #d0dfd3;
+  font-size: 12px;
+}
+
+.home-map-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.home-map-actions button { padding: 6px 10px; font-size: 12px; }
+.home-map-actions button:disabled { opacity: 0.65; cursor: default; }
+.home-map p { margin: 7px 0 0; line-height: 1.45; }
+.home-map-progress:not([hidden]) { display: flex; gap: 10px; align-items: center; margin-top: 7px; }
+.home-map-progress progress { flex: 1; min-width: 0; accent-color: #ebc682; }
+.home-map-progress span { font-variant-numeric: tabular-nums; }
+
 .home-links {
   position: fixed;
   right: 24px;

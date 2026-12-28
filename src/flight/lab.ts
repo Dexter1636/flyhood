@@ -1,4 +1,5 @@
 import { MapStream } from '../map-stream';
+import { CityDownload, cityMapBase } from '../city-download';
 import { runwayContains, type RunwayDirection } from '../airport';
 import { terminalSweep } from '../obstacle-contact';
 import { terrainSurface, TerrainUnavailable } from './terrain-contact';
@@ -43,9 +44,11 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const airportId = game ? game.airport : query.get('airport');
   const store = game && gameStore();
   const variant = game?.mode === 'takeoff' || game?.mode === 'landing' ? game.mode : undefined;
-  const url = new URL(`${import.meta.env.BASE_URL}maps/shanghai-city-v2/`, location.href);
+  const url = cityMapBase();
   const waterTime = { value: 0 };
-  const map = game || airportId ? await MapStream.open(url, { loadRadius: 2700, waterTime, groundCollision: true }) : undefined;
+  const map = game || airportId ? await MapStream.open(url, {
+    loadRadius: 2700, waterTime, groundCollision: true, read: await new CityDownload(url).open(),
+  }) : undefined;
   const airport = airportId ? map?.airports.get(airportId) : undefined;
   if (airportId && !airport) throw new Error('Airport is unavailable in this city package.');
   const airfields = game && map ? [...map.airports.values()] : airport ? [airport] : [];
@@ -251,7 +254,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   let resumeAfterMap = false;
   const mapButton = panel.querySelector<HTMLButtonElement>('#flight-map-open')!;
   const fullMap = createFullMap(panel, map?.bounds ?? [-1600, -1900, 1600, 1900], mapRunways,
-    map ? [...airportPlaces, ...landmarks, ...mapRegions] : [], map ? new URL('overview.json', url) : undefined, () => {
+    map ? [...airportPlaces, ...landmarks, ...mapRegions] : [], map && (() => map.readResource('overview.json')), () => {
       if (resumeAfterMap && !document.hidden && document.hasFocus()) {
         togglePause();
         mapButton.blur();

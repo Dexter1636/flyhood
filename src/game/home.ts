@@ -1,4 +1,5 @@
 import { freeSpawns, modes, readAirport, readMode, shanghaiAirports } from './config';
+import { showMapDownload } from './map-download';
 import { gameStore } from './storage';
 import './home.css';
 
@@ -38,6 +39,7 @@ export function showHome(query: URLSearchParams): void {
         ${query.has('measure') ? '<input type="hidden" name="measure" value="1">' : ''}
         <button type="submit" class="home-start">开始飞行 <span aria-hidden="true">↗</span></button>
       </form>
+      <section class="home-map" aria-label="本地地图"></section>
     </div>
     <div class="home-links">
       <a href="?map=city">上海全图</a>
@@ -80,4 +82,5 @@ export function showHome(query: URLSearchParams): void {
   form.addEventListener('change', update);
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   update();
+  showMapDownload(main.querySelector<HTMLElement>('.home-map')!);
 }
