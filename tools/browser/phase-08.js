@@ -1,9 +1,13 @@
 async page => {
-  const url = new URL(page.url());
+  const url = await page.evaluate(() => ({
+    protocol: location.protocol,
+    origin: location.origin,
+    offlineReplay: new URLSearchParams(location.search).has('offline-replay'),
+  }));
   const standalone = url.protocol === 'file:';
   const entry = standalone ? page.url().split('?')[0] : `${url.origin}/`;
   const home = `${entry}?measure=1`;
-  const offline = standalone || url.searchParams.has('offline-replay');
+  const offline = standalone || url.offlineReplay;
   const isLocal = request => standalone
     ? request.split('?')[0] === entry || /^(data|blob):/.test(request)
     : request.startsWith(entry);

@@ -1,0 +1,118 @@
+{
+  "baseline": "879ccf6",
+  "map": {
+    "changedTiles": 46,
+    "tileCount": 2542,
+    "bytes": 34661968,
+    "terrainSeamsChecked": 4981,
+    "crossTileDeckEdges": 663,
+    "independentRebuildByteIdentical": true,
+    "osm": {
+      "bytes": 26244130,
+      "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+    }
+  },
+  "hongqiaoCanopies": {
+    "intersectingDeckPiecesBefore": {
+      "north": 33,
+      "south": 34
+    },
+    "intersectingDeckPiecesAfter": {
+      "north": 0,
+      "south": 0
+    },
+    "minimumHorizontalClearanceM": {
+      "north": 2.0,
+      "south": 2.001
+    },
+    "columnsInsidePlatformPolygons": 64,
+    "columnsIntersectingTrackCorridorBefore": 46,
+    "columnsIntersectingTrackCorridorAfter": 0,
+    "trackCenterlineClearanceCheckM": 2.5,
+    "columnsIntersectingRoadOrPierAfter": 0
+  },
+  "roadSupportsThroughLowerDecks": {
+    "ZSSS": {
+      "before": 116,
+      "after": 0
+    },
+    "ZSPD": {
+      "before": 13,
+      "after": 0
+    }
+  },
+  "pudong": {
+    "shiftedCarriagewayWays": 8,
+    "maglevRoadGapsM": [
+      4.35,
+      5.6,
+      5.6
+    ],
+    "sharedDeckEdgesBeforeAndAfter": 1937,
+    "localRampOverlapM2": {
+      "before": 4.59,
+      "after": 1.44
+    }
+  },
+  "tests": {
+    "typeScript": 40,
+    "pythonMap": 30,
+    "typecheck": true,
+    "productionBuild": true
+  },
+  "chrome": {
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 1
+    },
+    "scenery": [
+      "hongqiao-station",
+      "hongqiao-t1",
+      "hongqiao-t2",
+      "pudong",
+      "pudong-maglev"
+    ],
+    "challenges": [
+      {
+        "airport": "ZSSS",
+        "mode": "takeoff",
+        "runway": "18L",
+        "score": 95
+      },
+      {
+        "airport": "ZSSS",
+        "mode": "landing",
+        "runway": "36R",
+        "score": 79
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "takeoff",
+        "runway": "17L",
+        "score": 95
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "landing",
+        "runway": "35R",
+        "score": 92
+      }
+    ],
+    "externalRequests": [],
+    "errors": []
+  },
+  "offlineHtml": {
+    "browser": "159.0.8154.113",
+    "homeMs": 197,
+    "flightMs": 1797,
+    "exportedMapBytes": 35693611,
+    "external": [],
+    "errors": [],
+    "bytes": 48634488
+  }
+}

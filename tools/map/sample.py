@@ -15,6 +15,7 @@ import shapely
 from shapely import LineString, Polygon, box, transform, unary_union
 from shapely.ops import polygonize_full
 
+from airport_placement import lane_placement_offset
 from areas import CORE, CORE_FILES, CRS, LANDMARK_WAYS, NEIGHBORHOOD
 from landmark_layout import layout_for_frontage
 
@@ -226,7 +227,7 @@ def guideway_to_station(key, line, nodes, entry, elements):
 
 def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=LANDMARK_WAYS,
             river_way=47088277, include_aeroways=False, include_coastline=False, visuals=None, airports=None):
-    from elevated import AIRPORT_ROADS, corridor_style
+    from elevated import AIRPORT_ROADS, LANE_WIDTH, corridor_style
 
     elements, raw_counts = read_osm(paths)
     area = box(*bounds)
@@ -257,6 +258,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     guideways = visuals.get("airportGuideways", {}) if visuals else {}
     elevated_ways = visuals["elevatedWays"].keys() | guideways.keys() if visuals else set()
     airport_road_windows = [box(*window) for window in visuals.get("airportRoadWindows", {}).values()] if visuals else []
+    placed_airport_ways = set(visuals.get("airportLanePlacementWays", ())) if visuals else set()
     airport_clearance = visuals.get("airportBuildingClearance", {}) if visuals else {}
     corridors = set(visuals.get("elevatedCorridors", ())) if visuals else set()
     layer_overrides = visuals.get("elevatedLayerOverrides", {}) if visuals else {}
@@ -413,6 +415,11 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                             layers["elevatedRoads"][str(key)]["corridor"] = style
                         if near_airport or str(key) in guideways:
                             layers["elevatedRoads"][str(key)]["airport"] = True
+                        if str(key) in placed_airport_ways:
+                            shift = lane_placement_offset(properties, LANE_WIDTH)
+                            if not near_airport or shift == 0:
+                                raise ValueError(f"Missing lateral placement for airport way {key}")
+                            layers["elevatedRoads"][str(key)]["centerOffset"] = shift
                         continue
                     if str(key) in elevated_ways:
                         raise ValueError(f"Elevated way {key} needs a complete centreline inside the map")
@@ -437,6 +444,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     | ({"kind": properties["aeroway"]} if layer == "aeroways" else {})
                     for part in components(route, "LineString") if part.length > 1
                 )
+    if missing := placed_airport_ways - layers.get("elevatedRoads", {}).keys():
+        raise ValueError(f"Missing airport lane placement ways: {', '.join(sorted(missing))}")
     if missing := building_parts.keys() - found_parts:
         raise ValueError(f"Missing configured building parts: {', '.join(sorted(missing))}")
     if missing := podium_cuts.keys() - found_podiums:

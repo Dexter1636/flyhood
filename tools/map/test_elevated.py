@@ -119,6 +119,33 @@ class ElevatedRoadTests(unittest.TestCase):
         self.assertEqual(report["overlapping"], 0)
         self.assertEqual(report["minimumGapM"], 4.5)
 
+    def test_airport_pier_moves_along_its_road_to_clear_a_lower_deck(self):
+        roads = {
+            "lower": {"line": [(150, 125), (250, 125)], "nodes": ["1", "2"],
+                      "corridor": ([8, 1.65], 1), "airport": True},
+            "upper": {"line": [(200, 100), (200, 200)], "nodes": ["3", "4"],
+                      "corridor": ([8, 1.65], 2), "airport": True},
+        }
+        visuals = {"deckJunctions": {}, "elevatedWays": {}, "cableBridges": {}}
+        tile = build_elevated(roads, visuals, lambda *_: 0, pier_clear=lambda *_: True)[0, 0]
+        lower_piers = [x for x, _, z, _ in tile["piers"] if z == 125]
+        upper_piers = [z for x, _, z, _ in tile["piers"] if x == 200]
+        self.assertEqual(lower_piers, [175, 225])
+        self.assertEqual(upper_piers, [119, 175])
+
+    def test_shifted_airport_decks_join_even_if_ways_run_in_opposite_directions(self):
+        roads = {
+            "one": {"line": [(20, 20), (80, 20)], "nodes": ["1", "2"],
+                    "corridor": ([10, 1.65], 1), "centerOffset": 3.35, "airport": True},
+            "two": {"line": [(140, 20), (80, 20)], "nodes": ["3", "2"],
+                    "corridor": ([10, 1.65], 1), "centerOffset": -1.65, "airport": True},
+        }
+        visuals = {"deckJunctions": {}, "elevatedWays": {}, "cableBridges": {}}
+        decks = build_elevated(roads, visuals, lambda *_: 0, {"3"})[0, 0]["decks"]
+        self.assertEqual(sorted(point[2] for point in decks[1][0] if point[0] == 80), [17.5, 27.5])
+        self.assertEqual(sorted(point[2] for point in decks[3][0] if point[0] == 80), [17.5, 27.5])
+        self.assertEqual(sorted(point[2] for point in decks[2][0] if point[0] == 140), [15, 25])
+
     def test_short_approach_descends_across_way_boundary(self):
         roads = {
             "deck": {"line": [(10, 100), (190, 100)], "nodes": ["1", "2"],

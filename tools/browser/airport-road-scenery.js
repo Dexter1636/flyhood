@@ -12,6 +12,7 @@ async page => {
   const selector = page.getByRole('combobox', { name: '城市地标机位' });
   const views = [];
   for (const [label, name, tile] of [
+    ['上海虹桥火车站', 'hongqiao-station', '-18_4'],
     ['虹桥 T1 · 虹桥路', 'hongqiao-t1', '-16_4'],
     ['虹桥 T2 · 停车楼与匝道', 'hongqiao-t2', '-18_4'],
     ['浦东 T1/T2 · 航站楼接驳', 'pudong', '28_9'],

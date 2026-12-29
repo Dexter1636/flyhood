@@ -1,5 +1,7 @@
 """Fit the landside walls and deck supports to mapped airport approaches."""
 
+from math import cos, sin
+
 from shapely import Polygon, STRtree, box, union_all
 
 from sample import components, packed_polygon
@@ -7,6 +9,7 @@ from sample import components, packed_polygon
 
 TERMINAL_ROOF_DEPTH = 2.7
 VEHICLE_HEADROOM = 4.5
+PLATFORM_ROAD_SETBACK = 2
 
 
 def road_pier_clearance(tiles):
@@ -21,6 +24,74 @@ def road_pier_clearance(tiles):
         return not tree.query(box(x - radius, z - radius, x + radius, z + radius), predicate="intersects").size
 
     return is_clear
+
+
+def lower_deck_clearance(decks):
+    """Test a support against the same sloped deck triangles used for rendering."""
+    shapes, planes = [], []
+    for a, b, c, d in decks:
+        for (x, y, z), (bx, by, bz), (cx, cy, cz) in ((a, b, c), (a, c, d)):
+            shape = Polygon([(x, z), (bx, bz), (cx, cz)])
+            if shape.area == 0:
+                continue
+            dx, dz = bx - x, bz - z
+            ex, ez = cx - x, cz - z
+            determinant = dx * ez - dz * ex
+            rise_x = ((by - y) * ez - (cy - y) * dz) / determinant
+            rise_z = (dx * (cy - y) - ex * (by - y)) / determinant
+            shapes.append(shape)
+            planes.append((x, y, z, rise_x, rise_z))
+    tree = STRtree(shapes)
+
+    def is_clear(x, z, radius, top):
+        footing = box(x - radius, z - radius, x + radius, z + radius)
+        for index in tree.query(footing, predicate="intersects"):
+            overlap = shapes[index].intersection(footing)
+            if overlap.area < 0.01:
+                continue
+            ox, oy, oz, rise_x, rise_z = planes[index]
+            lowest = min(oy + (px - ox) * rise_x + (pz - oz) * rise_z for px, pz in overlap.exterior.coords)
+            if lowest < top - 0.05:
+                return False
+        return True
+
+    return is_clear
+
+
+def set_back_platform_roofs(definitions, layouts, landmarks, decks):
+    """Place continuous platform eaves outside the mapped open-air approach."""
+    report = {}
+    for name, definition in definitions.items():
+        layout = layouts[name]
+        outer, *holes = layout["rings"]
+        roof = Polygon(outer, holes)
+        ax, az = landmarks[name]
+        c, s = cos(layout["yaw"]), sin(layout["yaw"])
+        approach = []
+        for way in definition["ways"]:
+            for corners, _ in decks[way]:
+                shape = Polygon([((x - ax) * c - (z - az) * s, (x - ax) * s + (z - az) * c)
+                                 for x, _, z in corners])
+                if shape.distance(roof) < PLATFORM_ROAD_SETBACK:
+                    approach.append(shape.buffer(PLATFORM_ROAD_SETBACK))
+        envelope = roof.intersection(union_all(approach))
+        if envelope.is_empty:
+            raise ValueError(f"No mapped approach at platform roof {name}")
+        left, near, right, far = roof.bounds
+        side = definition["keep"]
+        if side == "minZ":
+            far = envelope.bounds[1]
+        elif side == "maxZ":
+            near = envelope.bounds[3]
+        else:
+            raise ValueError(f"Unknown platform roof setback side: {side}")
+        usable = roof.intersection(box(left, near, right, far))
+        if usable.geom_type != "Polygon" or usable.is_empty:
+            raise ValueError(f"No continuous platform roof remains at {name}")
+        layout["rings"] = packed_polygon(usable.normalize())
+        report[name] = {"areaRemovedM2": round(roof.area - usable.area, 1),
+                        "designSetbackM": PLATFORM_ROAD_SETBACK}
+    return report
 
 
 def apply_airport_clearance(tiles, definitions, decks, base_height):

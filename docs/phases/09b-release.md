@@ -84,6 +84,14 @@ pnpm preview --host 127.0.0.1 --port 4199
 - 两个机场道路窗口的几何复核中，桥面与建筑实体的相交从 16 对降为 0，虹桥站股道的桥墩占用从 32 处降为 0。跑道范围内无桥面或磁浮导轨相交。256 处异层道路中心线交叉中，253 处估算净空达到 4.5 m，其余三处桥面已分开，最小约 2.4 m。净空仅反映游戏模型在交叉点的估算。
 - 更新 55 块瓦片并核对 4,981 条相邻地形边。类型检查、生产构建、40 项 TypeScript 测试和 23 项地图测试通过。Mac Chrome 复看四个观景机位并完成两场四项起降回放，零应用错误和外部请求。负责人试飞观察待验收。 [复验数据](evidence/09b/airport-road-clearance.json) · [虹桥 T2 匝道](evidence/09b/airport-road-hongqiao.jpg) · [浦东北侧磁浮](evidence/09b/airport-road-maglev.jpg)
 
+### 虹桥站雨棚与两场高架净空复查
+
+- 虹桥站南北两片独立雨棚原来压在落客高架上。2026 年 6 月 27 日的夜间航拍核对枢纽的总体位置，2024 年 10 月 3 日的日间原图及站北近照确认主站房与站台雨棚之间的露天车道。离线构建从实际桥面向外留出 2 m 示意余量，再生成连续檐边。按冻结 OSM 的各座站台布置棚柱和屋顶横肋。 [2026 夜间实拍](https://commons.wikimedia.org/wiki/File:SHQ_and_SHA_at_the_night-20260627.jpg) · [2024 日间实拍](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_2024.jpg) · [站北近照](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_Railway_Station_north_side.JPG)
+- 浦东 2026 年 4 月 14 日的 SAR 影像可辨航站楼之间的接驳及环形匝道，10 月 18 日的 T1 到达层照片可见柱廊与上方楼层，12 月 7 日的站台照片确认磁浮梁进有盖站房。用冻结 OSM 的 `placement` 修正迎宾大道与停车接驳一带八段高架的横向断面，沿用各道路的连接关系。华夏高架部分同层平行段仍有模型重叠，具体桥体断面缺少足以确认的实拍。 [浦东 SAR](https://commons.wikimedia.org/wiki/File:Zhuqiao,_China_(2026-04-14-14-53-18_UMBRA-09).tiff) · [T1 到达层](https://commons.wikimedia.org/wiki/File:Airport_Loop_Line_1_at_PVG_T1_in_Shanghai,_China_20261018.jpg) · [磁浮站台](https://commons.wikimedia.org/wiki/File:Maglev_de_Shangh%C3%A1i_22.jpg) · [OSM placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement#Tagging)
+- 两场生成桥墩时共同考虑下方桥面、建筑及股道，允许在同一跨内移动墩位。标高、车道宽及净空属于游戏建模估计。观景复验在 `/?map=city` 使用「上海虹桥火车站」「虹桥 T2 · 停车楼与匝道」「浦东 T1/T2 · 航站楼接驳」和「浦东北侧 · 磁浮与迎宾大道」。现有 `tools/browser/airport-road-scenery.js` 回放包含这些机位及两机场试飞入口。
+- 复核实际渲染网格后，虹桥两片雨棚与道路的投影重叠从 33、34 段降为零，最小间隔约 2 m，64 根棚柱均在站台面内并避开股道、道路和桥墩。按同一口径检查两机场窗口的桥墩与下层桥面，虹桥从 116 处、浦东从 13 处降为零。浦东北侧一处匝道的残余局部叠面估算从 4.59 降至 1.44 m²。 [几何数据](evidence/09b/airport-network-recheck.json) · [虹桥站](evidence/09b/airport-roof-recheck.jpg) · [浦东北侧接驳](evidence/09b/airport-pudong-recheck.jpg)
+- 46 块瓦片更新，冻结输入重建逐字节一致，4,981 条地形接缝通过。类型检查、40 项 TypeScript 测试、30 项地图测试及生产构建通过。Mac Chrome 复验五个机位和两场四项起降挑战，离线 HTML 通过断网首飞、全屏地图和地图导出。观景和挑战回放无应用异常及第三方请求，待负责人试飞。 [本地复验](evidence/09b/airport-network-recheck.json)
+
 ## 本地地图与弱网飞行
 
 - 主菜单的「下载上海地图」会保存索引、全屏地图水系和 2,542 块瓦片，共 34,662,464 B。可查看已保存大小、暂停以及再次打开页面后续传。「开始飞行」仍可直接进入。更新检查在有整版地图时随主菜单启动。更新失败继续使用旧版，下载完成后新开的飞行使用新版。飞行页和观景页在正常加载后可从本机继续读取地图。

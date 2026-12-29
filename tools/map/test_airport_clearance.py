@@ -1,8 +1,9 @@
+from math import pi
 import unittest
 
 from shapely import Polygon
 
-from airport_clearance import apply_airport_clearance, road_pier_clearance
+from airport_clearance import apply_airport_clearance, road_pier_clearance, set_back_platform_roofs
 
 
 class AirportClearanceTests(unittest.TestCase):
@@ -35,3 +36,11 @@ class AirportClearanceTests(unittest.TestCase):
         clear = road_pier_clearance({(0, 0): {"buildings": [], "railway": [self.rings]}})
         self.assertFalse(clear(100.5, 15, 1))
         self.assertTrue(clear(102, 15, 1))
+
+    def test_platform_roof_ends_at_a_straight_eave_clear_of_the_approach(self):
+        roofs = {"north": {"yaw": pi / 2, "rings": [[(0, 0), (100, 0), (100, 60), (0, 60)]]}}
+        deck = ((75, 10, 310), (75, 10, 190), (85, 10, 190), (85, 10, 310))
+        set_back_platform_roofs({"north": {"ways": ["road"], "keep": "minZ"}}, roofs,
+                                {"north": (40, 300)}, {"road": [(deck, 1.65)]})
+        self.assertEqual(Polygon(roofs["north"]["rings"][0]).bounds, (0, 0, 100, 33))
+        self.assertEqual(roofs["north"]["yaw"], pi / 2)

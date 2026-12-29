@@ -1,10 +1,12 @@
 """Build visual road decks from OSM centrelines and relative grade estimates."""
 
+from bisect import bisect_left
 from collections import defaultdict
 from itertools import accumulate, pairwise
 from math import ceil, hypot
 from statistics import mean
 
+from airport_clearance import lower_deck_clearance
 from airport_grades import fit_airport_grades, split_at_airport_crossings, stations_for
 from tile_sample import tile_index, tile_bounds
 
@@ -24,11 +26,18 @@ def offsets(before, after, width):
     return -dz * scale, dx * scale
 
 
+def cross_section(before, after, width, center_offset):
+    edge = offsets(before, after, width)
+    shift = tuple(axis * 2 * center_offset / width for axis in edge)
+    return edge, shift
+
+
 def interpolate(a, b, fraction):
     return tuple(start + (end - start) * fraction for start, end in zip(a, b, strict=True))
 
 
 AIRPORT_ROADS = {"motorway", "trunk", "primary", "motorway_link", "trunk_link", "primary_link"}
+LANE_WIDTH = 3.35
 
 
 def corridor_style(tags, corridors, layer_override=None, *, near_airport=False):
@@ -47,7 +56,7 @@ def corridor_style(tags, corridors, layer_override=None, *, near_airport=False):
     else:
         default_lanes = 1 if highway.endswith("_link") else 2 if highway == "primary" else 3
         lanes = int(lanes) if lanes in {"1", "2", "3", "4", "5", "6"} else default_lanes
-    return [lanes * 3.35 + 1.75, 1.65], int(layer)
+    return [lanes * LANE_WIDTH + 1.75, 1.65], int(layer)
 
 
 def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_decks=None, pier_clear=None,
@@ -66,12 +75,16 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
     junctions = defaultdict(list)
     interior_nodes = set()
     layers = defaultdict(lambda: defaultdict(list))
+    deck_sections = []
+    airport_piers = []
 
     def add(layer, point, geometry):
         tile = tile_index(*point)
         west, north, *_ = tile_bounds(tile)
         if layer in {"decks", "guideways"}:
             corners, thickness = geometry
+            if pier_clear is not None:
+                deck_sections.append(corners)
             geometry = [
                 [[round(x - west, 2), round(y, 2), round(z - north, 2)] for x, y, z in corners],
                 thickness,
@@ -90,9 +103,11 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
             for node in nodes:
                 node_levels[node].append(13 + 5 * (layer - 1))
         width, _ = styles[key][:2]
+        center_offset = road.get("centerOffset", 0)
         interior_nodes.update(nodes[1:-1])
-        for i, adjacent in [(0, 1), (-1, -2)]:
-            junctions[nodes[i]].append((key, width, direction(coordinates[i], coordinates[adjacent])))
+        for i, adjacent, sign in [(0, 1, 1), (-1, -2, -1)]:
+            junctions[nodes[i]].append((key, width, direction(coordinates[i], coordinates[adjacent]),
+                                        center_offset * sign))
 
     authored = visuals["deckJunctions"]
     grounded = {node for node in junctions if node in surface_nodes and node not in interior_nodes
@@ -135,20 +150,24 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
             "minimumGapM": round(min(crossing_gaps), 2),
         })
 
-    def entrance(key, node, outbound, width):
+    def entrance(key, node, outbound, width, center_offset):
         # On a straight-through pair both ways receive the same edge at the node.
         others = junctions[node]
         neighbor = next((value for value in others if value[0] != key), None)
         if len(others) == 2 and neighbor:
-            _, next_width, next_direction = neighbor
+            _, next_width, next_direction, next_offset = neighbor
             nx, nz = next_direction
             if outbound[0] * nx + outbound[1] * nz < -0.4:
-                return offsets((-nx, -nz), outbound, (width + next_width) / 2)
-        return offsets(outbound, outbound, width)
+                return cross_section((-nx, -nz), outbound, (width + next_width) / 2,
+                                     (center_offset - next_offset) / 2)
+        if node in surface_nodes or node in interior_nodes or len(others) != 1:
+            center_offset = 0
+        return cross_section(outbound, outbound, width, center_offset)
 
     for key, road in roads.items():
         coordinates, nodes = road["line"], road["nodes"]
         width, thickness, *bridge_id = styles[key]
+        center_offset = road.get("centerOffset", 0)
         bridge_span = bridge_spans[bridge_id[0]] if bridge_id else None
         truss = visuals.get("trussWays", {}).get(key)
         lengths = [hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(coordinates)]
@@ -166,15 +185,19 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
             )
         heights.append(controls[-1][1])
         total = sum(lengths)
-        cross_sections = [entrance(key, nodes[0], directions[0], width)]
-        cross_sections.extend(offsets(a, b, width) for a, b in pairwise(directions))
-        last = entrance(key, nodes[-1], tuple(-d for d in directions[-1]), width)
-        cross_sections.append(tuple(-axis for axis in last))
+        profiles = [entrance(key, nodes[0], directions[0], width, center_offset)]
+        profiles.extend(cross_section(a, b, width, center_offset) for a, b in pairwise(directions))
+        last, last_shift = entrance(key, nodes[-1], tuple(-d for d in directions[-1]), width, -center_offset)
+        profiles.append((tuple(-axis for axis in last), last_shift))
+        cross_sections = [edge for edge, _ in profiles]
+        centers = [(x + dx, z + dz) for (x, z), (_, (dx, dz)) in zip(coordinates, profiles, strict=True)]
         along = 0
         # Set the first support half a bay from the join and avoid short final bays.
         bay = total / max(1, round(total / (58 if bridge_span else 37 if key in authored_styles else 47)))
         next_pier = total / 2 if truss else bay / 2
-        for i, (a, b) in enumerate(pairwise(coordinates)):
+        check_piers = road.get("airport") and pier_clear is not None
+        pier_width = max(2.2, width * 0.23)
+        for i, (a, b) in enumerate(pairwise(centers)):
             length = lengths[i]
             sections = []
             subdivisions = ceil(length / 40)
@@ -190,13 +213,14 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
                 if clearance_decks is not None and key in clearance_decks:
                     clearance_decks[key].append((corners, thickness))
             while next_pier <= along + length:
-                fraction = (next_pier - along) / length
-                x, z = interpolate(a, b, fraction)
-                y = heights[i] + (heights[i + 1] - heights[i]) * fraction - thickness
-                pier_width = max(2.2, width * 0.23)
-                clear = not road.get("airport") or pier_clear is None or pier_clear(x, z, pier_width * 0.75)
-                if clear and (not bridge_span or not in_bridge_span(x, z, bridge_span)):
-                    add("piers", (x, z), (x, y, z, pier_width))
+                if check_piers:
+                    airport_piers.append((centers, heights, stations, next_pier, bay, pier_width, thickness, bridge_span))
+                else:
+                    fraction = (next_pier - along) / length
+                    x, z = interpolate(a, b, fraction)
+                    y = heights[i] + (heights[i + 1] - heights[i]) * fraction - thickness
+                    if not bridge_span or not in_bridge_span(x, z, bridge_span):
+                        add("piers", (x, z), (x, y, z, pier_width))
                 next_pier += total if truss else bay
             along += length
         if truss:
@@ -205,6 +229,25 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
             x, z = interpolate(coordinates[0], coordinates[-1], 0.5)
             dx, dz = directions[0]
             add("trussBridges", (x, z), (x, heights[0], z, dx, dz, total, width, truss))
+
+    if airport_piers:
+        deck_clear = lower_deck_clearance(deck_sections)
+        for points, heights, stations, desired, bay, width, thickness, bridge_span in airport_piers:
+            # Shift along the centreline within the bay before omitting a
+            # support. Consecutive bays still have room between their piers.
+            shift = min(12, bay / 4)
+            for offset in (0, -shift / 2, shift / 2, -shift, shift):
+                station = desired + offset
+                i = bisect_left(stations, station) - 1
+                fraction = (station - stations[i]) / (stations[i + 1] - stations[i])
+                x, z = interpolate(points[i], points[i + 1], fraction)
+                y = heights[i] + (heights[i + 1] - heights[i]) * fraction - thickness
+                if bridge_span and in_bridge_span(x, z, bridge_span):
+                    break
+                radius = width * 0.75
+                if pier_clear(x, z, radius) and deck_clear(x, z, radius, y):
+                    add("piers", (x, z), (x, y, z, width))
+                    break
 
     for bridge in visuals["cableBridges"].values():
         (ax, az), (bx, bz) = bridge["towers"]

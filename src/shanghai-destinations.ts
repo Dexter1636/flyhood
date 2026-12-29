@@ -195,21 +195,43 @@ function createHongqiaoStation({ rings }: LandmarkFootprint) {
   return model.build();
 }
 
-function createStationCanopy({ rings }: LandmarkFootprint) {
+function canopySpan(ring: readonly Point[], x: number) {
+  const intersections: number[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const [a, near] = ring[i]!;
+    const [b, far] = ring[(i + 1) % ring.length]!;
+    if ((a <= x && x < b) || (b <= x && x < a)) {
+      intersections.push(near + (far - near) * (x - a) / (b - a));
+    }
+  }
+  return [Math.min(...intersections), Math.max(...intersections)] as const;
+}
+
+function createStationCanopy({ rings }: LandmarkFootprint, side: 'north' | 'south') {
   const model = new SceneMesh();
   const outside = normalizedRing(rings[0]!);
-  const { x, z, width, depth } = bounds(outside);
-  const roof = (u: number) => 11 + 0.75 * Math.cos((u - x) * (2 * Math.PI / 17));
-  model.add(silver, surface(rings, roof));
-  model.add(blueGlass, surface(rings, u => roof(u) - 0.85, true));
-  shellBand(model, blueGlass, outside.map(([u, v]) => [u, roof(u) - 0.85, v]),
-    outside.map(([u, v]) => [u, roof(u), v]));
-  for (let offset = -width * 0.41; offset < width * 0.41; offset += 17) {
-    const u = x + offset;
-    const length = depth - 25;
-    model.box(white, [u, 11.8, z], [1.7, 0.28, length]);
-    for (const v of [z - length / 2 + 6, z + length / 2 - 6]) {
-      model.box(concrete, [u, 5.4, v], [1.1, 11, 1.1]);
+  const roof = 11.2;
+  const underside = roof - 0.85;
+  model.add(0x657b84, surface(rings, () => roof));
+  model.add(silver, surface(rings, () => underside, true));
+  shellBand(model, silver, outside.map(([u, v]) => [u, underside, v]),
+    outside.map(([u, v]) => [u, roof, v]));
+
+  // The parallel roof ribs and column rows follow the mapped platforms.
+  // Coordinates use the unmodified OSM anchor, shared with the trimmed roof outline.
+  const platforms = [-142, -119, -98, -77, -55, -35, -13, 9, 32, 54, 75, 96, 117, 138, 159, 180];
+  const columnRows = side === 'north' ? [-77, -123] : [69, 120];
+  for (const u of platforms) {
+    const [nearLeft, farLeft] = canopySpan(outside, u - 0.6);
+    const [nearRight, farRight] = canopySpan(outside, u + 0.6);
+    const near = Math.max(nearLeft, nearRight) + 0.8;
+    const far = Math.min(farLeft, farRight) - 0.8;
+    if (far <= near) continue;
+    model.box(white, [u, roof + 0.05, (near + far) / 2], [1.2, 0.18, far - near]);
+    for (const v of columnRows) {
+      if (v > near + 0.6 && v < far - 0.6) {
+        model.box(concrete, [u, underside / 2, v], [1.1, underside, 1.1]);
+      }
     }
   }
   return model.build();
@@ -388,8 +410,8 @@ export const destinationLandmarks = {
   'oriental-aquatics': (layout: LandmarkFootprint) => createSilverArena(layout, true),
   'oriental-diving-pool': createDivingPool,
   'hongqiao-station': createHongqiaoStation,
-  'hongqiao-canopy-north': createStationCanopy,
-  'hongqiao-canopy-south': createStationCanopy,
+  'hongqiao-canopy-north': (footprint: LandmarkFootprint) => createStationCanopy(footprint, 'north'),
+  'hongqiao-canopy-south': (footprint: LandmarkFootprint) => createStationCanopy(footprint, 'south'),
   'national-exhibition-centre': createExhibitionCentre,
   'disney-castle': createCastle,
   'disney-tron-hall': createTronHall,

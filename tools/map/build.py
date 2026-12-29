@@ -19,7 +19,7 @@ import shapely
 from shapely import Polygon, box
 from shapely.ops import unary_union
 
-from airport_clearance import apply_airport_clearance, road_pier_clearance
+from airport_clearance import apply_airport_clearance, road_pier_clearance, set_back_platform_roofs
 from airport_details import add_approach_lights
 from airports import grade_airports
 from elevated import build_elevated
@@ -188,6 +188,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     graded_sites = {}
     airport_clearance_report = {}
     airport_grade_report = {}
+    platform_roof_report = {}
     def height_at(x, z):
         return triangle_height(grid, (x - world[0]) / STEP, (z - world[1]) / STEP)
 
@@ -198,7 +199,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
 
         roads = features.get("elevatedRoads", {})
         clearance = visuals.get("airportBuildingClearance", {})
-        clearance_decks = {way: [] for item in clearance.values() for way in item["ways"]}
+        roof_setbacks = visuals.get("airportPlatformRoofSetbacks", {})
+        clearance_decks = {way: [] for item in (*clearance.values(), *roof_setbacks.values()) for way in item["ways"]}
         if missing := clearance_decks.keys() - roads.keys():
             raise ValueError(f"Missing airport approach ways: {', '.join(sorted(missing))}")
         elevated = build_elevated(
@@ -211,6 +213,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             airport_clearance_report = apply_airport_clearance(
                 tiles, clearance, clearance_decks, lambda rings: building_base(rings, height_at),
             )
+        if roof_setbacks:
+            platform_roof_report = set_back_platform_roofs(roof_setbacks, landmark_footprints, landmarks, clearance_decks)
     for item in airports.values():
         if "detailsData" in item:
             add_approach_lights(item, lambda x, z: height_at(x, z) / 10)
@@ -251,6 +255,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         report["airportBuildingClearance"] = airport_clearance_report
     if airport_grade_report:
         report["airportRoadGradeSeparation"] = airport_grade_report
+    if platform_roof_report:
+        report["airportPlatformRoofs"] = platform_roof_report
     if elevated:
         ways = features["elevatedRoads"]
         report["elevated"] = {
