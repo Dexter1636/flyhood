@@ -20,6 +20,20 @@ class SampleTests(unittest.TestCase):
         )
         self.assertEqual(building_height({"building": "house"}, 600), (7, "estimated"))
 
+    def test_height_falls_back_for_out_of_range_levels(self):
+        self.assertEqual(
+            building_height({"building": "yes", "building:levels": "1235678911121415"}, 1148),
+            (19, "estimated"),
+        )
+        self.assertEqual(
+            building_height({"building": "yes", "building:levels": "200"}, 1148),
+            (640, "levels"),
+        )
+        self.assertEqual(
+            building_height({"building": "yes", "building:levels": "201"}, 1148),
+            (19, "estimated"),
+        )
+
     def test_configured_tower_uses_its_own_height_and_does_not_duplicate_the_podium(self):
         osm = ET.Element("osm")
         coordinates = [(0, 0), (4, 0), (4, 4), (0, 4), (1, 1), (2, 1), (2, 2), (1, 2)]
