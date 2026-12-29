@@ -26,11 +26,11 @@ class SampleTests(unittest.TestCase):
             (19, "estimated"),
         )
         self.assertEqual(
-            building_height({"building": "yes", "building:levels": "200"}, 1148),
-            (640, "levels"),
+            building_height({"building": "yes", "building:levels": "500"}, 1148),
+            (1600, "levels"),
         )
         self.assertEqual(
-            building_height({"building": "yes", "building:levels": "201"}, 1148),
+            building_height({"building": "yes", "building:levels": "501"}, 1148),
             (19, "estimated"),
         )
 

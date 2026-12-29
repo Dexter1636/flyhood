@@ -22,7 +22,7 @@ from landmark_layout import layout_for_frontage
 PROJECT = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
 ORIGIN = PROJECT.transform(121.5, 31.236)
 GEOD = Geod(ellps="WGS84")
-MAX_BUILDING_LEVELS = 200
+MAX_BUILDING_LEVELS = 500
 
 
 def local_xy(lon, lat):
