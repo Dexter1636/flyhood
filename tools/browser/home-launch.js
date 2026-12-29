@@ -53,17 +53,23 @@ async page => {
 
     checkpoint = 'healthy connection and compact layout';
     delay = 0;
+    await sample.setViewportSize({ width: 1680, height: 945 });
     await sample.reload();
     await quality('good');
     assert(!await sample.locator('#home-map-quick').isVisible() && await start.isEnabled(), 'healthy network received a download warning');
+    await sample.evaluate(() => document.querySelector('.home-scenery img').decode());
+    const panorama = await sample.locator('.home-scenery img').boundingBox();
+    assert(panorama.x === 0 && panorama.y === 0 && panorama.width === 1680 && panorama.height >= 945,
+      'scenery does not span the desktop viewport');
+    await sample.screenshot({ path: 'output/playwright/home-launch-good.jpg', type: 'jpeg', quality: 88 });
     await sample.setViewportSize({ width: 540, height: 600 });
     const intact = await sample.evaluate(() => {
       const main = document.querySelector('main');
       return main.scrollWidth === main.clientWidth &&
-        Array.from(document.querySelectorAll('.home-mode-cards input')).every(radio => radio.getBoundingClientRect().width > 0);
+        Array.from(document.querySelectorAll('.home-mode-list input')).every(radio => radio.getBoundingClientRect().width > 0);
     });
     assert(intact, 'narrow layout clipped controls or required horizontal scrolling');
-    await sample.locator('.home-mode-cards input:checked').focus();
+    await sample.locator('.home-mode-list input:checked').focus();
     await sample.keyboard.press('ArrowRight');
     assert(await sample.locator('input[value="takeoff"]').isChecked(), 'keyboard could not choose takeoff');
     await start.focus();

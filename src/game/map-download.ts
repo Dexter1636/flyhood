@@ -7,7 +7,7 @@ const connectionLabels = {
 };
 const startButton = (disabled = false) => `
   <button type="submit" class="home-start" id="home-start"${disabled ? ' disabled' : ''}>
-    <span id="home-start-label">开始飞行</span><span aria-hidden="true">↗</span>
+    <span id="home-start-label">开始飞行</span><span aria-hidden="true">→</span>
   </button>`;
 
 export function showFlightLaunch(form: HTMLFormElement, host: HTMLElement): void {
@@ -27,11 +27,11 @@ export function showFlightLaunch(form: HTMLFormElement, host: HTMLElement): void
       <p class="home-connection-note" id="home-connection-note" hidden>飞行中可能因地图加载而暂停。</p>
       <button type="button" id="home-connection-retry" hidden>重测</button>
     </div>
+    <p id="home-map-status" role="status"></p>
     <div class="home-launch-actions">
       ${startButton(true)}
       <button type="button" id="home-map-quick" hidden></button>
     </div>
-    <p id="home-map-status" role="status"></p>
     <div class="home-map-progress" hidden>
       <progress aria-label="上海地图下载进度" max="100" value="0"></progress>
       <span aria-hidden="true"></span>
@@ -78,6 +78,7 @@ export function showFlightLaunch(form: HTMLFormElement, host: HTMLElement): void
     const recommend = canStore && !ready && (quality === 'fair' || weak);
     const showQuick = recommend && !transfer;
 
+    connection.hidden = ready;
     connection.dataset.quality = quality;
     if (connectionLabel.textContent !== connectionLabels[quality]) connectionLabel.textContent = connectionLabels[quality];
     retry.hidden = quality !== 'unknown';

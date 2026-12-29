@@ -9,47 +9,49 @@ export function showHome(query: URLSearchParams): void {
   document.body.classList.add('game-home');
   main.innerHTML = `
     <div class="home-layout">
-    <div class="home-content">
-      <div class="home-brand">
-        <h1>Flyhood</h1>
-        <p>Your city. Your sky.</p>
+      <div class="home-scenery" aria-hidden="true">
+        <img src="${shanghaiCover}" width="1680" height="945" fetchpriority="high" alt="">
       </div>
-      <form class="home-flight" method="get">
-        <input type="hidden" name="mode" value="play">
-        <fieldset class="home-modes" aria-describedby="home-mode-description">
-          <legend>选择玩法</legend>
-          <div class="home-mode-cards">
-          ${Object.entries(modes).map(([id, { title }]) => `
-            <label data-mode="${id}">
-              <input type="radio" name="activity" value="${id}">
-              <span class="home-mode-icon" aria-hidden="true"></span>
-              <strong>${title}</strong>
-            </label>`).join('')}
-          </div>
-        </fieldset>
-        <p class="home-mode-description" id="home-mode-description"></p>
-        <div class="home-options">
-          <label for="home-airport">出发地</label>
-          <select id="home-airport" name="airport">
-            <option value="">黄浦江观景</option>
-            ${Object.entries(shanghaiAirports).map(([id, { name }]) => `<option value="${id}">${name}</option>`).join('')}
-          </select>
-          <label id="home-spawn-label" for="home-spawn">出生点</label>
-          <select id="home-spawn" name="spawn">
-            ${Object.entries(freeSpawns).filter(([id]) => id !== 'river').map(([id, label]) => `
-              <option value="${id}">${label}</option>`).join('')}
-          </select>
+      <div class="home-content">
+        <div class="home-brand">
+          <h1>Flyhood</h1>
+          <p>Your city. Your sky.</p>
         </div>
-        <p class="home-runway" id="home-runway" aria-live="polite" hidden></p>
-        ${query.has('measure') ? '<input type="hidden" name="measure" value="1">' : ''}
-        <section class="home-launch" aria-label="起飞准备"></section>
-      </form>
-    </div>
-    <figure class="home-shanghai">
-      <img src="${shanghaiCover}" width="1440" height="1080" fetchpriority="high" alt="">
-      <a class="home-city-link" href="?map=city">上海全图 <span aria-hidden="true">↗</span></a>
-      <figcaption><span>上海 · 陆家嘴</span><a href="/credits.html">© OpenStreetMap contributors · 数据来源</a></figcaption>
-    </figure>
+        <form class="home-flight" method="get">
+          <input type="hidden" name="mode" value="play">
+          <fieldset class="home-modes" aria-describedby="home-mode-description">
+            <legend class="home-visually-hidden">选择玩法</legend>
+            <div class="home-mode-list">
+              ${Object.entries(modes).map(([id, { title }]) => `
+                <label data-mode="${id}">
+                  <input type="radio" name="activity" value="${id}">
+                  <span class="home-mode-icon" aria-hidden="true"></span>
+                  <strong>${title}</strong>
+                </label>`).join('')}
+            </div>
+          </fieldset>
+          <p class="home-visually-hidden" id="home-mode-description"></p>
+          <div class="home-options">
+            <label for="home-airport">出发地</label>
+            <select id="home-airport" name="airport">
+              <option value="">黄浦江观景</option>
+              ${Object.entries(shanghaiAirports).map(([id, { name }]) => `<option value="${id}">${name}</option>`).join('')}
+            </select>
+            <label id="home-spawn-label" for="home-spawn">出生点</label>
+            <select id="home-spawn" name="spawn">
+              ${Object.entries(freeSpawns).filter(([id]) => id !== 'river').map(([id, label]) => `
+                <option value="${id}">${label}</option>`).join('')}
+            </select>
+          </div>
+          <p class="home-runway" id="home-runway" aria-live="polite" hidden></p>
+          ${query.has('measure') ? '<input type="hidden" name="measure" value="1">' : ''}
+          <section class="home-launch" aria-label="起飞准备"></section>
+        </form>
+      </div>
+      <footer class="home-footer">
+        <a href="?map=city">上海全图</a>
+        <a href="/credits.html">© OpenStreetMap contributors · 数据来源</a>
+      </footer>
     </div>`;
 
   const form = main.querySelector('form')!;
