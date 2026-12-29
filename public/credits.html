@@ -18,6 +18,7 @@
       <h1>数据与许可证</h1>
       <h2>OpenStreetMap</h2>
       <p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。OSM 数据及其派生数据库按 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0（ODbL）</a>提供。地图另含下述来源的高程数据。</p>
+      <section id="map-files">
       <p>本页提供当前站点使用的机器可读地图包。每套数据由索引和索引中列出的全部瓦片组成。</p>
       <ul>
         <li><a href="/maps/shanghai-city-v2/index.json">上海全图索引</a></li>
@@ -39,6 +40,7 @@ urlretrieve(urljoin(index_url, "../NOTICE.txt"), folder / "NOTICE.txt")
 for tile in json.loads(index_file.read_bytes())["tiles"]:
     filename = tile["id"] + ".tile"
     urlretrieve(urljoin(index_url, filename), folder / filename)</code></pre>
+      </section>
       <h2>地形高程</h2>
       <p lang="en">produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
       <p lang="en">The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>

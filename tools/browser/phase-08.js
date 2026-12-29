@@ -1,11 +1,16 @@
 async page => {
-  const origin = page.url().split('/').slice(0, 3).join('/');
-  const home = `${origin}/?measure=1`;
-  const offline = page.url().includes('offline-replay=1');
+  const url = new URL(page.url());
+  const standalone = url.protocol === 'file:';
+  const entry = standalone ? page.url().split('?')[0] : `${url.origin}/`;
+  const home = `${entry}?measure=1`;
+  const offline = standalone || url.searchParams.has('offline-replay');
+  const isLocal = request => standalone
+    ? request.split('?')[0] === entry || /^(data|blob):/.test(request)
+    : request.startsWith(entry);
   const context = await page.context().browser().newContext({
-    viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1,
+    viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, offline: standalone,
   });
-  if (offline) await context.route('**/*', route => route.request().url().startsWith(origin + '/')
+  if (offline && !standalone) await context.route('**/*', route => isLocal(route.request().url())
     ? route.continue() : route.abort('internetdisconnected'));
   const sample = await context.newPage();
   const problems = [];
@@ -21,7 +26,7 @@ async page => {
     .concat(performance.getEntriesByType('resource')).reduce((sum, entry) => sum + entry.transferSize, 0));
   let checkpoint = 'home';
   sample.on('request', request => {
-    if (!request.url().startsWith(origin + '/')) external.add(request.url());
+    if (!isLocal(request.url())) external.add(request.url());
     if (request.url().includes('/maps/shanghai-city-v2/') && /download\.json|[?&](probe|map)=/.test(request.url())) {
       mapManagement.push(request.url());
     }
@@ -228,38 +233,40 @@ async page => {
 
     checkpoint = 'legacy airport and flat test links';
     for (const airport of ['ZSSS', 'ZSPD', '']) {
-      await sample.goto(`${origin}/?mode=flight&measure=1${airport ? `&airport=${airport}` : ''}`);
+      await sample.goto(`${entry}?mode=flight&measure=1${airport ? `&airport=${airport}` : ''}`);
       await wait(() => window.flyhoodFlight?.().terrainReady);
       const lab = await read();
       assert(lab.mode === 'lab' && lab.state.phase === 'ground' && (lab.airport?.onRunway ?? true), 'legacy spawn failed');
     }
     assert(!external.size && !problems.length, JSON.stringify({ external: [...external], problems }));
 
-    checkpoint = 'blocked birth tile and resume';
-    const fault = await context.newPage();
-    try {
-      let requests = 0;
-      const [x, , z] = birth.state.position;
-      await fault.route(`**/${Math.floor(x / 1000)}_${Math.floor(z / 1000)}.tile`, async route => {
-        if (requests++ === 0) await route.fulfill({ status: 503, body: 'temporary test fault' });
-        else await route.continue();
-      });
-      await fault.goto(`${origin}/?mode=play&activity=free&measure=1`);
-      await fault.locator('#flight-retry').waitFor();
-      const waiting = await fault.evaluate(() => window.flyhoodFlight());
-      assert(waiting.paused && waiting.steps === 0 && !waiting.terrainReady, 'birth fault advanced game');
-      await fault.locator('#flight-retry').click();
-      await fault.waitForFunction(() => !document.querySelector('#flight-start').disabled);
-      await fault.locator('#flight-start').click();
-      await fault.waitForFunction(() => window.flyhoodFlight().steps > 0);
-    } finally {
-      await fault.close();
+    if (!standalone) {
+      checkpoint = 'blocked birth tile and resume';
+      const fault = await context.newPage();
+      try {
+        let requests = 0;
+        const [x, , z] = birth.state.position;
+        await fault.route(`**/${Math.floor(x / 1000)}_${Math.floor(z / 1000)}.tile`, async route => {
+          if (requests++ === 0) await route.fulfill({ status: 503, body: 'temporary test fault' });
+          else await route.continue();
+        });
+        await fault.goto(`${entry}?mode=play&activity=free&measure=1`);
+        await fault.locator('#flight-retry').waitFor();
+        const waiting = await fault.evaluate(() => window.flyhoodFlight());
+        assert(waiting.paused && waiting.steps === 0 && !waiting.terrainReady, 'birth fault advanced game');
+        await fault.locator('#flight-retry').click();
+        await fault.waitForFunction(() => !document.querySelector('#flight-start').disabled);
+        await fault.locator('#flight-start').click();
+        await fault.waitForFunction(() => window.flyhoodFlight().steps > 0);
+      } finally {
+        await fault.close();
+      }
     }
     if (offline) {
       checkpoint = 'offline city observation and direct map reads';
-      await sample.goto(`${origin}/?map=city&measure=1`);
+      await sample.goto(`${entry}?map=city&measure=1`);
       await wait(() => window.flyhoodMeasure?.().ready);
-      assert(!mapManagement.length && (await sample.evaluate(() => caches.keys())).length === 0,
+      assert(!mapManagement.length && (await sample.evaluate(() => globalThis.caches?.keys() ?? [])).length === 0,
         `offline build used map download or cache management: ${JSON.stringify(mapManagement)}`);
       assert(!external.size && !problems.length, JSON.stringify({ external: [...external], problems }));
     }

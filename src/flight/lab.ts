@@ -1,4 +1,5 @@
 import { MapStream } from '../map-stream';
+import { creditsHref, homeHref } from '../navigation';
 import { CityDownload, cityMapBase } from '../city-download';
 import { runwayContains, type RunwayDirection } from '../airport';
 import { terminalSweep } from '../obstacle-contact';
@@ -40,6 +41,7 @@ function compassMarks(): string {
 
 export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchParams): Promise<void> {
   const measure = query.has('measure');
+  const home = homeHref(measure);
   const game = query.get('mode') === 'play' ? readGame(query) : undefined;
   const airportId = game ? game.airport : query.get('airport');
   const store = game && gameStore();
@@ -116,7 +118,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       ${airport ? '<div class="flight-map-distance"><strong id="flight-airfield"></strong><span id="flight-surface-label"></span></div>' : ''}
       ${game ? '<label class="flight-map-target" id="flight-target" hidden><span>目的地</span><select id="flight-destination"></select></label>' : ''}
       <div class="flight-map-distance" id="flight-nav-row"><span id="flight-nav-label">距跑道中心</span> <output id="flight-runway-distance" aria-live="off"></output></div>
-      ${map ? '<a class="flight-attribution" href="/credits.html" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>' : ''}
+      ${map ? `<a class="flight-attribution" href="${creditsHref}" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>` : ''}
     </div>
     <div class="flight-dock">
       <section id="flight-menu" class="flight-menu" aria-label="${game ? '飞行菜单' : '试飞菜单'}" hidden>
@@ -129,7 +131,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
         <div class="flight-menu-actions">
           ${game ? `<button type="button" id="flight-continue">继续飞行</button>
           <button type="button" id="flight-reset">重新开始</button>
-          <a href="./${measure ? '?measure=1' : ''}" id="flight-home">返回主菜单</a>
+          <a href="${home}" id="flight-home">返回主菜单</a>
           <details><summary>设置</summary>
             <button type="button" id="flight-view"></button>
             <button type="button" id="flight-sound" aria-pressed="true">声音</button>
@@ -137,7 +139,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
           </details>` : `<button type="button" id="flight-view"></button>
           <button type="button" id="flight-sound" aria-pressed="true">声音</button>
           <button type="button" id="flight-reset">重置</button>
-          <a href="${airport ? '?map=city' : './'}">上海观察</a>`}
+          <a href="${airport ? '?map=city' : homeHref()}">上海观察</a>`}
         </div>
       </section>
       <div class="flight-controls">
@@ -232,7 +234,6 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   audio.setMuted(muted);
   sound.setAttribute('aria-pressed', String(!muted));
   if (hints) hints.checked = store?.settings.hints ?? true;
-  const homeHref = `./${measure ? '?measure=1' : ''}`;
   const showResult = variant && game?.airport && airport && challengeRef
     ? createChallengeDialog(panel, variant, `${airport.name} · ${challengeRef}`,
       `?choose=${variant}&airport=${game.airport}${measure ? '&measure=1' : ''}`,
@@ -447,7 +448,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     exit.setAttribute('aria-labelledby', 'flight-exit-title');
     exit.innerHTML = `<h2 id="flight-exit-title">放弃本次挑战？</h2>
       <div class="flight-dialog-actions"><button type="button" autofocus>留在挑战</button>
-      <a href="${homeHref}">返回主菜单</a></div>`;
+      <a href="${home}">返回主菜单</a></div>`;
     panel.append(exit);
     exit.querySelector('button')!.addEventListener('click', () => exit.close());
     panel.querySelector('#flight-home')!.addEventListener('click', event => {

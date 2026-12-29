@@ -2,6 +2,7 @@ import { freeSpawns, modes, readAirport, readMode, shanghaiAirports } from './co
 import { showFlightLaunch } from './map-download';
 import { gameStore } from './storage';
 import shanghaiCover from './shanghai-cover.jpg';
+import { creditsHref } from '../navigation';
 import './home.css';
 
 export function showHome(query: URLSearchParams): void {
@@ -50,7 +51,7 @@ export function showHome(query: URLSearchParams): void {
       </div>
       <footer class="home-footer">
         <a href="?map=city">上海全图</a>
-        <a href="/credits.html">© OpenStreetMap contributors · 数据来源</a>
+        <a href="${creditsHref}">© OpenStreetMap contributors · 数据来源</a>
       </footer>
     </div>`;
 

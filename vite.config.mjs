@@ -17,7 +17,16 @@ function downloadManifest() {
   return JSON.stringify({ format: 1, version, files });
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  ...(mode === 'offline' && {
+    build: {
+      copyPublicDir: false,
+      assetsInlineLimit: Infinity,
+      cssCodeSplit: false,
+      modulePreload: false,
+      rolldownOptions: { output: { codeSplitting: false } },
+    },
+  }),
   plugins: [{
     name: 'flyhood-map-download',
     configureServer(server) {
@@ -37,4 +46,4 @@ export default defineConfig({
       this.emitFile({ type: 'asset', fileName: manifestPath, source: downloadManifest() });
     },
   }],
-});
+}));

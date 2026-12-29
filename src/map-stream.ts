@@ -8,6 +8,7 @@ import { containsPoint } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 import { GroundObstacles } from './obstacle-contact';
 import type { MapReader } from './city-download';
+import { offlineMapReader } from './offline-release';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
@@ -56,7 +57,8 @@ export class MapStream {
   ) {}
 
   static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, groundCollision,
-    read = (name, signal) => fetch(new URL(name, base), { signal }),
+    read = import.meta.env.MODE === 'offline' ? offlineMapReader(base)
+      : (name, signal) => fetch(new URL(name, base), { signal }),
   }: MapOptions = {}): Promise<MapStream> {
     const response = await read('index.json');
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);

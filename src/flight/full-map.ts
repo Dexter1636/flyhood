@@ -1,6 +1,7 @@
 import { runwayAxis, type RunwayDirection } from '../airport';
 import type { Destination, MapPlace } from '../game/config';
 import { validPolygon, type Rings } from '../map-shape';
+import { creditsHref } from '../navigation';
 import type { FlightState } from './dynamics';
 import { paintAircraft, paintPlaces, paintWater } from './map-symbols';
 
@@ -32,7 +33,7 @@ export function createFullMap(panel: HTMLElement, bounds: Bounds, runways: reado
     <div class="flight-full-map-bar flight-full-map-footer">
       <span><span class="flight-map-arrow" aria-hidden="true">▲</span> 本机 · 游戏已暂停</span>
       <span id="flight-map-water" role="status"></span>
-      ${readWater ? '<a href="/credits.html" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>' : ''}
+      ${readWater ? `<a href="${creditsHref}" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · 数据来源</a>` : ''}
     </div>`;
   panel.append(dialog);
   const canvas = dialog.querySelector('canvas')!;

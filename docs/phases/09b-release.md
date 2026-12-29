@@ -105,11 +105,19 @@ pnpm preview --host 127.0.0.1 --port 4199
 
 ## GitHub Release 离线游玩包
 
-- 从待发布标签对应的干净工作区执行 `python3 tools/offline/build.py v1.0.0`。默认构建 Apple Silicon、Intel Mac 和 Windows x64。使用 `--target macos-arm64`、`--target macos-x64` 或 `--target windows-x64` 构建指定平台，可重复传入。脚本生成生产离线构建，核对索引与全部地图文件，打包游戏、启动器、许可和游玩说明。ZIP 及 `.zip.sha256` 位于 `output/releases/`。站点继续使用 `pnpm build`。
-- 解压对应 ZIP，macOS 双击 `Launch Flyhood.command`，Windows 双击 `Flyhood.exe`。启动窗口退出即停止服务。同一包重复启动可重新打开浏览器。此地址被其它应用或旧版本占用时，启动器会提示，关闭占用进程后再试。启动后可在本机浏览器手动访问 `http://127.0.0.1:34821/`。
-- 开发复验可从解压目录以 `--serve-only` 启动，在干净 Chrome 会话打开 `http://127.0.0.1:34821/?offline-replay=1`，用 `tools/browser/phase-08.js` 从首页回放。离线回放拦截所有外部请求，验证立即可起飞、按需读瓦片并跨块飞行、全屏地图、两场四项挑战及保存成绩。Go HTTP 回归用 `go test tools/offline/main.go tools/offline/main_test.go`。
-- 本地验证中，三个 ZIP 均约 41 MB，校验文件、ZIP 完整性、各平台二进制类型和 2,544 个上海地图文件通过核对。Apple Silicon 启动器从中文含空格的解压路径启动，系统仅监听回环地址。Mac Chrome 拦截对外请求后，从新浏览器上下文完成陆家嘴首飞、全屏地图、观景、两场四项起降和成绩恢复。10× 飞行约 2.32 km，新增 17 块瓦片，未使用 Cache Storage，未发起外部请求。Go HTTP 测试、40 项 TypeScript 测试及两种生产构建通过，网页版测速与地图下载回放通过。
-- 上传者可先把 ZIP 和校验文件附到 Release 草稿，再用对应平台实际下载和冷启动，核对浏览器自动打开、系统首次运行提示和退出行为。测试断开外网时保留回环访问。正式 Release 只保留通过实测的平台附件。Release Notes 中引导用户从 **Assets** 选择对应平台，GitHub 自动附上的 `Source code (zip)` 是源码快照。 [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+- 从 GitHub Release **Assets** 下载 `Flyhood-<版本>-offline.html`，双击用桌面 Chrome 或 Edge 打开。Mac 和 Windows 共用同一个附件。游戏、封面、上海全图与许可随文件提供。「数据来源」可导出三套机器可读地图、索引和授权告知。更换离线文件或浏览器后，设置和成绩的可用性由浏览器的 `file://` 存储规则决定。
+- 旧版 ZIP 含约 2,600 个文件，实践中逐文件解包影响首次游玩。单 HTML 的地图归档约 35.7 MB，编码后的完整交付文件约 48.6 MB。构建核对全图索引和 2,544 个资源的尺寸与摘要，再逐项验证内嵌归档的读取范围。网页版仍从生产 `dist/` 交付。
+- 推送包含工作流的版本标签，例如 `v1.0.0`，GitHub Actions 会检出标签对应提交，执行类型检查、单元测试、离线构建及断网 Chromium 检查，通过后自动公开 Release。带后缀的版本标签发布为预发行版。工作流只上传 HTML。GitHub 还会生成源码归档。 [发布工作流](../../.github/workflows/release.yml) · [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+- 若 Release 上传阶段失败，先在 Actions 和 Release 页面核对同标签的状态。GitHub CLI 先上传到草稿，成功后公开。若留下不完整的草稿，确认归属后再清理草稿并重跑。首次远端发布后应从实际 Release 下载，用从未访问过 Flyhood 的浏览器断网首飞，复核 Mac 和 Windows。
+
+在已安装依赖的工作区可以本地构建并用已安装的桌面 Chrome 复跑。省略 `--full` 使用与 CI 相同的首飞、全屏地图和数据导出检查，保留参数可复跑跨瓦片飞行、观景、两场四项挑战与成绩恢复。
+
+```sh
+python3 tools/offline/build.py v1.0.0-local
+node tools/browser/offline-release.mjs output/releases/Flyhood-v1.0.0-local-offline.html --chrome --full
+```
+
+本地 `v0.1.2-local` 为 48,634,830 B，内嵌地图归档 35,694,107 B，归档中的 2,579 个条目与源文件逐字节一致。Apple Silicon Mac 的 Chrome 159 在全新浏览器上下文模拟断网，验证首飞、全屏地图、观景、地图导出、设置及成绩恢复。10× 飞行约 2.32 km，新增 17 块瓦片。虹桥起飞与降落分别 95、79 分，浦东分别 95、92 分。网页版生产预览复跑四项挑战、成绩恢复和出生瓦片重试通过。两种回放均无外部请求或页面异常。类型检查、40 项测试和网页生产构建通过。Windows 实机和 GitHub Actions 首次远端运行待验。
 
 ## 上线验收
 

@@ -28,9 +28,9 @@ pnpm preview --host 127.0.0.1
 
 ## 离线游玩包
 
-从已发布版本的 GitHub Release **Assets** 下载适合设备的 `Flyhood-<版本>-<平台>.zip`。完整解压后，macOS 双击 `Launch Flyhood.command`，Windows 双击 `Flyhood.exe`。启动器会打开浏览器，游戏和上海全图均从硬盘读取。游玩期间保留启动窗口，关闭窗口或按 Ctrl+C 可退出。推荐桌面 Chrome 或 Edge。
+从 GitHub Release **Assets** 下载 `Flyhood-<版本>-offline.html`，下载完成后双击，用桌面 Chrome 或 Edge 打开。一个文件包含游戏和上海全图，Mac 和 Windows 共用，首次打开也可断网游玩。「数据来源」可查看许可并导出地图数据。设置和成绩由打开该文件的浏览器保存，换浏览器、移动文件或换版本后的可用性取决于浏览器。
 
-维护者可用 `python3 tools/offline/build.py v1.0.0` 构建 ZIP 和配套校验文件。打包需要 Go 1.24+、Python 3.9+、上述 Node.js 和 pnpm 环境。产物写入 `output/releases/`。各平台发布前的实机复验和上传说明见 [离线包发布交接](docs/phases/09b-release.md#github-release-离线游玩包)。
+维护者可在安装依赖后运行 `python3 tools/offline/build.py v1.0.0`，HTML 写入 `output/releases/`。推送版本标签后，GitHub Actions 自动构建、检查并公开发布。 [离线包发布交接](docs/phases/09b-release.md#github-release-离线游玩包)
 
 ## 部署
 

@@ -95,5 +95,6 @@ out geom;
 - 全屏飞行地图的水系来自同一上海地图包的 OSM 派生瓦片，可用地图工具再生。全屏视图沿用同源数据来源链接。 [地图构建](MAP_PIPELINE.md#phase-04-资源契约)
 
 - 首页、地图观察页和上海飞行 HUD 的可见 OSM 署名链接到同源告知页。该页提供三套实际发布的地图索引、瓦片下载方式及随附告知。每套索引和其列出的完整 gzip JSON 瓦片提供游戏使用的机器可读地图数据库，落实 ODbL §4.2、§4.3 及 §4.6 的告知与数据获取方式。 [发布告知](../public/credits.html) · [随地图下载的告知](../public/maps/NOTICE.txt) · [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)
+- GitHub Release 单 HTML 的「数据来源」提供相同的署名、许可和三套实际随包地图。点击「导出地图数据（ZIP）」可取出原始索引、gzip 瓦片和地图授权告知。 [离线游玩包](phases/09b-release.md#github-release-离线游玩包)
 - 已核对 Copernicus GLO-30 Free & Open 许可第 4 至 6 条，允许复制、分发、公开传播、修改及组合，附带署名、责任告知及后续分发要求。发布告知页和下载告知均采用修改后高程的署名和责任文字。模型、机场图和实拍资料的使用范围见其阶段登记。Three.js `0.188.0` 的 MIT 全文作为静态文件提供。 [Copernicus 官方许可](https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf) · [Three.js 授权](../public/licenses/three.txt)
 - Release 离线游玩包随附同一份地图、告知及 Three.js 许可。启动器仅使用 Go 标准库，打包时从实际工具链复制 Go 的许可证、专利声明以及随标准库使用的 `golang.org/x` 许可证。 [Go 许可证](https://go.dev/LICENSE) · [打包脚本](../tools/offline/build.py)
