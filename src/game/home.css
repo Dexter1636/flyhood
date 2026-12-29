@@ -143,7 +143,68 @@
   font: inherit;
 }
 
-.home-options select { min-block-size: 39px; padding: 5px 11px; background: var(--home-control); color: var(--home-ink); font-size: 0.89rem; }
+.home-options select {
+  min-block-size: 39px;
+  padding: 5px 11px;
+  background: var(--home-control);
+  color: var(--home-ink);
+  font-size: 0.89rem;
+  cursor: pointer;
+}
+
+.home-options select:hover { border-color: var(--home-muted); background: #203f4b; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .home-options select, .home-options select::picker(select) { appearance: base-select; }
+  .home-options select { align-items: center; gap: 10px; }
+  .home-options select:open { border-color: var(--home-gold); background: #203f4b; }
+  .home-options select::picker-icon {
+    content: '';
+    flex: none;
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    margin-inline-end: 2px;
+    border: solid var(--home-muted);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+
+  .home-options select:open::picker-icon { border-color: var(--home-gold); rotate: 225deg; translate: 0 2px; }
+  .home-options select::picker(select) {
+    /* Leave the launch action in view when there is room above the field. */
+    position-area: block-start span-inline-end;
+    position-try-order: normal;
+    position-try-fallbacks: flip-block;
+    inline-size: anchor-size(self-inline);
+    margin-block: 6px;
+    padding: 4px;
+    border: 1px solid var(--home-line);
+    border-radius: 8px;
+    background: #142f3b;
+    color: var(--home-ink);
+    box-shadow: 0 8px 24px #081c28b3;
+  }
+
+  .home-options option {
+    min-block-size: 39px;
+    gap: 8px;
+    padding: 6px 8px;
+    border-inline-start: 2px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .home-options option:checked {
+    border-inline-start-color: var(--home-gold);
+    background: #f0c7801c;
+    color: var(--home-gold);
+  }
+
+  .home-options option:hover, .home-options option:focus-visible { background: #325360; outline-offset: -2px; }
+  .home-options option::checkmark { order: 1; margin-inline-start: auto; }
+}
+
 .home-runway { margin: 7px 0 0; color: #edca92; font-size: 0.77rem; }
 
 .home-launch { margin-block-start: clamp(0.7rem, 2vh, 1rem); }
