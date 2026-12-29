@@ -5,8 +5,18 @@ const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 const connectionLabels = {
   checking: '检测中', good: '良好', fair: '一般', weak: '弱网', unknown: '未确认',
 };
+const startButton = (disabled = false) => `
+  <button type="submit" class="home-start" id="home-start"${disabled ? ' disabled' : ''}>
+    <span id="home-start-label">开始飞行</span><span aria-hidden="true">↗</span>
+  </button>`;
 
 export function showFlightLaunch(form: HTMLFormElement, host: HTMLElement): void {
+  if (import.meta.env.MODE === 'offline') {
+    host.innerHTML = `
+      <p class="home-offline-status"><span aria-hidden="true">✓</span> 离线包 · 地图已就绪</p>
+      <div class="home-launch-actions">${startButton()}</div>`;
+    return;
+  }
   host.innerHTML = `
     <div class="home-connection" data-quality="checking">
       <span id="home-connection-state" role="status">
@@ -18,9 +28,7 @@ export function showFlightLaunch(form: HTMLFormElement, host: HTMLElement): void
       <button type="button" id="home-connection-retry" hidden>重测</button>
     </div>
     <div class="home-launch-actions">
-      <button type="submit" class="home-start" id="home-start" disabled>
-        <span id="home-start-label">开始飞行</span><span aria-hidden="true">↗</span>
-      </button>
+      ${startButton(true)}
       <button type="button" id="home-map-quick" hidden></button>
     </div>
     <p id="home-map-status" role="status"></p>

@@ -100,6 +100,14 @@ pnpm preview --host 127.0.0.1 --port 4199
 - Mac Chrome 回放中，未缓存时检测中的点击未触发飞行。注入无响应后约 2.04 秒显示「尝试起飞」。整图已缓存时，按钮在同一慢探测完成前可用。回放确认了异常新版保留旧版、有效新版只传输变更的水系资源，以及断网 10× 飞行约 2.35 km 期间新增 15 块瓦片且无地图网络请求。类型检查、40 项 TypeScript 测试和生产构建通过。
 - 同一构建复跑 `tools/browser/phase-08.js`，黄浦江自由飞行、两场四项起降、成绩恢复及出生瓦片失败重试均通过。该次首页同源传输 204,462 B，直飞到首个可操作画面 583,562 B。回放无页面异常及第三方请求。
 
+## GitHub Release 离线游玩包
+
+- 从待发布标签对应的干净工作区执行 `python3 tools/offline/build.py v1.0.0`。默认构建 Apple Silicon、Intel Mac 和 Windows x64。使用 `--target macos-arm64`、`--target macos-x64` 或 `--target windows-x64` 构建指定平台，可重复传入。脚本生成生产离线构建，核对索引与全部地图文件，打包游戏、启动器、许可和游玩说明。ZIP 及 `.zip.sha256` 位于 `output/releases/`。站点继续使用 `pnpm build`。
+- 解压对应 ZIP，macOS 双击 `Launch Flyhood.command`，Windows 双击 `Flyhood.exe`。启动窗口退出即停止服务。同一包重复启动可重新打开浏览器。此地址被其它应用或旧版本占用时，启动器会提示，关闭占用进程后再试。启动后可在本机浏览器手动访问 `http://127.0.0.1:34821/`。
+- 开发复验可从解压目录以 `--serve-only` 启动，在干净 Chrome 会话打开 `http://127.0.0.1:34821/?offline-replay=1`，用 `tools/browser/phase-08.js` 从首页回放。离线回放拦截所有外部请求，验证立即可起飞、按需读瓦片并跨块飞行、全屏地图、两场四项挑战及保存成绩。Go HTTP 回归用 `go test tools/offline/main.go tools/offline/main_test.go`。
+- 本地验证中，三个 ZIP 均约 41 MB，校验文件、ZIP 完整性、各平台二进制类型和 2,544 个上海地图文件通过核对。Apple Silicon 启动器从中文含空格的解压路径启动，系统仅监听回环地址。Mac Chrome 拦截对外请求后，从新浏览器上下文完成陆家嘴首飞、全屏地图、观景、两场四项起降和成绩恢复。10× 飞行约 2.32 km，新增 17 块瓦片，未使用 Cache Storage，未发起外部请求。Go HTTP 测试、40 项 TypeScript 测试及两种生产构建通过，网页版测速与地图下载回放通过。
+- 上传者可先把 ZIP 和校验文件附到 Release 草稿，再用对应平台实际下载和冷启动，核对浏览器自动打开、系统首次运行提示和退出行为。测试断开外网时保留回环访问。正式 Release 只保留通过实测的平台附件。Release Notes 中引导用户从 **Assets** 选择对应平台，GitHub 自动附上的 `Source code (zip)` 是源码快照。 [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+
 ## 上线验收
 
 1. 在 Pages 日志核对生产分支、提交号、构建退出状态和已发布的 `dist`。使用隐身窗口访问真实 HTTPS 站点，检查首页和黄浦江自由飞行正常进入。

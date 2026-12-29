@@ -111,6 +111,7 @@
 .home-runway { margin: 7px 0 0; color: #edca92; font-size: 0.77rem; }
 
 .home-launch { margin-block-start: 18px; padding-block-start: 13px; border-block-start: 1px solid var(--home-line); }
+.home-offline-status { display: flex; align-items: center; gap: 7px; min-block-size: 30px; margin: 0; color: #b1d8ab; font-size: 0.8rem; }
 .home-connection { display: flex; min-block-size: 30px; justify-content: space-between; align-items: center; gap: 5px; color: var(--home-muted); }
 .home-connection [role="status"] { display: inline-flex; align-items: center; gap: 7px; font-size: 0.8rem; }
 .home-connection[data-quality="good"] { color: #b1d8ab; }

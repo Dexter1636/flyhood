@@ -1,23 +1,30 @@
 async page => {
   const origin = page.url().split('/').slice(0, 3).join('/');
   const home = `${origin}/?measure=1`;
+  const offline = page.url().includes('offline-replay=1');
   const context = await page.context().browser().newContext({
     viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1,
   });
+  if (offline) await context.route('**/*', route => route.request().url().startsWith(origin + '/')
+    ? route.continue() : route.abort('internetdisconnected'));
   const sample = await context.newPage();
   const problems = [];
   const external = new Set();
+  const mapManagement = [];
   const assert = (condition, reason) => { if (!condition) throw new Error(reason); };
   const wait = (predicate, arg) => sample.waitForFunction(predicate, arg, { timeout: 55_000 });
   const read = () => sample.evaluate(() => window.flyhoodFlight());
   const start = () => sample.locator('#flight-start').click();
   const menu = () => sample.locator('#flight-menu-toggle').click();
-  const screenshot = name => sample.screenshot({ path: `output/playwright/phase-08-${name}.jpg`, type: 'jpeg', quality: 86 });
+  const screenshot = name => sample.screenshot({ path: `output/playwright/phase-08-${offline ? 'offline-' : ''}${name}.jpg`, type: 'jpeg', quality: 86 });
   const transferred = () => sample.evaluate(() => performance.getEntriesByType('navigation')
     .concat(performance.getEntriesByType('resource')).reduce((sum, entry) => sum + entry.transferSize, 0));
   let checkpoint = 'home';
   sample.on('request', request => {
     if (!request.url().startsWith(origin + '/')) external.add(request.url());
+    if (request.url().includes('/maps/shanghai-city-v2/') && /download\.json|[?&](probe|map)=/.test(request.url())) {
+      mapManagement.push(request.url());
+    }
   });
   sample.on('pageerror', error => problems.push(error.message));
   sample.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
@@ -64,6 +71,12 @@ async page => {
     await sample.locator('.home-start').waitFor();
     assert(await sample.locator('input[value="free"]').isChecked(), 'default must be free flight');
     assert(await sample.locator('#home-airport').inputValue() === '', 'default must be the river');
+    if (offline) {
+      const status = await sample.locator('.home-offline-status').textContent();
+      assert(status?.includes('地图已就绪'), 'offline map status missing');
+      assert(await sample.locator('#home-start').isEnabled() && !await sample.locator('.home-map').count(),
+        'offline package should allow immediate takeoff without download controls');
+    }
     await screenshot('home');
     const homeBytes = await transferred();
 
@@ -98,6 +111,24 @@ async page => {
     const pausedSteps = (await read()).steps;
     const stopped = await frames(30);
     assert((await read()).steps === pausedSteps && !stopped.missing, 'simulation steps advanced during pause');
+
+    let offlineFlight;
+    if (offline) {
+      checkpoint = 'offline full map and 10x cross-tile flight';
+      await sample.locator('#flight-map-open').click();
+      await wait(() => document.querySelector('#flight-map-water').textContent === '');
+      await sample.locator('#flight-map-close').click();
+      const before = await read();
+      await sample.locator('#flight-rate').click();
+      await sample.keyboard.press('Escape');
+      await wait(seconds => window.flyhoodFlight().seconds >= seconds + 55, before.seconds);
+      const after = await read();
+      offlineFlight = { seconds: after.seconds - before.seconds,
+        distance: Math.hypot(after.state.position[0] - before.state.position[0], after.state.position[2] - before.state.position[2]),
+        newTiles: after.map.loads - before.map.loads };
+      assert(after.rate === 10 && !after.paused && offlineFlight.distance > 1950 && offlineFlight.newTiles > 0,
+        `offline flight failed: ${JSON.stringify(offlineFlight)}`);
+    }
 
     checkpoint = 'free flight airport spawns and home';
     await menu();
@@ -224,8 +255,17 @@ async page => {
     } finally {
       await fault.close();
     }
+    if (offline) {
+      checkpoint = 'offline city observation and direct map reads';
+      await sample.goto(`${origin}/?map=city&measure=1`);
+      await wait(() => window.flyhoodMeasure?.().ready);
+      assert(!mapManagement.length && (await sample.evaluate(() => caches.keys())).length === 0,
+        `offline build used map download or cache management: ${JSON.stringify(mapManagement)}`);
+      assert(!external.size && !problems.length, JSON.stringify({ external: [...external], problems }));
+    }
     return { environment, homeBytes, riverBytes, cityFrames, selectedDestination, airportSpawns, results,
-      personalBest: best, excursion: true, legacyLinks: true, reset: true, continued: true, retry: true, external: [...external], errors: problems };
+      personalBest: best, excursion: true, legacyLinks: true, reset: true, continued: true, retry: true,
+      offlineFlight, external: [...external], errors: problems };
   } catch (error) {
     const state = await read().catch(() => null);
     throw new Error(`${checkpoint}: ${error.message}\n${JSON.stringify(state)}`);

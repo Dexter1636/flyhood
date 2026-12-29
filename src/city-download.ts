@@ -45,7 +45,7 @@ export class CityDownload {
   constructor(private readonly base: URL) {}
 
   static get available(): boolean {
-    return isSecureContext && 'caches' in window && 'locks' in navigator;
+    return import.meta.env.MODE !== 'offline' && isSecureContext && 'caches' in window && 'locks' in navigator;
   }
 
   private resourceUrl([name, , digest]: Resource): string {
