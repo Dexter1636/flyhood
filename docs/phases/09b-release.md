@@ -126,6 +126,7 @@ pnpm preview --host 127.0.0.1 --port 4199
 - 从 GitHub Release **Assets** 下载 `Flyhood-<版本>-offline.html`，双击用桌面 Chrome 或 Edge 打开。Mac 和 Windows 共用同一个附件。游戏、封面、上海全图与许可随文件提供。「数据来源」可导出三套机器可读地图、索引和授权告知。更换离线文件或浏览器后，设置和成绩的可用性由浏览器的 `file://` 存储规则决定。
 - 旧版 ZIP 含约 2,600 个文件，实践中逐文件解包影响首次游玩。单 HTML 的地图归档约 35.7 MB，编码后的完整交付文件约 48.6 MB。构建核对全图索引和 2,544 个资源的尺寸与摘要，再逐项验证内嵌归档的读取范围。网页版仍从生产 `dist/` 交付。
 - 推送包含工作流的版本标签，例如 `v1.0.0`，GitHub Actions 会检出标签对应提交，执行类型检查、单元测试、离线构建及断网 Chromium 检查，通过后自动公开 Release。带后缀的版本标签发布为预发行版。工作流只上传 HTML。GitHub 还会生成源码归档。 [发布工作流](../../.github/workflows/release.yml) · [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+- 2026-12-29 的远端运行在安装 Chromium 时失败：`ubuntu-latest` 使用 Ubuntu 26.04，而 Playwright 1.58.2 不支持该系统。工作流现固定为 Playwright 支持的 `ubuntu-24.04`；修复后的 Actions 运行和公开发布尚待验证。标签检出的是标签指向的提交，旧标签重跑仍使用旧工作流；发布时需使用包含修复的新版本标签。
 - 若 Release 上传阶段失败，先在 Actions 和 Release 页面核对同标签的状态。GitHub CLI 先上传到草稿，成功后公开。若留下不完整的草稿，确认归属后再清理草稿并重跑。首次远端发布后应从实际 Release 下载，用从未访问过 Flyhood 的浏览器断网首飞，复核 Mac 和 Windows。
 
 在已安装依赖的工作区可以本地构建并用已安装的桌面 Chrome 复跑。省略 `--full` 使用与 CI 相同的首飞、全屏地图和数据导出检查，保留参数可复跑跨瓦片飞行、观景、两场四项挑战与成绩恢复。
