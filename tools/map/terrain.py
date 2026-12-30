@@ -7,7 +7,7 @@ import rasterio
 from rasterio import Affine
 from rasterio.enums import Resampling
 from rasterio.warp import reproject
-from shapely import Polygon
+from shapely import Polygon, union_all
 
 from sample import components, packed_polygon
 from tile_sample import TILE_METRES
@@ -60,9 +60,7 @@ def terrain_fragments(rings):
     for row in range(max(0, floor(north / STEP)), min(SEGMENTS, ceil(south / STEP))):
         for col in range(max(0, floor(west / STEP)), min(SEGMENTS, ceil(east / STEP))):
             x, z = col * STEP, row * STEP
-            nw, ne = (x, z), (x + STEP, z)
-            sw, se = (x, z + STEP), (x + STEP, z + STEP)
-            for triangle in (Polygon([nw, ne, sw]), Polygon([se, sw, ne])):
+            for triangle in cell_triangles(x, z):
                 clipped = polygon.intersection(triangle)
                 for part in components(clipped, "Polygon"):
                     if part.area < 0.0001:
@@ -70,3 +68,29 @@ def terrain_fragments(rings):
                     packed = packed_polygon(part.normalize())
                     if len(set(map(tuple, packed[0]))) >= 3:
                         yield packed
+
+
+def cell_triangles(x, z):
+    nw, ne = (x, z), (x + STEP, z)
+    sw, se = (x, z + STEP), (x + STEP, z + STEP)
+    return Polygon([nw, ne, sw]), Polygon([se, sw, ne])
+
+
+def terrain_openings(openings):
+    """Replace only the cells cut by openings, retaining their original surface planes."""
+    polygons = [Polygon(opening["outline"]) for opening in openings]
+    cut = union_all(polygons)
+    west, north, east, south = cut.bounds
+    cells = []
+    surfaces = []
+    for row in range(floor(north / STEP), ceil(south / STEP)):
+        for col in range(floor(west / STEP), ceil(east / STEP)):
+            triangles = cell_triangles(col * STEP, row * STEP)
+            if not any(cut.intersection(triangle).area > 0 for triangle in triangles):
+                continue
+            cells.append(row * SEGMENTS + col)
+            for triangle in triangles:
+                for part in components(triangle.difference(cut).normalize(), "Polygon"):
+                    if part.area > 0.0001:
+                        surfaces.append(packed_polygon(part))
+    return {"cells": cells, "surfaces": surfaces, "openings": openings}

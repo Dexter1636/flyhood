@@ -1,9 +1,9 @@
 import unittest
 
 import numpy as np
-from shapely import Polygon, unary_union
+from shapely import Polygon, box, unary_union
 
-from terrain import STEP, terrain_fragments, triangle_height
+from terrain import STEP, terrain_fragments, terrain_openings, triangle_height
 
 
 class TerrainTests(unittest.TestCase):
@@ -21,6 +21,16 @@ class TerrainTests(unittest.TestCase):
         self.assertEqual(unary_union(parts).symmetric_difference(expected).area, 0)
         self.assertAlmostEqual(sum(part.area for part in parts), expected.area)
         self.assertTrue(all(part.is_valid and part.area <= STEP ** 2 / 2 for part in parts))
+
+    def test_opening_replaces_only_the_cells_that_it_cuts(self):
+        outline = [(23, 10), (43, 10), (43, 20), (23, 20)]
+        patch = terrain_openings([{"outline": outline, "floorDm": -2}])
+        surfaces = [Polygon(ring[0], ring[1:]) for ring in patch["surfaces"]]
+        expected = box(0, 0, 2 * STEP, STEP).difference(Polygon(outline))
+        self.assertEqual(patch["cells"], [0, 1])
+        self.assertAlmostEqual(unary_union(surfaces).symmetric_difference(expected).area, 0)
+        self.assertAlmostEqual(sum(surface.area for surface in surfaces), expected.area)
+        self.assertTrue(all(surface.is_valid and surface.area <= STEP ** 2 / 2 for surface in surfaces))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,133 @@
+{
+  "map": {
+    "changedTiles": [
+      "-19_2"
+    ],
+    "sha256": "b7f690190b0967d446f990960035cc968e9641158c71cb7910b2706dff57ca4c",
+    "bytes": 34744146,
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "independentRebuildMatches": true
+  },
+  "court": {
+    "footprintM2": 1680.04,
+    "streetM": 4.2,
+    "floorM": -0.2,
+    "depthM": 4.4,
+    "outlineToRoadM": 7.14,
+    "terrainSurfaceRoundingDifferenceM2": 0.2305,
+    "stairFlights": 2,
+    "triangles": 2473,
+    "boundsY": [
+      -0.23,
+      5.28
+    ],
+    "cells": 6
+  },
+  "comparison": {
+    "before": {
+      "version": "before",
+      "views": 4,
+      "eyes": [
+        [
+          -18747,
+          44,
+          2509
+        ],
+        [
+          -18747,
+          12.0,
+          2448
+        ],
+        [
+          -18758,
+          93,
+          2492
+        ],
+        [
+          -18764,
+          8,
+          2479
+        ]
+      ],
+      "errors": [],
+      "surface": {
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      }
+    },
+    "after": {
+      "version": "after",
+      "views": 4,
+      "eyes": [
+        [
+          -18747,
+          44,
+          2509
+        ],
+        [
+          -18747,
+          12.0,
+          2448
+        ],
+        [
+          -18758,
+          93,
+          2492
+        ],
+        [
+          -18764,
+          8,
+          2479
+        ]
+      ],
+      "errors": [],
+      "surface": {
+        "heights": [
+          -0.2,
+          4.2
+        ],
+        "covered": true
+      }
+    }
+  },
+  "flight": {
+    "start": [
+      -18358,
+      115,
+      2150
+    ],
+    "end": [
+      -18835.92,
+      112.11,
+      2510.14
+    ],
+    "phase": "airborne",
+    "seconds": 13.67,
+    "loaded": 39,
+    "camera": "chase",
+    "timings": {
+      "frames": 814,
+      "p50Ms": 16.7,
+      "p95Ms": 17,
+      "maxMs": 17.7,
+      "over50Ms": 0,
+      "pending": 0,
+      "peakCalls": 134,
+      "peakTriangles": 169986
+    },
+    "errors": [],
+    "external": []
+  },
+  "offline": {
+    "browser": "159.0.8154.113",
+    "homeMs": 210,
+    "flightMs": 1919,
+    "exportedMapBytes": 35775789,
+    "external": [],
+    "errors": []
+  }
+}

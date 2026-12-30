@@ -4,7 +4,7 @@ import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './m
 import { TerrainGrid, type Position } from './terrain-grid';
 import { terminalPrisms, type Airport } from './airport';
 import type { Rings } from './map-shape';
-import { containsPoint } from './point-in-polygon';
+import { containsPoint, insideRing } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 import { GroundObstacles } from './obstacle-contact';
 import type { MapReader } from './city-download';
@@ -22,6 +22,7 @@ const landmarkObstacleHeights: Readonly<Record<string, number | undefined>> = {
 type Tile = {
   group: Group;
   terrain?: TerrainGrid;
+  openings?: NonNullable<MapTile['terrainPatch']>['openings'];
   surfaces: Pick<MapTile, 'water' | 'airportPavement'>;
   releaseObstacles?: () => void;
 };
@@ -125,7 +126,10 @@ export class MapStream {
     const entry = this.grid?.at(point);
     if (!entry) return undefined;
     const [west, north] = entry.bounds;
-    return this.loaded.get(entry.id)?.terrain?.height(point.x - west, point.z - north);
+    const tile = this.loaded.get(entry.id);
+    const x = point.x - west, z = point.z - north;
+    const opening = tile?.openings?.find(({ outline }) => insideRing(outline, x, z));
+    return opening ? opening.floorDm / 10 : tile?.terrain?.height(x, z);
   }
 
   get terrainStep(): number {
@@ -211,7 +215,8 @@ export class MapStream {
       if (terrain) group.position.set(bounds[0], 0, bounds[1]);
       const releaseObstacles = this.groundObstacles?.add(groundPrisms(tile, terrain), bounds[0], bounds[1]);
       this.group.add(group);
-      this.loaded.set(id, { group, terrain, surfaces: { water: tile.water, airportPavement: tile.airportPavement }, releaseObstacles });
+      this.loaded.set(id, { group, terrain, openings: tile.terrainPatch?.openings,
+        surfaces: { water: tile.water, airportPavement: tile.airportPavement }, releaseObstacles });
       this.loads++;
     } catch {
       if (!request.signal.aborted) this.failed.add(id);
@@ -224,6 +229,11 @@ export class MapStream {
 function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
   const prisms = tile.buildings.flatMap(({ rings, height, terminalWalls, baseDm = 0 }) =>
     terminalPrisms({ rings, walls: terminalWalls, base: baseDm / 10, roof: baseDm / 10 + height }));
+  for (const { outline } of tile.terrainPatch?.openings ?? []) {
+    // Aircraft cannot roll through the guardrails or down the pedestrian stairways.
+    const levels = outline.map(p => terrain?.height(...p) ?? 0);
+    prisms.push({ rings: [outline], base: Math.min(...levels) - 0.12, roof: Math.max(...levels) + 1.04 });
+  }
   for (const key of Object.keys(tile.landmarkFootprints ?? {}) as (keyof NonNullable<MapTile['landmarkFootprints']>)[]) {
     // Platform canopies have open sides and are passable at ground level.
     if (key === 'hongqiao-canopy-north' || key === 'hongqiao-canopy-south' ||

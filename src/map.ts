@@ -17,7 +17,10 @@ import { TerrainGrid } from './terrain-grid';
 import { SceneMesh } from './scene-mesh';
 import { destinationLandmarks } from './shanghai-destinations';
 import { createAiboBuildingGeometry, isAiboFinish, type AiboFinish } from './shanghai-aibo';
-import { createLianghuaBuildingGeometry, isLianghuaFinish, type LianghuaFinish } from './shanghai-lianghua';
+import {
+  createLianghuaBuildingGeometry, createLianghuaCourt, isLianghuaFinish, validLianghuaCourt,
+  type LianghuaCourt, type LianghuaFinish,
+} from './shanghai-lianghua';
 import { qiantanLandmarks } from './shanghai-qiantan';
 import { southstationLandmarks } from './shanghai-southstation';
 import { westBundLandmarks } from './shanghai-westbund';
@@ -68,6 +71,11 @@ type Building = {
   terminalWalls?: Rings[];
 };
 type Tree = readonly [x: number, z: number, height: number, radius: number];
+type TerrainPatch = {
+  cells: number[];
+  surfaces: Rings[];
+  openings: LianghuaCourt[];
+};
 
 export type MapTile = ElevatedRoads & {
   landmarks: Partial<Record<LandmarkId, Point>>;
@@ -82,7 +90,17 @@ export type MapTile = ElevatedRoads & {
   railway?: Rings[];
   trees?: Tree[];
   terrainDm?: number[];
+  terrainPatch?: TerrainPatch;
 };
+
+function validTerrainPatch(patch: TerrainPatch, heights: unknown): boolean {
+  const segments = Array.isArray(heights) ? Math.sqrt(heights.length) - 1 : 0;
+  return !!patch && Number.isInteger(segments) && segments > 0 &&
+    Array.isArray(patch.cells) && patch.cells.length > 0 && patch.cells.every(cell =>
+      Number.isSafeInteger(cell) && cell >= 0 && cell < segments ** 2) &&
+    Array.isArray(patch.surfaces) && patch.surfaces.every(validPolygon) &&
+    Array.isArray(patch.openings) && patch.openings.length > 0 && patch.openings.every(validLianghuaCourt);
+}
 
 export function readMapTile(value: unknown): MapTile {
   const tile = value as Partial<MapTile> | null;
@@ -99,6 +117,7 @@ export function readMapTile(value: unknown): MapTile {
       ![tile.water, tile.green, tile.roads, tile.bridges].every(layer => Array.isArray(layer) && layer.every(validPolygon)) ||
       ![tile.pavement, tile.airportPavement, tile.railway].every(layer =>
         layer === undefined || (Array.isArray(layer) && layer.every(validPolygon))) ||
+      (tile.terrainPatch !== undefined && !validTerrainPatch(tile.terrainPatch, tile.terrainDm)) ||
       (tile.trees !== undefined && (!Array.isArray(tile.trees) || !tile.trees.every(tree =>
         Array.isArray(tree) && tree.length === 4 && tree.every(Number.isFinite) &&
         tree[2] > 0 && tree[2] <= 40 && tree[3] > 0 && tree[3] <= 15))) ||
@@ -174,20 +193,33 @@ export function createGround(height = 0): Mesh {
   return ground;
 }
 
-function createTerrain(grid: TerrainGrid): Mesh {
+function createTerrain(grid: TerrainGrid, patch?: TerrainPatch): Mesh {
   const { segments, step } = grid;
   const vertices: number[] = [];
   const indices: number[] = [];
+  const replaced = patch && new Set(patch.cells);
   for (let row = 0; row <= segments; row++) {
     for (let column = 0; column <= segments; column++) {
       vertices.push(column * step, grid.vertex(column, row), row * step);
-      if (row === segments || column === segments) continue;
+      if (row === segments || column === segments || replaced?.has(row * segments + column)) continue;
       const nw = row * (segments + 1) + column;
       const ne = nw + 1;
       const sw = nw + segments + 1;
       const se = sw + 1;
       indices.push(nw, sw, ne, ne, sw, se);
     }
+  }
+  for (const rings of patch?.surfaces ?? []) {
+    const shape = new ShapeGeometry(polygonShape(rings));
+    const points = shape.getAttribute('position');
+    const triangles = shape.getIndex()!;
+    const start = vertices.length / 3;
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), z = -points.getY(i);
+      vertices.push(x, grid.height(x, z), z);
+    }
+    for (let i = 0; i < triangles.count; i++) indices.push(start + triangles.getX(i));
+    shape.dispose();
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
@@ -212,7 +244,7 @@ function createTrees(trees: readonly Tree[], terrain?: TerrainGrid): Group {
 
 export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: WaterTime): Group {
   const map = new Group();
-  if (terrain) map.add(createTerrain(terrain));
+  if (terrain) map.add(createTerrain(terrain, tile.terrainPatch));
   groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
   groundLayer(map, tile.roads, 0xb2b5a7, 0.26, terrain);
   if (tile.pavement) groundLayer(map, tile.pavement, 0x707976, 0.38, terrain);
@@ -228,7 +260,9 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
 
   const low: BufferGeometry[] = [];
   const tall: BufferGeometry[] = [];
-  const detailed: BufferGeometry[] = [];
+  const openings = tile.terrainPatch?.openings ?? [];
+  const detailed = openings.map(opening => createLianghuaCourt(opening,
+    (x, z) => terrain?.height(x, z) ?? 0));
   for (const building of tile.buildings) {
     const { rings, height, finish } = building;
     const base = (building.baseDm ?? 0) / 10;

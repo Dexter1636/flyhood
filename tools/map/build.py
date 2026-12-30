@@ -26,7 +26,7 @@ from elevated import build_elevated
 from overview import build_overview
 from sample import components, extract, fingerprint, packed_polygon, write_json
 from site_grading import grade_building_sites, grade_landmark_sites
-from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
+from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, terrain_openings, triangle_height
 from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
 
 LAYERS = ("water", "green", "roads", "bridges")
@@ -74,6 +74,9 @@ def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
     if trees := parts.get("trees"):
         tile["trees"] = [[round(x - west, 2), round(z - north, 2), height, radius]
                          for x, z, height, radius in trees]
+    if openings := parts.get("terrainOpenings"):
+        local = [{**entry, "outline": local_rings([entry["outline"]], west, north)[0]} for entry in openings]
+        tile["terrainPatch"] = terrain_openings(local)
 
     def height_at(x, z):
         return triangle_height(grid, (x - grid_west) / STEP, (z - grid_north) / STEP)
@@ -202,6 +205,20 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             if not (left <= x < right and top <= z < bottom and 0 < height <= 40 and 0 < radius <= 15):
                 raise ValueError(f"Invalid tree in {site}: {(x, z, height, radius)}")
             tiles.setdefault(tile_index(x, z), empty_tile()).setdefault("trees", []).append((x, z, height, radius))
+    for name, entry in (visuals or {}).get("terrainOpenings", {}).items():
+        opening = Polygon(entry["outline"])
+        if opening.is_empty or not opening.is_valid or type(entry["floorDm"]) is not int:
+            raise ValueError(f"Invalid terrain opening: {name}")
+        anchor = opening.representative_point()
+        index = tile_index(anchor.x, anchor.y)
+        if not box(*tile_bounds(index)).contains_properly(opening) or index not in tiles:
+            raise ValueError(f"Terrain opening must fit inside one occupied tile: {name}")
+        parts = tiles[index]
+        for layer in ("roads", "bridges", "water", "green", "pavement", "railway"):
+            for outer, *holes in parts.get(layer, []):
+                if Polygon(outer, holes).intersects(opening):
+                    raise ValueError(f"Terrain opening overlaps {layer}: {name}")
+        parts.setdefault("terrainOpenings", []).append({"name": name, **entry})
     first_x, first_z = tile_index(left, top)
     last_x, last_z = tile_index(right, bottom)
     first_x = min(first_x, *(x for x, _ in tiles))

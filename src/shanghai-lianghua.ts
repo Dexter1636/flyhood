@@ -1,5 +1,7 @@
-import { BoxGeometry, type BufferGeometry, ExtrudeGeometry, PlaneGeometry, ShapeGeometry } from 'three';
-import { polygonShape, type Point, type Rings } from './map-shape.ts';
+import {
+  BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, PlaneGeometry, Quaternion, ShapeGeometry, Vector3,
+} from 'three';
+import { polygonShape, validPolygon, type Point, type Rings } from './map-shape.ts';
 import { VertexColorMesh } from './scene-mesh.ts';
 
 const finishes = ['lianghua-east', 'lianghua-west', 'xinhong-sports', 'xinhong-library', 'xinhong-annex'] as const;
@@ -46,6 +48,183 @@ const dark = 0x424e50;
 const glass = 0x627c83;
 const darkGlass = 0x4c626a;
 const roofGray = 0x656861;
+
+export type LianghuaCourt = {
+  name: 'lianghua-west';
+  outline: readonly Point[];
+  floorDm: number;
+  facadeEdges: number;
+  stairs: readonly { edge: number; run: number; width: number }[];
+};
+
+export function validLianghuaCourt(court: LianghuaCourt): boolean {
+  return court?.name === 'lianghua-west' && validPolygon([court.outline]) &&
+    Number.isSafeInteger(court.floorDm) && Number.isSafeInteger(court.facadeEdges) &&
+    court.facadeEdges > 0 && court.facadeEdges < court.outline.length &&
+    Array.isArray(court.stairs) && court.stairs.every(stair => stair &&
+      Number.isSafeInteger(stair.edge) && stair.edge >= court.facadeEdges && stair.edge < court.outline.length &&
+      Number.isFinite(stair.width) && stair.width > 0 && Number.isFinite(stair.run) && stair.run > 0);
+}
+
+export function createLianghuaCourt({ outline, floorDm, facadeEdges, stairs }: LianghuaCourt,
+  groundAt: (x: number, z: number) => number): BufferGeometry {
+  const model = new VertexColorMesh();
+  const floor = floorDm / 10;
+  const paving = 0xafaa9e;
+  const retaining = 0x878680;
+  const metal = 0x555b5a;
+  const storeGlass = [0x82795f, 0x75908b, 0x8a785f, 0x596b6e];
+  const up = new Vector3(0, 1, 0);
+  const area = outline.reduce((sum, [x, z], i) => {
+    const [endX, endZ] = outline[(i + 1) % outline.length]!;
+    return sum + x * endZ - z * endX;
+  }, 0);
+  const inside = Math.sign(area);
+
+  function pavingSurface(ring: readonly Point[], y: number, color: number): void {
+    model.add(color, new ShapeGeometry(polygonShape([ring])).rotateX(-Math.PI / 2).translate(0, y, 0));
+  }
+
+  // The stripe pattern continues across the lower court as in the opening photos.
+  function clipAtZ(ring: readonly Point[], edgeZ: number, keepSouth: boolean): Point[] {
+    const result: Point[] = [];
+    let previous = ring[ring.length - 1]!;
+    for (const current of ring) {
+      const currentInside = keepSouth ? current[1] >= edgeZ : current[1] <= edgeZ;
+      const previousInside = keepSouth ? previous[1] >= edgeZ : previous[1] <= edgeZ;
+      if (currentInside !== previousInside) {
+        const t = (edgeZ - previous[1]) / (current[1] - previous[1]);
+        result.push([previous[0] + t * (current[0] - previous[0]), edgeZ]);
+      }
+      if (currentInside) result.push(current);
+      previous = current;
+    }
+    return result;
+  }
+
+  function beam(a: Point, startY: number, b: Point, endY: number, width: number, color: number): void {
+    const delta = new Vector3(b[0] - a[0], endY - startY, b[1] - a[1]);
+    const height = delta.length();
+    const rotation = new Quaternion().setFromUnitVectors(up, delta.divideScalar(height));
+    model.add(color, new BoxGeometry(width, height, width).applyQuaternion(rotation)
+      .translate((a[0] + b[0]) / 2, (startY + endY) / 2, (a[1] + b[1]) / 2));
+  }
+
+  pavingSurface(outline, floor, paving);
+  const north = Math.min(...outline.map(([, z]) => z));
+  const south = Math.max(...outline.map(([, z]) => z));
+  for (let z = north + 1.1; z < south - 1.4; z += 2.8) {
+    const band = clipAtZ(clipAtZ(outline, z, true), z + 0.92, false);
+    if (band.length >= 3) pavingSurface(band, floor + 0.012, 0x99968b);
+  }
+
+  function guardRail(from: Point, to: Point): void {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (length < 0.2) return;
+    const startY = groundAt(...from), endY = groundAt(...to);
+    beam(from, startY + 1.04, to, endY + 1.04, 0.065, metal);
+    beam(from, startY + 0.16, to, endY + 0.16, 0.055, metal);
+    const posts = Math.ceil(length / 1.65);
+    for (let index = 0; index <= posts; index++) {
+      const t = index / posts;
+      const point: Point = [from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1])];
+      const y = startY + t * (endY - startY);
+      beam(point, y + 0.05, point, y + 1.05, 0.052, metal);
+    }
+  }
+
+  for (const [edge, from] of outline.entries()) {
+    const to = outline[(edge + 1) % outline.length]!;
+    const ux = to[0] - from[0], uz = to[1] - from[1];
+    const length = Math.hypot(ux, uz);
+    const dx = ux / length, dz = uz / length;
+    const nx = -dz * inside, nz = dx * inside;
+    const lipA = groundAt(...from), lipB = groundAt(...to);
+    const pointAt = (along: number, offset = 0): Point =>
+      [from[0] + dx * along + nx * offset, from[1] + dz * along + nz * offset];
+    const yaw = Math.atan2(-dz, dx);
+    const center = pointAt(length / 2);
+    const top = (lipA + lipB) / 2;
+    const storefront = edge < facadeEdges;
+    const wall = new BufferGeometry();
+    const a = [from[0], floor - 0.03, from[1]], b = [to[0], floor - 0.03, to[1]];
+    const c = [to[0], lipB + 0.035, to[1]], d = [from[0], lipA + 0.035, from[1]];
+    const corners = inside > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
+    wall.setAttribute('position', new Float32BufferAttribute(corners.flat(), 3));
+    wall.setAttribute('uv', new Float32BufferAttribute(new Float32Array(12), 2));
+    wall.computeVertexNormals();
+    model.add(storefront ? 0xa9a195 : retaining, wall);
+
+    if (storefront) {
+      const bays = Math.max(1, Math.round(length / 3.3));
+      const bay = length / bays;
+      const windowHeight = Math.max(0.5, top - floor - 1.15);
+      for (let i = 0; i < bays; i++) {
+        const along = (i + 0.5) * bay;
+        const [x, z] = pointAt(along, 0.03);
+        model.add(storeGlass[(edge + i) % storeGlass.length]!,
+          new PlaneGeometry(bay - 0.34, windowHeight).rotateY(yaw + (inside < 0 ? Math.PI : 0))
+            .translate(x, floor + 0.21 + windowHeight / 2, z));
+        model.add(darkGlass, new BoxGeometry(0.06, windowHeight, 0.045).rotateY(yaw)
+          .translate(x + dx * bay * 0.16, floor + 0.21 + windowHeight / 2, z + dz * bay * 0.16));
+      }
+      const fascia = pointAt(length / 2, 0.16);
+      model.add(edge === 2 ? 0x77635a : dark, new BoxGeometry(length, 0.59, 0.35).rotateY(yaw)
+        .translate(fascia[0], top - 0.32, fascia[1]));
+      continue;
+    }
+
+    const stair = stairs.find(candidate => candidate.edge === edge);
+    if (!stair) {
+      // The street-side walk and planted beds sit above the lower shopping court.
+      const walk = [from, to, pointAt(length, -4.4), pointAt(0, -4.4)];
+      const pavement = new ShapeGeometry(polygonShape([walk])).rotateX(-Math.PI / 2);
+      const points = pavement.getAttribute('position');
+      for (let i = 0; i < points.count; i++) {
+        points.setY(i, groundAt(points.getX(i), points.getZ(i)) + 0.045);
+      }
+      pavement.computeVertexNormals();
+      model.add(0xbbbaae, pavement);
+      if (length > 25) {
+        for (const t of [0.16, 0.5, 0.84]) {
+          const [x, z] = pointAt(length * t, -2.1);
+          const y = groundAt(x, z);
+          model.add(retaining, new BoxGeometry(4.3, 0.45, 1.25).rotateY(yaw).translate(x, y + 0.26, z));
+          model.add(0x687c50, new BoxGeometry(4.03, 0.30, 1.04).rotateY(yaw).translate(x, y + 0.57, z));
+        }
+      }
+      guardRail(from, to);
+      continue;
+    }
+    guardRail(from, pointAt((length - stair.width) / 2));
+    guardRail(pointAt((length + stair.width) / 2), to);
+    const steps = Math.ceil((top - floor) / 0.176);
+    const tread = stair.run / steps;
+    const rise = (top - floor) / steps;
+    for (let index = 0; index < steps - 1; index++) {
+      const y = top - (index + 1) * rise;
+      const offset = tread * (index + 0.5);
+      const [x, z] = pointAt(length / 2, offset);
+      model.add(index % 3 === 0 ? 0xbab5aa : paving,
+        new BoxGeometry(stair.width, y - floor, tread + 0.004).rotateY(yaw)
+          .translate(x, (floor + y) / 2, z));
+    }
+    for (const side of [-0.5, 0, 0.5]) {
+      const along = length / 2 + side * (stair.width - 0.25);
+      beam(pointAt(along), top + 0.92, pointAt(along, stair.run), floor + 0.92, 0.062, metal);
+      for (let index = 0; index <= 6; index++) {
+        const t = index / 6;
+        const point = pointAt(along, t * stair.run);
+        const y = top + t * (floor - top);
+        beam(point, y - 0.03, point, y + 0.93, 0.053, metal);
+      }
+    }
+    // Seat the upper landing in the cut; this cap covers the ends of the retaining walls.
+    model.add(trim, new BoxGeometry(stair.width, 0.1, 0.24).rotateY(yaw)
+      .translate(center[0], top - 0.05, center[1]));
+  }
+  return model.build();
+}
 
 export function createLianghuaBuildingGeometry(rings: Rings, height: number, base: number,
   finish: LianghuaFinish): BufferGeometry {
