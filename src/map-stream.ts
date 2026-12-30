@@ -9,7 +9,7 @@ import type { WaterTime } from './city-water';
 import { GroundObstacles } from './obstacle-contact';
 import type { MapReader } from './city-download';
 import { offlineMapReader } from './offline-release';
-import { qiantanObstacleHeights } from './shanghai-qiantan';
+import { qiantanComplexPrisms, qiantanObstacleHeights } from './shanghai-qiantan';
 import { southstationGroundFootprints } from './shanghai-southstation';
 import { westBundObstacleHeights } from './shanghai-westbund';
 
@@ -246,10 +246,11 @@ function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
     const elevation = terrain?.height(x, z) ?? 0;
     const wallHeight = landmarkObstacleHeights[key] ?? 8;
     const walls = key === 'shanghai-south-station' ? southstationGroundFootprints(footprint) : [footprint.rings];
-    for (const wall of walls) {
-      const rings = wall.map(ring => ring.map(([px, pz]) =>
+    const pieces = qiantanComplexPrisms(key) ?? walls.map(rings => ({ rings, base: 0, roof: wallHeight }));
+    for (const piece of pieces) {
+      const rings = piece.rings.map(ring => ring.map(([px, pz]) =>
         [x + px * cos + pz * sin, z - px * sin + pz * cos] as const));
-      prisms.push({ rings, base: elevation, roof: elevation + wallHeight });
+      prisms.push({ rings, base: elevation + piece.base, roof: elevation + piece.roof });
     }
   }
   return prisms;

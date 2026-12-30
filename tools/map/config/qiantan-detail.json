@@ -14,7 +14,12 @@
     "way/862246965": "qiantan-crystal-north-east",
     "way/862246973": "qiantan-crystal-east",
     "way/862246974": "qiantan-crystal-south-east",
-    "way/862246979": "qiantan-crystal-south-west"
+    "way/862246979": "qiantan-crystal-south-west",
+    "way/1332566822": "qiantan-shun-tak",
+    "way/1203106016": "qiantan-31-theatre",
+    "way/1332566823": "qiantan-31-retail",
+    "way/1164785875": "qiantan-nyu",
+    "way/1546451605": "qiantan-nyu-pavilion"
   },
   "landmarkFrontages": {
     "qiantan-centre": {
@@ -61,6 +66,21 @@
     },
     "qiantan-crystal-south-west": {
       "nodes": [8033694534, 8033694535]
+    },
+    "qiantan-shun-tak": {
+      "nodes": [12328235352, 12328235357]
+    },
+    "qiantan-31-theatre": {
+      "nodes": [11152995583, 11152995582]
+    },
+    "qiantan-31-retail": {
+      "nodes": [12328235363, 12328235364]
+    },
+    "qiantan-nyu": {
+      "nodes": [10833309582, 10833309583]
+    },
+    "qiantan-nyu-pavilion": {
+      "nodes": [14065431128, 14065431129]
     }
   },
   "landmarkGrades": {
@@ -107,6 +127,21 @@
       "heightDm": 42
     },
     "qiantan-crystal-south-west": {
+      "heightDm": 42
+    },
+    "qiantan-shun-tak": {
+      "heightDm": 42
+    },
+    "qiantan-31-theatre": {
+      "heightDm": 42
+    },
+    "qiantan-31-retail": {
+      "heightDm": 42
+    },
+    "qiantan-nyu": {
+      "heightDm": 42
+    },
+    "qiantan-nyu-pavilion": {
       "heightDm": 42
     }
   },

@@ -25,3 +25,17 @@
 
 - 独立区域小样用 `tools/map/build.py` 构建，读入冻结 PBF、同一 Copernicus GLO-30 高程及前滩配置片段。15 处建筑足迹均生成，5 段桥生成 55 段 deck。支承与树木完成后的最终四区瓦片验证见阶段复验。
 - 本机 Chrome 1440 × 900 通过观景下拉切换前滩天际线和太古里近景。前滩两块核心瓦片 `-3_8`、`-3_9` 在截图前均已加载且无等待。近景可辨前滩中心的格栅冠、酒店幕墙横带、晶耀折面及屋顶红色环道。浏览器截图是在独立区域小样与真游戏观景入口上取得。最终飞行体验待负责人试飞。
+
+## 信德中心、前滩 31 演艺中心与上海纽约大学
+
+| 资料 | 日期与用途 |
+| --- | --- |
+| 天华建筑的前滩 31 项目复盘 | 2025-03-21 发布。实拍包括办公塔顶、剧场斜俯视与广场入口，拍摄日期未标明。天华负责方案深化、施工图与 BIM，文中说明办公、剧场、酒店和商业围绕中央广场的布置。用航拍核对塔楼与剧场的前后关系，用沿街照片核对剧场双层椭圆、格栅顶、底部拱券及广场连廊。 [项目复盘](https://www.thape.com/news/868) |
+| 信德集团开业公告及 RGB 工程案例 | 信德集团于 2023-10-27 公布开业，确认综合体的功能组成。RGB 工程案例列出办公塔 31 层和酒店 19 层，竣工高度没有在这两处资料中标注。 [开业公告](https://cms1.shuntak.com.hk/en/2023/10/27/shun-taks-first-cultural-and-commercial-landmark-new-bund-31-celebrates-grand-opening/) · [工程案例](https://www.rgb.com.cn/content/?689.html) |
+| 上海纽约大学 2026 届毕业典礼 | 校方报道记录 2026-05-16 在前滩校园举行的毕业典礼。现场照片可见内院、树冠及玻璃柱廊。 [校方实拍](https://shanghai.nyu.edu/cn/news/nyu-shanghai-celebrates-class-2026-graduation) |
+| 上海建筑设计研究院、KPF 和校方十周年专页 | 上海院提供已建外景、航拍、东西剖面、首层总平面和 39.5 m 西入口跨距。KPF 的项目说明核对四翼风车式布置、立面错动和院内外的不同材质。校方十周年专页确认地上九层。 [上海院](https://mp.weixin.qq.com/s?__biz=MzI2OTQzNTgxMA==&mid=2247537472&idx=1&sn=c9ae2610fdfa44584f12fe95078a0ecd) · [KPF](https://www.kpf.com/project/nyu-shanghai) · [校方](https://10years.shanghai.nyu.edu/cn/qiantan-campus-updates) |
+| Esri World Imagery | 2025-04-07 采集，原分辨率 0.34 m，覆盖元数据声明的平面精度为 8.47 m。用来校对剧场长轴、办公塔位置和校园庭院。冻结 OSM 用于地面定位，影像中的高层屋顶存在离轴偏移。 [卫星图](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=121.4757%2C31.14985%2C121.4822%2C31.1535&bboxSR=4326&imageSR=4326&size=1250%2C821&format=jpg&f=image) · [采集元数据](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/identify?geometry=121.4806%2C31.1523&geometryType=esriGeometryPoint&sr=4326&mapExtent=121.4757%2C31.14985%2C121.4822%2C31.1535&imageDisplay=1250%2C821%2C96&tolerance=1&layers=all&returnGeometry=false&f=json) |
+
+- 冻结 OSM 将剧场、酒店与沿街基座合绘为一个轮廓。模型按航拍拆分弧面剧场、格栅顶、酒店和裙房，复用分别绘出的办公楼和北侧商业楼足迹，按实拍建造相连的广场与连廊。办公塔、剧场和酒店高度分别按约 152 m、36.5 m 和 83 m 估算。信德中心和剧场采用可辨识的建成外景，照片尚无可确认的 2026 年拍摄日期。 [综合体轮廓](https://www.openstreetmap.org/way/1203106016) · [办公塔足迹](https://www.openstreetmap.org/way/1332566822) · [北侧商业楼足迹](https://www.openstreetmap.org/way/1332566823)
+- 上纽大按首层总平与斜俯实拍拆分四翼，恢复低层开口、上层连廊、围合内院和独立庭院亭。西侧入口以 39.5 m 跨距为形态依据，楼顶至最高设备约 44 m 为估算。树冠和设备屏按观景尺度近似。 [校区足迹](https://www.openstreetmap.org/way/1164785875) · [庭院亭足迹](https://www.openstreetmap.org/way/1546451605)
+- 五个模型足迹采用 4.2 m 游戏接地标高，沿用前滩相邻区域的基准。剧场和校园分别按有高度范围的体块接入碰撞，庭院、架空入口及连廊下方保留空间。运行时使用原创几何与材质。 [模型](../../../../src/shanghai-qiantan.ts) · [配置](../../../../tools/map/config/qiantan-detail.json)

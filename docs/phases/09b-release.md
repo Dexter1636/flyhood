@@ -114,6 +114,22 @@ pnpm preview --host 127.0.0.1 --port 4199
 - 对照图左列为改造前，右列为改造后。从上到下依次是前滩、西岸、上海南站和爱博三村。 [对照图](evidence/09b/district-comparison.jpg)
 - 类型检查、40 项 TypeScript 测试、31 项地图测试、网页和离线构建均通过。48,771,177 B 的单 HTML 在 Mac Chrome 断网下通过首飞、全屏地图、观景和地图导出。以 10× 飞行约 2.32 km 时新增 17 块瓦片。虹桥起飞、降落为 95、79 分，浦东为 95、92 分。负责人试飞验收待确认。 [回放数据](evidence/09b/district-scenery.json)
 
+## 前滩信德中心、演艺中心与上纽大
+
+- 信德中心补建 31 层办公塔的竖向幕墙、开放式格栅塔冠和沿街入口。前滩 31 补建双层椭圆剧场、钢格栅屋顶、内广场拱券和商业连廊，并拆出相连酒店的独立塔楼。上海纽约大学前滩校区恢复四翼、高低错台、首层通道、上层连廊和庭院亭。地形接点采用 4.2 m 局部基准。楼高为观景估算。上纽大内院有 2026 年现场照片，信德中心和剧场采用可辨识的建成实拍，拍摄日期待核实。 [影像、结构与估算](evidence/09b/qiantan-sources.md#信德中心前滩-31-演艺中心与上海纽约大学)
+- 生产预览的「地标观景」提供「前滩信德中心」「前滩31演艺中心」「上海纽约大学前滩校区」「上海纽约大学 · 内庭院」。对照图从上到下为信德中心、演艺中心和校区，左列为改造前，右列为改造后。 [同机位对照](evidence/09b/qiantan-additions-comparison.jpg) · [内庭院视角](evidence/09b/qiantan-campus-court.jpg)
+- 两次按冻结输入构建的地图逐字节一致，仅更新 `-2_9.tile` 和 `-3_9.tile`，合计增加 119 B。2,542 块瓦片、4,981 条地形接缝、40 项 TypeScript 测试、34 项地图测试、类型检查及生产构建通过。五处接点在 Chrome 实测为 4.2 m。几何和局部碰撞检查确认校区低层入口和庭院开口可通过，高处连廊、酒店与剧场罩棚的碰撞分别落在对应高度。
+- Mac Chrome 159 的 1× 外部视角以 254° 从前滩 31 东侧飞到上纽大南侧，飞行 16.47 秒，P95 帧时间为 17.4 ms，无瓦片等待、页面错误或外部请求。离线 HTML 在 Mac Chrome 模拟断网下通过首飞、全屏地图和地图导出。待负责人试飞。 [验证数据](evidence/09b/qiantan-additions.json)
+
+在相应预览的 Chrome 会话中运行，地图复建命令见 [地图离线步骤](06-city-visuals.md#操作与复跑)。
+
+```sh
+playwright-cli --session flyhood-qt3-production run-code --filename tools/browser/qiantan-details.js
+playwright-cli --session flyhood-qt3 run-code --filename tools/browser/qiantan-flight.js
+python3 tools/offline/build.py v0.1.2-qiantan-local
+node tools/browser/offline-release.mjs output/releases/Flyhood-v0.1.2-qiantan-local-offline.html --chrome
+```
+
 ## 虹桥良华购物广场与新虹公共建筑
 
 - 良华广场东、西楼分列申滨路两侧。西楼增加弧形立面、带绿化的屋顶退台及两座圆端楼，东楼拆分临街裙房和南北屋顶体量，补采光顶。两座跨街连廊接到两楼。新虹体育中心、新虹图书馆及一栋独立配套楼也按各自轮廓建模。图书馆修正外墙足迹后留出院子，接入两段服务路及 23 株代表性树冠。该组建筑随普通上海瓦片加载。 [影像、估算与机位](evidence/09b/lianghua-sources.md)

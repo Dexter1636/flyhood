@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-30",
+  "comparisonBase": "7cf357e",
+  "map": {
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "packageBytes": 34744265,
+    "packageFiles": 2544,
+    "changedTiles": [
+      "-2_9",
+      "-3_9"
+    ],
+    "deltaBytes": 119,
+    "independentRebuildsMatch": true,
+    "osm": "shanghai-261201.osm.pbf",
+    "elevation": "shanghai-dem.tif"
+  },
+  "productionViews": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "views": [
+      {
+        "name": "shuntak",
+        "label": "前滩信德中心",
+        "geometries": 131,
+        "tiles": 32
+      },
+      {
+        "name": "theatre",
+        "label": "前滩31演艺中心",
+        "geometries": 228,
+        "tiles": 33
+      },
+      {
+        "name": "campus",
+        "label": "上海纽约大学前滩校区",
+        "geometries": 329,
+        "tiles": 35
+      },
+      {
+        "name": "campus-court",
+        "label": "上海纽约大学 · 内庭院",
+        "geometries": 329,
+        "tiles": 39
+      }
+    ],
+    "ground": [
+      {
+        "x": -2087.87,
+        "z": 9205.31,
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "x": -1960,
+        "z": 9218,
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "x": -1947.74,
+        "z": 9290.56,
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "x": -2375.39,
+        "z": 9444.7,
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "x": -2319.12,
+        "z": 9418.71,
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "geometryAndLocalPrisms": {
+    "geometries": {
+      "qiantan-31-theatre": {
+        "tile": "-2_9",
+        "minimumY": -0.65,
+        "maximumY": 83,
+        "triangles": 20004,
+        "meshes": 21
+      },
+      "qiantan-shun-tak": {
+        "tile": "-3_9",
+        "minimumY": -0.6,
+        "maximumY": 152,
+        "triangles": 7812,
+        "meshes": 9
+      },
+      "qiantan-31-retail": {
+        "tile": "-3_9",
+        "minimumY": -0.6,
+        "maximumY": 13.59,
+        "triangles": 3176,
+        "meshes": 2
+      },
+      "qiantan-nyu": {
+        "tile": "-3_9",
+        "minimumY": -0.6,
+        "maximumY": 44,
+        "triangles": 72164,
+        "meshes": 16
+      },
+      "qiantan-nyu-pavilion": {
+        "tile": "-3_9",
+        "minimumY": 0.16,
+        "maximumY": 4.59,
+        "triangles": 588,
+        "meshes": 2
+      }
+    },
+    "checks": {
+      "lowEntrance": null,
+      "openCourt": null,
+      "highEntrance": 0.289,
+      "hotel": 0.159,
+      "theatre": 0.603
+    }
+  },
+  "lowFlight": {
+    "viewport": [
+      1920,
+      1080
+    ],
+    "headingDegrees": 254,
+    "rate": 1,
+    "start": [
+      -1660,
+      112,
+      9270
+    ],
+    "end": [
+      -2350.497,
+      107.96,
+      9467.997
+    ],
+    "phase": "airborne",
+    "seconds": 16.467,
+    "loaded": 39,
+    "camera": "chase",
+    "timing": {
+      "frames": 988,
+      "p50Ms": 16.7,
+      "p95Ms": 17.4,
+      "maxMs": 17.8,
+      "over50Ms": 0,
+      "pending": 0,
+      "peakCalls": 283,
+      "peakTriangles": 310297
+    },
+    "errors": [],
+    "external": []
+  },
+  "offlineChrome": {
+    "browser": "159.0.8154.113",
+    "homeMs": 256,
+    "flightMs": 2792,
+    "exportedMapBytes": 35775908,
+    "external": [],
+    "errors": [],
+    "artifactBytes": 48791866
+  },
+  "automatedChecks": {
+    "typecheck": true,
+    "typeScriptTests": 40,
+    "mapTests": 34,
+    "productionBuild": true
+  }
+}
