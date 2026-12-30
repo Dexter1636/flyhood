@@ -17,6 +17,7 @@ import { TerrainGrid } from './terrain-grid';
 import { SceneMesh } from './scene-mesh';
 import { destinationLandmarks } from './shanghai-destinations';
 import { createAiboBuildingGeometry, isAiboFinish, type AiboFinish } from './shanghai-aibo';
+import { createLianghuaBuildingGeometry, isLianghuaFinish, type LianghuaFinish } from './shanghai-lianghua';
 import { qiantanLandmarks } from './shanghai-qiantan';
 import { southstationLandmarks } from './shanghai-southstation';
 import { westBundLandmarks } from './shanghai-westbund';
@@ -62,7 +63,7 @@ type Building = {
   height: number;
   tone: 0 | 1 | 2 | 3;
   baseDm?: number;
-  finish?: AiboFinish;
+  finish?: AiboFinish | LianghuaFinish;
   terminal?: TerminalFinish;
   terminalWalls?: Rings[];
 };
@@ -105,7 +106,8 @@ export function readMapTile(value: unknown): MapTile {
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
         (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)) &&
-        (building.finish === undefined || building.terminal === undefined && isAiboFinish(building.finish)) &&
+        (building.finish === undefined ||
+          building.terminal === undefined && (isAiboFinish(building.finish) || isLianghuaFinish(building.finish))) &&
         (building.terminal === undefined || isTerminalFinish(building.terminal)) &&
         (building.terminalWalls === undefined || building.terminal !== undefined &&
           Array.isArray(building.terminalWalls) && building.terminalWalls.length > 0 &&
@@ -226,11 +228,13 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
 
   const low: BufferGeometry[] = [];
   const tall: BufferGeometry[] = [];
-  const residential: BufferGeometry[] = [];
+  const detailed: BufferGeometry[] = [];
   for (const building of tile.buildings) {
-    if (building.finish !== undefined) {
-      residential.push(createAiboBuildingGeometry(building.rings, building.height,
-        (building.baseDm ?? 0) / 10, building.finish));
+    const { rings, height, finish } = building;
+    const base = (building.baseDm ?? 0) / 10;
+    if (finish !== undefined) {
+      detailed.push(isAiboFinish(finish) ? createAiboBuildingGeometry(rings, height, base, finish)
+        : createLianghuaBuildingGeometry(rings, height, base, finish));
       continue;
     }
     if (building.terminal !== undefined) {
@@ -245,7 +249,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   }
   addBatch(map, low, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   addBatch(map, tall, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
-  addBatch(map, residential, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 0);
+  addBatch(map, detailed, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 0);
 
   function place(landmark: Group | Mesh, point: Point) {
     landmark.position.set(point[0], terrain?.height(...point) ?? 0, point[1]);

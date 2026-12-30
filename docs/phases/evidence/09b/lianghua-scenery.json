@@ -1,0 +1,158 @@
+{
+  "map": {
+    "changedTiles": [
+      "-19_2"
+    ],
+    "changedTileBytes": 26530,
+    "changedTileSha256": "ff0ebf79925001b2d48aa0e30c59eeeb47ef274191e2af362a96248db0a950bc",
+    "packageBytes": 34743817,
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "reproducibleFromFrozenInputs": true
+  },
+  "geometry": {
+    "footprints": {
+      "lianghua-east": {
+        "areaM2": 6741.32,
+        "heightM": 24,
+        "baseM": 3.4
+      },
+      "lianghua-west": {
+        "areaM2": 11621.73,
+        "heightM": 28,
+        "baseM": 3.9
+      },
+      "xinhong-library": {
+        "areaM2": 2524.54,
+        "heightM": 13.8,
+        "baseM": 3.5
+      },
+      "xinhong-annex": {
+        "areaM2": 824.2,
+        "heightM": 7.6,
+        "baseM": 3.8
+      },
+      "xinhong-sports": {
+        "areaM2": 5326.78,
+        "heightM": 14.2,
+        "baseM": 4.2
+      }
+    },
+    "treeCount": 23,
+    "minTreeClearanceM": 0.47,
+    "bridges": [
+      {
+        "spanM": 40.29,
+        "minModelRoadClearanceM": 5.59
+      },
+      {
+        "spanM": 51.55,
+        "minModelRoadClearanceM": 6.37
+      }
+    ],
+    "measured": {
+      "lianghua-east": {
+        "triangles": 1561,
+        "minY": 2.95,
+        "maxY": 27.4
+      },
+      "lianghua-west": {
+        "triangles": 4839,
+        "minY": 3.45,
+        "maxY": 31.88
+      },
+      "xinhong-library": {
+        "triangles": 872,
+        "minY": 3.05,
+        "maxY": 17.3
+      },
+      "xinhong-annex": {
+        "triangles": 226,
+        "minY": 3.35,
+        "maxY": 11.4
+      },
+      "xinhong-sports": {
+        "triangles": 859,
+        "minY": 3.75,
+        "maxY": 18.4
+      }
+    },
+    "mergedBuildings": 40,
+    "mergedTriangles": 55997
+  },
+  "browser": {
+    "name": "Chrome",
+    "version": "159.0.8154.113",
+    "platform": "macOS arm64",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "speed": 1,
+    "lianghua": {
+      "start": [
+        -18358,
+        115,
+        2150
+      ],
+      "end": [
+        -18835.92,
+        112.11,
+        2510.14
+      ],
+      "phase": "airborne",
+      "seconds": 13.67,
+      "loaded": 39,
+      "camera": "chase",
+      "timings": {
+        "frames": 814,
+        "p50Ms": 16.7,
+        "p95Ms": 17.1,
+        "maxMs": 18.7,
+        "over50Ms": 0,
+        "pending": 0,
+        "peakCalls": 134,
+        "peakTriangles": 167495
+      },
+      "errors": [],
+      "external": []
+    },
+    "aiboRetest": {
+      "start": [
+        -18720,
+        170,
+        1730
+      ],
+      "end": [
+        -18523.41,
+        167.32,
+        2270.13
+      ],
+      "phase": "airborne",
+      "seconds": 13.12,
+      "loaded": 37,
+      "camera": "chase",
+      "timings": {
+        "frames": 787,
+        "p50Ms": 16.7,
+        "p95Ms": 17.9,
+        "maxMs": 18.8,
+        "over50Ms": 0,
+        "pending": 0,
+        "peakCalls": 202,
+        "peakTriangles": 239386
+      },
+      "errors": [],
+      "external": []
+    }
+  },
+  "offline": {
+    "htmlBytes": 48778095,
+    "exportedMapBytes": 35775460,
+    "firstFlightPassed": true,
+    "fullMapPassed": true,
+    "offlineSimulated": true,
+    "errors": [],
+    "external": []
+  }
+}

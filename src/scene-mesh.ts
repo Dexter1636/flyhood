@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type Point3 = readonly [x: number, y: number, z: number];
@@ -32,5 +32,29 @@ export class SceneMesh {
     }
     this.finishes.clear();
     return group;
+  }
+}
+
+/** Merge detailed buildings into the tile's shared vertex-colored material. */
+export class VertexColorMesh {
+  private readonly pieces: BufferGeometry[] = [];
+
+  add(color: number, source: BufferGeometry): void {
+    const geometry = source.index ? source.toNonIndexed() : source;
+    if (geometry !== source) source.dispose();
+    const rgb = new Color(color);
+    const colors = new Float32Array(geometry.getAttribute('position').count * 3);
+    for (let offset = 0; offset < colors.length; offset += 3) rgb.toArray(colors, offset);
+    geometry.clearGroups();
+    geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    this.pieces.push(geometry);
+  }
+
+  build(): BufferGeometry {
+    const geometry = mergeGeometries(this.pieces);
+    for (const piece of this.pieces) piece.dispose();
+    this.pieces.length = 0;
+    if (!geometry) throw new Error('Incompatible vertex-colored geometry.');
+    return geometry;
   }
 }

@@ -243,9 +243,11 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     layers = {"buildings": [], "water": [], "green": [], "roads": []}
     replacements = visuals["buildingReplacements"] if visuals else {}
     building_heights = visuals.get("buildingHeightOverrides", {}) if visuals else {}
+    building_footprints = visuals.get("buildingFootprintOverrides", {}) if visuals else {}
     building_parts = visuals.get("buildingParts", {}) if visuals else {}
     building_finishes = visuals.get("buildingFinishes", {}) if visuals else {}
     found_finishes = set()
+    found_footprints = set()
     podium_cuts = {}
     for part_id, podium_id in building_parts.items():
         kind, key = part_id.split("/")
@@ -368,6 +370,12 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         target = tower_buildings if feature_id in building_parts else layers[layer]
                         target.extend({"replaced": True} for _ in parts)
                         continue
+                    if feature_id in building_footprints:
+                        outline = Polygon(building_footprints[feature_id])
+                        if not outline.is_valid or outline.is_empty or not projected.covers(outline):
+                            raise ValueError(f"Invalid inset building footprint: {feature_id}")
+                        parts = [outline.normalize()]
+                        found_footprints.add(feature_id)
                     attributes = {"height": round(height, 2), "source": source}
                     if finish := building_finishes.get(feature_id):
                         attributes["finish"] = finish
@@ -470,6 +478,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         raise ValueError(f"Missing local roads: {', '.join(sorted(missing))}")
     if missing := building_finishes.keys() - found_finishes:
         raise ValueError(f"Missing buildings for finishes: {', '.join(sorted(missing))}")
+    if missing := building_footprints.keys() - found_footprints:
+        raise ValueError(f"Missing buildings for footprint overrides: {', '.join(sorted(missing))}")
     if missing := building_parts.keys() - found_parts:
         raise ValueError(f"Missing configured building parts: {', '.join(sorted(missing))}")
     if missing := podium_cuts.keys() - found_podiums:

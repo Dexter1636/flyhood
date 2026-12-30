@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
 from sample import building_height, extract, feature_polygon, local_xy, ORIGIN, PROJECT
 
@@ -71,6 +71,32 @@ class SampleTests(unittest.TestCase):
         x, z = local_xy(lon, lat)
         self.assertAlmostEqual(x, 100, places=6)
         self.assertAlmostEqual(z, 200, places=6)
+
+    def test_footprint_override_keeps_courtyard_open(self):
+        osm = """<osm>
+        <node id="1" lon="0" lat="0"/><node id="2" lon="8" lat="0"/>
+        <node id="3" lon="8" lat="8"/><node id="4" lon="0" lat="8"/>
+        <way id="10">
+          <nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+          <tag k="building" v="yes"/><tag k="height" v="12"/>
+        </way></osm>"""
+        outline = [(1, 1), (7, 1), (7, 3), (3, 3), (3, 7), (1, 7)]
+        overrides = {"way/10": outline}
+        visuals = {"buildingFootprintOverrides": overrides, "buildingFinishes": {"way/10": "xinhong-library"},
+                   "buildingReplacements": {}, "elevatedWays": {}}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "library.osm"
+            path.write_text(osm, encoding="utf-8")
+            options = {"project": lambda x, z: (x, z), "visuals": visuals}
+            layers, _, _ = extract([path], (-1, -1, 9, 9), True, **options)
+            building, = layers["buildings"]
+            self.assertEqual((building["height"], building["finish"]), (12, "xinhong-library"))
+            footprint = Polygon(*building["rings"])
+            self.assertTrue(footprint.equals(Polygon(outline)))
+            self.assertFalse(footprint.covers(Point(5, 5)))
+            overrides["way/10"] = [(-1, 1), (2, 1), (2, 2), (-1, 2)]
+            with self.assertRaisesRegex(ValueError, "Invalid inset building footprint: way/10"):
+                extract([path], (-1, -1, 9, 9), True, **options)
 
     def test_relation_joins_split_outer_and_preserves_inner_ring(self):
         coordinates = [(0, 0), (10, 0), (10, 10), (0, 10), (2, 2), (4, 2), (4, 4), (2, 4)]

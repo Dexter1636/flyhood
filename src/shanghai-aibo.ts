@@ -1,7 +1,7 @@
 import {
-  BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, PlaneGeometry, Shape,
+  BoxGeometry, type BufferGeometry, ExtrudeGeometry, PlaneGeometry, Shape,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { VertexColorMesh } from './scene-mesh.ts';
 import { polygonShape, type Rings } from './map-shape.ts';
 import { containsPoint } from './point-in-polygon.ts';
 
@@ -12,15 +12,15 @@ export function isAiboFinish(value: unknown): value is AiboFinish {
 }
 
 const palette = {
-  plaster: new Color(0xcfc5ad),
-  stone: new Color(0x8a7e71),
-  trim: new Color(0xe2dcc9),
-  glass: new Color(0x657677),
-  deck: new Color(0xab7b66),
-  tile: new Color(0x99664f),
-  concrete: new Color(0xb9aa93),
-  retail: new Color(0xada596),
-  retailRoof: new Color(0xa09781),
+  plaster: 0xcfc5ad,
+  stone: 0x8a7e71,
+  trim: 0xe2dcc9,
+  glass: 0x657677,
+  deck: 0xab7b66,
+  tile: 0x99664f,
+  concrete: 0xb9aa93,
+  retail: 0xada596,
+  retailRoof: 0xa09781,
 };
 
 export function createAiboBuildingGeometry(rings: Rings, height: number, base: number,
@@ -29,20 +29,10 @@ export function createAiboBuildingGeometry(rings: Rings, height: number, base: n
   const roof = base + height;
   const roofDeck = roof - Math.min(height * 0.16, residential ? 2.4 : 1.05);
   const plinth = base + Math.min(height * 0.24, residential ? 3.15 : 0.9);
-  const pieces: BufferGeometry[] = [];
+  const model = new VertexColorMesh();
 
-  function add(color: Color, source: BufferGeometry): void {
-    const geometry = source.index ? source.toNonIndexed() : source;
-    if (geometry !== source) source.dispose();
-    const colors = new Float32Array(geometry.getAttribute('position').count * 3);
-    for (let offset = 0; offset < colors.length; offset += 3) color.toArray(colors, offset);
-    geometry.clearGroups();
-    geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    pieces.push(geometry);
-  }
-
-  function slab(color: Color, bottom: number, top: number): void {
-    add(color, new ExtrudeGeometry(polygonShape(rings), { depth: top - bottom, bevelEnabled: false })
+  function slab(color: number, bottom: number, top: number): void {
+    model.add(color, new ExtrudeGeometry(polygonShape(rings), { depth: top - bottom, bevelEnabled: false })
       .rotateX(-Math.PI / 2).translate(0, bottom, 0));
   }
 
@@ -74,13 +64,13 @@ export function createAiboBuildingGeometry(rings: Rings, height: number, base: n
       const floorHeight = (roofDeck - plinth) / floors;
       const balconyFace = residential && normalZ > 0.65 && length > 16;
 
-      function strip(color: Color, along: number, y: number, width: number, rise: number, depth: number): void {
-        add(color, new BoxGeometry(width, rise, depth).rotateY(yaw)
+      function strip(color: number, along: number, y: number, width: number, rise: number, depth: number): void {
+        model.add(color, new BoxGeometry(width, rise, depth).rotateY(yaw)
           .translate(x + alongX * along + normalX * depth * 0.38, y, z + alongZ * along + normalZ * depth * 0.38));
       }
 
-      function pane(color: Color, along: number, y: number, width: number, rise: number, offset: number): void {
-        add(color, new PlaneGeometry(width, rise).rotateY(yaw + (outward < 0 ? Math.PI : 0))
+      function pane(color: number, along: number, y: number, width: number, rise: number, offset: number): void {
+        model.add(color, new PlaneGeometry(width, rise).rotateY(yaw + (outward < 0 ? Math.PI : 0))
           .translate(x + alongX * along + normalX * offset, y, z + alongZ * along + normalZ * offset));
       }
 
@@ -105,7 +95,7 @@ export function createAiboBuildingGeometry(rings: Rings, height: number, base: n
           pane(palette.glass, along, sill + glazingHeight / 2, glazingWidth, glazingHeight, inset);
           if (balcony) {
             pane(palette.trim, along, sill + 0.22, glazingWidth + 0.16, 0.58, 0.61);
-            add(palette.trim, new PlaneGeometry(glazingWidth + 0.16, 0.61)
+            model.add(palette.trim, new PlaneGeometry(glazingWidth + 0.16, 0.61)
               .rotateX(-Math.PI / 2).rotateY(yaw)
               .translate(x + alongX * along + normalX * 0.305, sill - 0.07,
                 z + alongZ * along + normalZ * 0.305));
@@ -138,7 +128,7 @@ export function createAiboBuildingGeometry(rings: Rings, height: number, base: n
     const depth = Math.max(...across) - Math.min(...across);
     const rise = roof - roofDeck;
 
-    function roofSection(color: Color, begin: number, end: number, width: number, peak: number): void {
+    function roofSection(color: number, begin: number, end: number, width: number, peak: number): void {
       const left = start + length * begin;
       const right = start + length * end;
       const halfWidth = depth * width / 2;
@@ -156,7 +146,7 @@ export function createAiboBuildingGeometry(rings: Rings, height: number, base: n
       section.lineTo(halfWidth, eave);
       section.lineTo(halfWidth, 0);
       const yaw = Math.atan2(-south, east);
-      add(color, new ExtrudeGeometry(section, { depth: right - left, bevelEnabled: false })
+      model.add(color, new ExtrudeGeometry(section, { depth: right - left, bevelEnabled: false })
         .rotateY(yaw + Math.PI / 2)
         .translate(east * left - south * centre, roofDeck - 0.015,
           south * left + east * centre));
@@ -170,8 +160,5 @@ export function createAiboBuildingGeometry(rings: Rings, height: number, base: n
     roofSection(palette.trim, 0.68, 0.975, 0.89, 0.78);
   }
 
-  const geometry = mergeGeometries(pieces);
-  for (const piece of pieces) piece.dispose();
-  if (!geometry) throw new Error('Incompatible Aibo building geometry.');
-  return geometry;
+  return model.build();
 }
