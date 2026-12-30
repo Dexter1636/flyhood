@@ -244,6 +244,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     replacements = visuals["buildingReplacements"] if visuals else {}
     building_heights = visuals.get("buildingHeightOverrides", {}) if visuals else {}
     building_parts = visuals.get("buildingParts", {}) if visuals else {}
+    building_finishes = visuals.get("buildingFinishes", {}) if visuals else {}
+    found_finishes = set()
     podium_cuts = {}
     for part_id, podium_id in building_parts.items():
         kind, key = part_id.split("/")
@@ -265,7 +267,12 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     layer_overrides = visuals.get("elevatedLayerOverrides", {}) if visuals else {}
     frontages = visuals.get("landmarkFrontages", {}) if visuals else {}
     railway_bounds = visuals.get("railwayWindow") if visuals else None
-    railway_area = box(*railway_bounds).intersection(area) if railway_bounds else None
+    railway_windows = list(visuals.get("railwayWindows", {}).values()) if visuals else []
+    if railway_bounds:
+        railway_windows.append(railway_bounds)
+    railway_area = unary_union([box(*window) for window in railway_windows]).intersection(area)
+    local_road_widths = visuals.get("localRoadWidths", {}) if visuals else {}
+    found_local_roads = set()
     if frontages:
         layers["landmarkFootprints"] = {}
     if elevated_ways or corridors or airport_road_windows:
@@ -273,7 +280,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     surface_nodes = set()
     if include_aeroways:
         layers.update(pavement=[], aeroways=[])
-    if include_surface and railway_area is not None:
+    if include_surface and not railway_area.is_empty:
         layers.setdefault("pavement", [])
         layers["railway"] = []
     rejected = Counter()
@@ -358,9 +365,13 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                             else:
                                 landmarks[replacement] = points([projected.centroid.coords[0]])[0]
                         # Preserve the palette sequence of the surrounding buildings.
-                        layers[layer].extend({"replaced": True} for _ in parts)
+                        target = tower_buildings if feature_id in building_parts else layers[layer]
+                        target.extend({"replaced": True} for _ in parts)
                         continue
                     attributes = {"height": round(height, 2), "source": source}
+                    if finish := building_finishes.get(feature_id):
+                        attributes["finish"] = finish
+                        found_finishes.add(feature_id)
                     if terminal:
                         attributes.update(terminal=terminal[1]["tone"], terminalAirport=terminal[0])
                     if feature_id in airport_clearance:
@@ -382,7 +393,7 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     layers[layer].extend(packed_polygon(part) for part in parts)
 
             if include_surface and kind == "way":
-                if railway_area is not None and properties.get("tunnel", "no") == "no":
+                if "railway" in layers and properties.get("tunnel", "no") == "no":
                     railway = properties.get("railway")
                     if railway == "rail":
                         line = way_line(element, elements["node"])
@@ -425,6 +436,11 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     if str(key) in elevated_ways:
                         raise ValueError(f"Elevated way {key} needs a complete centreline inside the map")
                 width = road_width(properties, include_links=near_airport)
+                local_road = str(key) in local_road_widths
+                if local_road:
+                    width = local_road_widths[str(key)]
+                    if not (0 < width <= 40 and properties.get("highway") and properties.get("tunnel", "no") == "no"):
+                        raise ValueError(f"Invalid local road or width: {key}")
                 layer = "roads"
                 if width is None and include_aeroways and not aeroway_area:
                     width = aeroway_width(properties)
@@ -440,13 +456,20 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                 if layer == "roads" and not bridge and (near_airport or properties.get("name") in corridors):
                     surface_nodes.update(child.attrib["ref"] for child in element.findall("nd"))
                 route = transform(line.intersection(area), project, interleaved=False).simplify(0.6)
+                segments = [part for part in components(route, "LineString") if part.length > 1]
+                if local_road and segments:
+                    found_local_roads.add(str(key))
                 layers[layer].extend(
                     {"line": points(part.coords), "width": width, "bridge": bridge}
                     | ({"kind": properties["aeroway"]} if layer == "aeroways" else {})
-                    for part in components(route, "LineString") if part.length > 1
+                    for part in segments
                 )
     if missing := placed_airport_ways - layers.get("elevatedRoads", {}).keys():
         raise ValueError(f"Missing airport lane placement ways: {', '.join(sorted(missing))}")
+    if missing := local_road_widths.keys() - found_local_roads:
+        raise ValueError(f"Missing local roads: {', '.join(sorted(missing))}")
+    if missing := building_finishes.keys() - found_finishes:
+        raise ValueError(f"Missing buildings for finishes: {', '.join(sorted(missing))}")
     if missing := building_parts.keys() - found_parts:
         raise ValueError(f"Missing configured building parts: {', '.join(sorted(missing))}")
     if missing := podium_cuts.keys() - found_podiums:

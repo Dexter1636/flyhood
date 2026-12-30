@@ -1,0 +1,27 @@
+# 前滩中心、太古里、晶耀前滩与滨江
+
+## 参考资料
+
+| 资料 | 影像时间 | 对照内容 |
+| --- | --- | --- |
+| City Soundwalks 前滩太古里步行实拍 | 作者注明 2026-10-20 傍晚拍摄，页面同日发布。 | 查阅封面、公开缩略帧与章节说明。核对中央广场下沉台阶、不同高度的连廊、深木与浅石两区立面、上部露台。说明列出约 450 m 的天空环道及约 80 m 的悦目桥。 [视频](https://www.youtube.com/watch?v=OMYyRdY68BI) |
+| Tour Walking 前滩太古里与前滩汇步行实拍 | 2026-09-27 发布，具体拍摄日期未知。 | 封面可见多层开口、延伸出外墙的楼板和木区、石区的质感差异。背后的前滩中心幕墙提供竖向肋和横向带的近景对照。 [视频](https://www.youtube.com/watch?v=Excal8tJTKc) |
+| 前滩杨思西路实拍 | EXIF 为 2026-07-11 17:55:21。 | 核对外围道路有标线、人行道与低矮绿篱的空间关系。模型的道路、步道位置由冻结 OSM 定位。 [照片](https://commons.wikimedia.org/wiki/File:S9G-109_at_Yangsi_Rd._(W.)_in_Qiantan,_Pudong,_Shanghai,_China_20260711.jpg) |
+| 太古地产项目俯视和街景照片 | 项目相册未标注拍摄日期。 | 核对浅石材楼板与玻璃开口、木区深色柱列、屋顶绿化、红色环道和邻近晶耀前滩的折面玻璃。项目页给出约 450 m 的天空环道。 [太古地产项目页](https://www.swireproperties.com/en/portfolio/current-developments/taikoo-li-qiantan/) |
+| KPF 前滩中心项目实拍和设计说明 | 项目页初次发布于 2020-09-09，2025-10-23 更新。照片拍摄日期未知。 | 核对 3 m 间距的竖肋、塔冠交织格栅和酒店冠部水平带起伏。KPF 记为 270 m 办公塔，冻结 OSM 的主塔部件标为 280 m。 [KPF](https://www.kpf.com/project/qiantan-center) · [OSM 部件](https://www.openstreetmap.org/way/1540167631) |
+| 前滩中心西侧全高照片 | EXIF 为 2024-02-18 16:52:17。 | 核对塔身比例、主塔与香格里拉酒店的相对关系。图片说明记为 280 m。 [照片](https://commons.wikimedia.org/wiki/File:Qiantan_Center,_Shanghai,_China.jpg) |
+| Esri World Imagery 卫星图及覆盖元数据 | 太古里位置的元数据记为 2025-04-07，Vantor Vivid Advanced，原分辨率 0.34 m。 | 对照沿江道路、体育场馆与水体、前滩公园与东岸绿道、太古里局部环道平面。斜视透视与屋顶高度造成屋顶相对地面足迹偏移，逐栋定位采用 OSM。 [局部影像](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=121.4753%2C31.153%2C121.4788%2C31.1568&bboxSR=4326&imageSR=4326&size=760%2C820&format=jpg&f=image) · [采集元数据](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/identify?geometry=121.4768%2C31.1550&geometryType=esriGeometryPoint&sr=4326&mapExtent=121.4618%2C31.150%2C121.4845%2C31.1645&imageDisplay=1300%2C950%2C96&tolerance=1&layers=all&returnGeometry=false&f=json) |
+
+参考图像供观察形状和空间关系。运行时使用原创几何和材质。楼栋足迹、正面轴线、道路和桥梁中心线沿用 2026-12-01 冻结的上海 OSM PBF。 [地图输入登记](../../../ASSETS.md#05-实际使用)
+
+## 模型与尺寸
+
+- 前滩中心沿用主塔 280 m 总高，采用约 270 m 主体和约 10 m 露出主体顶部的格栅冠。该拆分用于协调设计页与 OSM 标签，尺寸未做现场测量。香格里拉沿用本项目原估高 108 m。两栋采用不同幕墙与冠顶造型，保留已有裙房和塔楼切分。 [模型](../../../../src/shanghai-qiantan.ts)
+- 太古里七个冻结建筑足迹演绎木区、石区、分层店面、屋顶花园和楼间连桥。楼体按冻结 OSM 的 20 m，屋顶盆栽、连接平台、环道宽度和支承为观景估算。环道根据卫星图所示双回环造型与项目相册近似布置。冻结底图对局部高架平台覆盖不足，跨建筑段采用连续铺面与估算桥墩。
+- 晶耀前滩六处冻结楼栋足迹采用折面幕墙、斜屋面和浅色折线。上部高度约 61–94 m，塔楼估高、对角折面和裙房高度来自外形与相对体量判断。片区保留原有水系、道路及外围建筑。
+- 前滩公园、东岸绿道和场馆周边补入 13 条慢行道、5 段步骑或机动车桥、93 株程序化树木。步道与桥梁在冻结 OSM 的原中心线上，桥面宽度、厚度、净空、树木位置和近地模型平整标高为观景估算。 [区域配置](../../../../tools/map/config/qiantan-detail.json)
+
+## 本地验证
+
+- 独立区域小样用 `tools/map/build.py` 构建，读入冻结 PBF、同一 Copernicus GLO-30 高程及前滩配置片段。15 处建筑足迹均生成，5 段桥生成 55 段 deck。支承与树木完成后的最终四区瓦片验证见阶段复验。
+- 本机 Chrome 1440 × 900 通过观景下拉切换前滩天际线和太古里近景。前滩两块核心瓦片 `-3_8`、`-3_9` 在截图前均已加载且无等待。近景可辨前滩中心的格栅冠、酒店幕墙横带、晶耀折面及屋顶红色环道。浏览器截图是在独立区域小样与真游戏观景入口上取得。最终飞行体验待负责人试飞。

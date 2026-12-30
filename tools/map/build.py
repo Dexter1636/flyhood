@@ -32,6 +32,10 @@ from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_pa
 LAYERS = ("water", "green", "roads", "bridges")
 
 
+def empty_tile():
+    return {key: [] for key in (*LAYERS, "buildings")} | {"landmarks": {}}
+
+
 def local_rings(rings, west, north):
     return [[[round(x - west, 2), round(z - north, 2)] for x, z in ring] for ring in rings]
 
@@ -67,6 +71,9 @@ def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
         tile[layer] = local if flat else [fragment for rings in local for fragment in terrain_fragments(rings)]
     for name, (x, z) in parts["landmarks"].items():
         tile["landmarks"][name] = [round(x - west, 2), round(z - north, 2)]
+    if trees := parts.get("trees"):
+        tile["trees"] = [[round(x - west, 2), round(z - north, 2), height, radius]
+                         for x, z, height, radius in trees]
 
     def height_at(x, z):
         return triangle_height(grid, (x - grid_west) / STEP, (z - grid_north) / STEP)
@@ -83,6 +90,22 @@ def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
     return tile
 
 
+def load_visuals(path, inputs):
+    visuals = json.loads(path.read_text(encoding="utf-8"))
+    for name in visuals.pop("districtDetails", []):
+        detail_path = path.with_name(name)
+        inputs.append(detail_path)
+        detail = json.loads(detail_path.read_text(encoding="utf-8"))
+        for section, entries in detail.items():
+            target = visuals.setdefault(section, {})
+            if not isinstance(entries, dict) or not isinstance(target, dict):
+                raise ValueError(f"Expected keyed visual entries in {name}: {section}")
+            if duplicates := target.keys() & entries.keys():
+                raise ValueError(f"Duplicate {section} entries in {name}: {', '.join(sorted(duplicates))}")
+            target.update(entries)
+    return visuals
+
+
 def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     if output.exists():
         raise ValueError("Output must be a new directory")
@@ -90,7 +113,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     visuals = None
     if visuals_path:
         inputs.append(visuals_path)
-        visuals = json.loads(visuals_path.read_text(encoding="utf-8"))
+        visuals = load_visuals(visuals_path, inputs)
     report_location = report_path.resolve()
     if report_location in {path.resolve() for path in inputs}:
         raise ValueError("The build report cannot replace an input")
@@ -129,6 +152,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     selected_ways = {int(key) for key in visuals["elevatedWays"]} if visuals else set()
     if visuals:
         selected_ways.update(map(int, visuals.get("airportGuideways", ())))
+        selected_ways.update(map(int, visuals.get("localRoadWidths", ())))
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
     building_parts = visuals.get("buildingParts", ()) if visuals else ()
     selected_ways.update(int(key[4:]) for key in building_parts if key.startswith("way/"))
@@ -149,7 +173,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
                     source, xml, config.get("riverWay"), selected_ways, selected_nodes,
                     selected_relations=selected_relations,
                     include_airport_details=any(item.get("details") for item in airport_configs.values()),
-                    include_railway=bool(visuals and visuals.get("railwayWindow")),
+                    include_railway=bool(visuals and (visuals.get("railwayWindow") or visuals.get("railwayWindows"))),
                     include_road_links=bool(visuals and visuals.get("airportRoadWindows")),
                 )
                 xml_paths.append(xml)
@@ -172,6 +196,12 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         raise ValueError("No mapped features in the selected extent")
     tiles = partition({**features, "landmarks": landmarks})
     left, top, right, bottom = statistics["boundsLocalMetres"]
+    tree_groups = visuals.get("sceneryTrees", {}) if visuals else {}
+    for site, trees in tree_groups.items():
+        for x, z, height, radius in trees:
+            if not (left <= x < right and top <= z < bottom and 0 < height <= 40 and 0 < radius <= 15):
+                raise ValueError(f"Invalid tree in {site}: {(x, z, height, radius)}")
+            tiles.setdefault(tile_index(x, z), empty_tile()).setdefault("trees", []).append((x, z, height, radius))
     first_x, first_z = tile_index(left, top)
     last_x, last_z = tile_index(right, bottom)
     first_x = min(first_x, *(x for x, _ in tiles))
@@ -206,7 +236,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         elevated = build_elevated(
             roads, visuals, height_at, features.get("elevatedSurfaceNodes", ()),
             clearance_decks=clearance_decks,
-            pier_clear=road_pier_clearance(tiles) if visuals.get("airportRoadWindows") else None,
+            pier_clear=road_pier_clearance(tiles)
+            if visuals.get("airportRoadWindows") or visuals.get("pierClearanceWays") else None,
             grade_report=airport_grade_report,
         )
         if clearance:
@@ -219,7 +250,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         if "detailsData" in item:
             add_approach_lights(item, lambda x, z: height_at(x, z) / 10)
 
-    empty = {key: [] for key in (*LAYERS, "buildings")} | {"landmarks": {}}
+    empty = empty_tile()
     manifest = {
         "version": 2, "city": city, "tileMetres": TILE_METRES, "terrainSegments": SEGMENTS,
         "projection": {

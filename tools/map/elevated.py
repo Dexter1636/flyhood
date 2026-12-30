@@ -65,6 +65,9 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
     authored_styles = visuals["elevatedWays"] | dict.fromkeys(guideways, [2.8, 1.25])
     if missing := authored_styles.keys() - roads.keys():
         raise ValueError(f"Missing elevated road ways: {', '.join(sorted(missing))}")
+    clearance_ways = visuals.get("pierClearanceWays", {}).keys()
+    if missing := clearance_ways - roads.keys():
+        raise ValueError(f"Missing ways for pier clearance: {', '.join(sorted(missing))}")
     roads, crossings = split_at_airport_crossings(roads, authored_styles)
 
     styles = dict(authored_styles)
@@ -76,7 +79,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
     interior_nodes = set()
     layers = defaultdict(lambda: defaultdict(list))
     deck_sections = []
-    airport_piers = []
+    checked_piers = []
 
     def add(layer, point, geometry):
         tile = tile_index(*point)
@@ -195,7 +198,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
         # Set the first support half a bay from the join and avoid short final bays.
         bay = total / max(1, round(total / (58 if bridge_span else 37 if key in authored_styles else 47)))
         next_pier = total / 2 if truss else bay / 2
-        check_piers = road.get("airport") and pier_clear is not None
+        check_piers = pier_clear is not None and (road.get("airport") or key in clearance_ways)
         pier_width = max(2.2, width * 0.23)
         for i, (a, b) in enumerate(pairwise(centers)):
             length = lengths[i]
@@ -214,7 +217,7 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
                     clearance_decks[key].append((corners, thickness))
             while next_pier <= along + length:
                 if check_piers:
-                    airport_piers.append((centers, heights, stations, next_pier, bay, pier_width, thickness, bridge_span))
+                    checked_piers.append((centers, heights, stations, next_pier, bay, pier_width, thickness, bridge_span))
                 else:
                     fraction = (next_pier - along) / length
                     x, z = interpolate(a, b, fraction)
@@ -230,9 +233,9 @@ def build_elevated(roads, visuals, height_at, surface_nodes=(), *, clearance_dec
             dx, dz = directions[0]
             add("trussBridges", (x, z), (x, heights[0], z, dx, dz, total, width, truss))
 
-    if airport_piers:
+    if checked_piers:
         deck_clear = lower_deck_clearance(deck_sections)
-        for points, heights, stations, desired, bay, width, thickness, bridge_span in airport_piers:
+        for points, heights, stations, desired, bay, width, thickness, bridge_span in checked_piers:
             # Shift along the centreline within the bay before omitting a
             # support. Consecutive bays still have room between their piers.
             shift = min(12, bay / 4)

@@ -86,6 +86,8 @@ out geom;
 - 发布前补充两机场高架与市区塔楼使用相同的冻结 PBF。太古地产前滩太古里项目页的照片用于对照裙房与周边塔楼相对体量。照片仅供参考，未纳入游戏包。 [太古地产项目页](https://www.swireproperties.com/en/portfolio/current-developments/taikoo-li-qiantan/) · [地图配置](../tools/map/config/shanghai-visuals.json)
 - 卢浦、徐浦的桥面与引桥沿用同一冻结 PBF。原创几何按 OSM 桥体轮廓和桥型标签定位，并参考卢浦钢拱和徐浦 A 形塔的公开照片。桥塔、拱肋、桥面标高和结构细节是观景估算。 [卢浦照片](https://commons.wikimedia.org/wiki/File:View_of_Lupu_Bridge_from_Pudong_in_Shanghai,_China_20260711_01.jpg) · [徐浦照片](https://commons.wikimedia.org/wiki/File:The_Xupu_Bridge.jpg) · [桥梁配置](../tools/map/config/shanghai-visuals.json)
 
+- 前滩、西岸、上海南站和爱博三村沿用冻结 OSM 足迹及中心线。公开实拍、建筑方资料和 Esri 影像用于人工核对屋面、立面、道路层级和绿化，照片及影像文件未随游戏分发。构件尺寸、部分楼高、道路标高和树冠为观景近似。 [前滩](phases/evidence/09b/qiantan-sources.md) · [西岸](phases/evidence/09b/westbund-sources.md) · [上海南站](phases/evidence/09b/southstation-sources.md) · [爱博三村](phases/evidence/09b/aibo-sources.md)
+
 ## 首页画面
 
 - 首页使用游戏的陆家嘴实景。复拍时在 Chrome 以 1920 × 945 打开 `/?map=city&measure=1`，待默认机位的瓦片全部就绪，隐藏页眉、页脚和加载提示，从左上角截取 1680 × 945 并保存为 JPEG。首页通过 CSS 微调饱和度、对比度和菜单附近的明暗，画面沿用冻结上海数据和原创地标。 [首页图像](../src/game/shanghai-cover.jpg)

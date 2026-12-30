@@ -56,3 +56,4 @@ Phase 01B 用 1 km 米制网格切分已验收场景。地表与铺宽后的道�
 - `airportBuildingClearance` 按已核对的道路外沿处理航站楼雨棚、车库通行层与局部退界。瓦片的 `terminalWalls` 和机场索引的 `walls` 描述同一组墙体，原始 `rings` 描述屋顶。`airportPlatformRoofSetbacks` 用实际生成的桥面包络确定虹桥站两片站台棚的檐边，保留原地标坐标锚点。 [机场路网核查](phases/09b-release.md#两场陆侧路网与接驳)
 - 版本 2 瓦片可选 `decks`、`guideways`、`piers`、`cableTowers`、`trussBridges` 和 `archBridges`。`guideways` 是按同一分块规则打包的磁浮梁。交界处的断面在分包前计算，短桥面段按中心点归属，允许顶点越过瓦片边界。桥墩、缆塔、桁架和双拱按锚点归属。指定斜拉桥或拱桥的道路在对应主跨内跳过普通桥墩。X、Z 使用瓦片局部米制，Y 使用与地形共基准的米值。 [Phase 06 构建与验证](phases/06-city-visuals.md) · [卢浦与徐浦](phases/09b-release.md#黄浦江跨江大桥)
 - 可选 `railway` 表示站区的地面股道。视觉配置用 WGS84 窗口限制提取范围，轨道按中心线缓冲后随地表裁切。站台多边形并入 `pavement`，与跑道一样只供渲染。站房和雨棚由地标足迹独立生成。 [站区视觉配置](../tools/map/config/shanghai-visuals.json)
+- `districtDetails` 引用同目录片区配置，构建合并其中的具名条目、拒绝重复键并逐文件记录摘要。片区可限定股道提取窗口，按 OSM way 覆盖地面道路宽度，或沿用既有高架网格增加匝道。瓦片可附带普通建筑的 `finish` 和本地坐标中的 `trees`。渲染按瓦片合批，住宅仍沿原足迹注册碰撞，旧瓦片可省略新增字段。 [片区建模](phases/09b-release.md#前滩西岸上海南站与爱博三村)

@@ -1,0 +1,485 @@
+{
+  "baselineCommit": "6670c55",
+  "mapInputs": {
+    "aibo-detail.json": {
+      "bytes": 6696,
+      "sha256": "10465c3f2461347b2c5e4d27c0e61114408a7dfef163a0b9692d296176a9fd82"
+    },
+    "qiantan-detail.json": {
+      "bytes": 7245,
+      "sha256": "79fd8b9d88e9c115b56bc9b458549a1c147a66d5e785a2034a260f958242c3bc"
+    },
+    "shanghai-261201.osm.pbf": {
+      "bytes": 26244130,
+      "sha256": "da27a962971ddba07a2895c9af1c9611dd2bd77da18f00fb072f1b05afb1fb2a"
+    },
+    "shanghai-city.json": {
+      "bytes": 3097,
+      "sha256": "92947a0c9380811739f0953833ac90ee66945bdd753af69474c7b9525627434a"
+    },
+    "shanghai-dem.tif": {
+      "bytes": 40911271,
+      "sha256": "c8b1ab03039848d4a6e8d219a96eff25ea1de9eca92b56d563a60b2da815ac9c"
+    },
+    "shanghai-visuals.json": {
+      "bytes": 19053,
+      "sha256": "6a22af43f7eeaa7df74cc866690bf3f326e151a613b6549f77e76eb3bf9a060d"
+    },
+    "southstation-detail.json": {
+      "bytes": 7587,
+      "sha256": "585496ff732101a96ad0476e867e2458b0dc675f2bf071203fe1507af1054f10"
+    },
+    "westbund-detail.json": {
+      "bytes": 5212,
+      "sha256": "80244375b40a6f4fb41a316bc044a5b79dd6bfb994f9698d96750b7af4786095"
+    }
+  },
+  "map": {
+    "deterministicRebuild": true,
+    "tiles": 2542,
+    "terrainSeams": 4981,
+    "packageBytes": 34742564,
+    "baselineBytes": 34661943,
+    "addedBytes": 80621,
+    "changedTiles": [
+      "-19_1.tile",
+      "-19_2.tile",
+      "-3_8.tile",
+      "-3_9.tile",
+      "-4_4.tile",
+      "-4_5.tile",
+      "-4_6.tile",
+      "-4_7.tile",
+      "-4_8.tile",
+      "-5_5.tile",
+      "-5_6.tile",
+      "-5_7.tile",
+      "-7_6.tile",
+      "-7_7.tile",
+      "-7_8.tile",
+      "-7_9.tile",
+      "-8_8.tile",
+      "-8_9.tile",
+      "-9_9.tile"
+    ],
+    "connectedCrossTileDeckEdges": 686,
+    "districtFeatures": {
+      "qiantan": {
+        "landmarkFootprints": 15,
+        "buildingFinishes": 0,
+        "localRoads": 13,
+        "elevatedWays": 5,
+        "trees": 93
+      },
+      "westbund": {
+        "landmarkFootprints": 15,
+        "buildingFinishes": 0,
+        "localRoads": 27,
+        "elevatedWays": 0,
+        "trees": 47
+      },
+      "southstation": {
+        "landmarkFootprints": 3,
+        "buildingFinishes": 0,
+        "localRoads": 28,
+        "elevatedWays": 39,
+        "trees": 72
+      },
+      "aibo": {
+        "landmarkFootprints": 0,
+        "buildingFinishes": 35,
+        "localRoads": 12,
+        "elevatedWays": 0,
+        "trees": 104
+      }
+    },
+    "southStationRailTiles": [
+      "-8_8",
+      "-8_9",
+      "-7_8"
+    ],
+    "southStationTrackAreaM2": 47732.46,
+    "treePlacementChecks": {
+      "aibo": {
+        "treeCentresChecked": 104,
+        "overlaps": {}
+      },
+      "qiantan": {
+        "treeCentresChecked": 93,
+        "overlaps": {}
+      },
+      "westbund": {
+        "treeCentresChecked": 47,
+        "overlaps": {}
+      },
+      "southstation": {
+        "treeCentresChecked": 72,
+        "overlaps": {}
+      }
+    },
+    "aiboTreeCanopyOverlapM2": []
+  },
+  "checks": {
+    "typecheck": true,
+    "typeScriptPassed": 40,
+    "pythonMapPassed": 31,
+    "webBuild": true,
+    "offlineBuild": true
+  },
+  "machine": "Apple M3, Chrome 159, DPR 1",
+  "productionChrome": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "label": "前滩天际线",
+        "tile": "-3_9",
+        "residentTiles": 46,
+        "geometries": 272
+      },
+      {
+        "label": "前滩中心与太古里",
+        "tile": "-3_9",
+        "residentTiles": 42,
+        "geometries": 334
+      },
+      {
+        "label": "西岸美术馆",
+        "tile": "-4_7",
+        "residentTiles": 40,
+        "geometries": 370
+      },
+      {
+        "label": "上海南站",
+        "tile": "-8_8",
+        "residentTiles": 39,
+        "geometries": 284
+      }
+    ],
+    "routes": [
+      {
+        "route": "west-bund",
+        "startedMs": 1730.8,
+        "endedMs": 24847,
+        "frames": 1386,
+        "p50Ms": 16.7,
+        "p95Ms": 18.3,
+        "maxMs": 33.3,
+        "over50Ms": 0,
+        "maxDrawCalls": 190,
+        "maxTriangles": 164088,
+        "uncoveredFrames": 0,
+        "peakTiles": 41
+      },
+      {
+        "route": "sports-centre",
+        "startedMs": 24880.7,
+        "endedMs": 52614.1,
+        "frames": 1664,
+        "p50Ms": 16.7,
+        "p95Ms": 18.2,
+        "maxMs": 18.7,
+        "over50Ms": 0,
+        "maxDrawCalls": 302,
+        "maxTriangles": 269722,
+        "uncoveredFrames": 0,
+        "peakTiles": 37
+      }
+    ],
+    "navigation": [
+      {
+        "label": "上海南站",
+        "bearingAndDistance": "227° · 10.5 km"
+      },
+      {
+        "label": "前滩中心",
+        "bearingAndDistance": "200° · 7.9 km"
+      },
+      {
+        "label": "西岸美术馆",
+        "bearingAndDistance": "218° · 7.1 km"
+      }
+    ],
+    "resetGeometries": 168,
+    "errors": [],
+    "external": []
+  },
+  "aiboFlight": {
+    "start": [
+      -18720,
+      170,
+      1730
+    ],
+    "end": [
+      -18523.40811078604,
+      167.3207602809635,
+      2270.131776463284
+    ],
+    "phase": "airborne",
+    "seconds": 13.116666666666667,
+    "loaded": 37,
+    "camera": "chase",
+    "timings": {
+      "frames": 783,
+      "p50Ms": 16.7,
+      "p95Ms": 17.2,
+      "maxMs": 18.6,
+      "over50Ms": 0,
+      "pending": 0,
+      "peakCalls": 202,
+      "peakTriangles": 229347
+    },
+    "errors": [],
+    "external": [],
+    "startMethod": "development replay spawn, normal free-flight controls and map streaming"
+  },
+  "samePoseScreenshots": {
+    "bit": "after",
+    "result": [
+      {
+        "name": "qiantan",
+        "residentTiles": 46,
+        "geometries": 267
+      },
+      {
+        "name": "westbund",
+        "residentTiles": 40,
+        "geometries": 334
+      },
+      {
+        "name": "southstation",
+        "residentTiles": 39,
+        "geometries": 245
+      },
+      {
+        "name": "aibo",
+        "residentTiles": 38,
+        "geometries": 98
+      }
+    ],
+    "errors": []
+  },
+  "offlineHtmlBytes": 48771177,
+  "offlineChrome": {
+    "browser": "159.0.8154.113",
+    "homeMs": 184,
+    "flightMs": 287,
+    "exportedMapBytes": 35774207,
+    "external": [],
+    "errors": []
+  },
+  "offlinePlayReplay": {
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 1
+    },
+    "homeBytes": 48771477,
+    "riverBytes": 48771477,
+    "cityFrames": {
+      "frames": 180,
+      "p50Ms": 16.699999999999818,
+      "p95Ms": 16.799999999999727,
+      "maxMs": 16.800000000000182,
+      "over50Ms": 0,
+      "maxDrawCalls": 232,
+      "maxTriangles": 194676,
+      "missing": 0
+    },
+    "selectedDestination": "121° · 16.5 km",
+    "airportSpawns": {
+      "ZSSS": [
+        -16377.97,
+        4.18,
+        4399.06
+      ],
+      "ZSPD": [
+        29238.33,
+        4.9799999999999995,
+        10252.07
+      ]
+    },
+    "results": [
+      {
+        "airport": "ZSSS",
+        "mode": "takeoff",
+        "runway": "18L",
+        "challenge": {
+          "components": [
+            {
+              "name": "离地对中",
+              "max": 40,
+              "points": 40,
+              "value": "距中心线 0.0 m"
+            },
+            {
+              "name": "爬升稳定",
+              "max": 60,
+              "points": 55,
+              "value": "连续爬升 16.5 s"
+            }
+          ],
+          "score": 95,
+          "feedback": "对中和爬升都很稳定。下次可以在离地后继续保持这个姿态。"
+        },
+        "simSeconds": 40.85,
+        "sampleFrames": {
+          "frames": 120,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.700000000000273,
+          "maxMs": 16.800000000000182,
+          "over50Ms": 0,
+          "maxDrawCalls": 187,
+          "maxTriangles": 169114,
+          "missing": 0
+        }
+      },
+      {
+        "airport": "ZSSS",
+        "mode": "landing",
+        "runway": "36R",
+        "challenge": {
+          "components": [
+            {
+              "name": "接地下沉率",
+              "max": 35,
+              "points": 14,
+              "value": "2.8 m/s"
+            },
+            {
+              "name": "接地空速",
+              "max": 20,
+              "points": 20,
+              "value": "62 kt"
+            },
+            {
+              "name": "接地对中",
+              "max": 30,
+              "points": 30,
+              "value": "距中心线 0.0 m"
+            },
+            {
+              "name": "刹停控制",
+              "max": 15,
+              "points": 15,
+              "value": "距跑道尽头 3071 m"
+            }
+          ],
+          "score": 79,
+          "feedback": "接地前轻柔抬头，减小下降率。"
+        },
+        "simSeconds": 23.166666666666668,
+        "sampleFrames": {
+          "frames": 120,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "maxMs": 16.800000000000182,
+          "over50Ms": 0,
+          "maxDrawCalls": 200,
+          "maxTriangles": 185978,
+          "missing": 0
+        }
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "takeoff",
+        "runway": "17L",
+        "challenge": {
+          "components": [
+            {
+              "name": "离地对中",
+              "max": 40,
+              "points": 40,
+              "value": "距中心线 0.0 m"
+            },
+            {
+              "name": "爬升稳定",
+              "max": 60,
+              "points": 55,
+              "value": "连续爬升 16.5 s"
+            }
+          ],
+          "score": 95,
+          "feedback": "对中和爬升都很稳定。下次可以在离地后继续保持这个姿态。"
+        },
+        "simSeconds": 40.833333333333336,
+        "sampleFrames": {
+          "frames": 120,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.700000000000273,
+          "maxMs": 16.799999999999955,
+          "over50Ms": 0,
+          "maxDrawCalls": 161,
+          "maxTriangles": 174626,
+          "missing": 0
+        }
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "landing",
+        "runway": "35R",
+        "challenge": {
+          "components": [
+            {
+              "name": "接地下沉率",
+              "max": 35,
+              "points": 27,
+              "value": "1.7 m/s"
+            },
+            {
+              "name": "接地空速",
+              "max": 20,
+              "points": 20,
+              "value": "60 kt"
+            },
+            {
+              "name": "接地对中",
+              "max": 30,
+              "points": 30,
+              "value": "距中心线 0.0 m"
+            },
+            {
+              "name": "刹停控制",
+              "max": 15,
+              "points": 15,
+              "value": "距跑道尽头 3763 m"
+            }
+          ],
+          "score": 92,
+          "feedback": "接地前轻柔抬头，减小下降率。"
+        },
+        "simSeconds": 23.75,
+        "sampleFrames": {
+          "frames": 120,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.700000000000045,
+          "maxMs": 16.800000000000182,
+          "over50Ms": 0,
+          "maxDrawCalls": 142,
+          "maxTriangles": 154457,
+          "missing": 0
+        }
+      }
+    ],
+    "personalBest": "跑道 35R · 个人最佳 92 分",
+    "excursion": true,
+    "legacyLinks": true,
+    "reset": true,
+    "continued": true,
+    "retry": true,
+    "offlineFlight": {
+      "seconds": 55.099999999999994,
+      "distance": 2316.2002895907876,
+      "newTiles": 17
+    },
+    "external": [],
+    "errors": []
+  }
+}

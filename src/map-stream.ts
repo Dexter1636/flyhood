@@ -9,10 +9,16 @@ import type { WaterTime } from './city-water';
 import { GroundObstacles } from './obstacle-contact';
 import type { MapReader } from './city-download';
 import { offlineMapReader } from './offline-release';
+import { qiantanObstacleHeights } from './shanghai-qiantan';
+import { southstationGroundFootprints } from './shanghai-southstation';
+import { westBundObstacleHeights } from './shanghai-westbund';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
 const concurrency = 2;
+const landmarkObstacleHeights: Readonly<Record<string, number | undefined>> = {
+  ...qiantanObstacleHeights, ...westBundObstacleHeights,
+};
 type Tile = {
   group: Group;
   terrain?: TerrainGrid;
@@ -219,18 +225,22 @@ function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
   const prisms = tile.buildings.flatMap(({ rings, height, terminalWalls, baseDm = 0 }) =>
     terminalPrisms({ rings, walls: terminalWalls, base: baseDm / 10, roof: baseDm / 10 + height }));
   for (const key of Object.keys(tile.landmarkFootprints ?? {}) as (keyof NonNullable<MapTile['landmarkFootprints']>)[]) {
-    // These two authored models are open canopies. Their outer footprints are passable.
-    if (key === 'hongqiao-canopy-north' || key === 'hongqiao-canopy-south') continue;
+    // Platform canopies have open sides and are passable at ground level.
+    if (key === 'hongqiao-canopy-north' || key === 'hongqiao-canopy-south' ||
+        key === 'south-station-canopy-north' || key === 'south-station-canopy-south') continue;
     const footprint = tile.landmarkFootprints?.[key];
     const anchor = tile.landmarks[key];
     if (!anchor || !footprint) continue;
     const [x, z] = anchor;
     const cos = Math.cos(footprint.yaw), sin = Math.sin(footprint.yaw);
-    const rings = footprint.rings.map(ring => ring.map(([px, pz]) =>
-      [x + px * cos + pz * sin, z - px * sin + pz * cos] as const));
     const elevation = terrain?.height(x, z) ?? 0;
-    // Ground contact only needs the plinth and walls near the terrain.
-    prisms.push({ rings, base: elevation, roof: elevation + 8 });
+    const wallHeight = landmarkObstacleHeights[key] ?? 8;
+    const walls = key === 'shanghai-south-station' ? southstationGroundFootprints(footprint) : [footprint.rings];
+    for (const wall of walls) {
+      const rings = wall.map(ring => ring.map(([px, pz]) =>
+        [x + px * cos + pz * sin, z - px * sin + pz * cos] as const));
+      prisms.push({ rings, base: elevation, roof: elevation + wallHeight });
+    }
   }
   return prisms;
 }

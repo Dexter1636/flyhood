@@ -42,6 +42,7 @@ class SampleTests(unittest.TestCase):
         for key, nodes, properties in [
             ("101", [1, 2, 3, 4, 1], {"building": "commercial", "height": "20"}),
             ("102", [5, 6, 7, 8, 5], {"building:part": "yes", "height": "100"}),
+            ("103", [1, 5, 8, 4, 1], {"building": "yes", "height": "5"}),
         ]:
             way = ET.SubElement(osm, "way", id=key)
             for ref in nodes:
@@ -53,9 +54,16 @@ class SampleTests(unittest.TestCase):
             source = Path(folder) / "parts.osm"
             ET.ElementTree(osm).write(source)
             layers, _, _ = extract([source], (-1, -1, 5, 5), True, project=lambda x, z: (x, z), visuals=visuals)
-        podium, tower = [building for building in layers["buildings"] if not building.get("replaced")]
+            visuals["buildingReplacements"]["way/102"] = "tower"
+            remodeled, _, landmarks = extract([source], (-1, -1, 5, 5), True,
+                                              project=lambda x, z: (x, z), visuals=visuals)
+        neighbor, podium, tower = [building for building in layers["buildings"] if not building.get("replaced")]
+        self.assertEqual(neighbor["height"], 5)
         self.assertEqual((podium["height"], tower["height"], tower["source"]), (20, 100, "tag"))
         self.assertEqual(Polygon(podium["rings"][0], podium["rings"][1:]).intersection(Polygon(tower["rings"][0])).area, 0)
+        self.assertEqual(landmarks["tower"], [1.5, 1.5])
+        self.assertEqual(remodeled["buildings"][:-1], layers["buildings"][:-1])
+        self.assertEqual(remodeled["buildings"][-1], {"replaced": True})
 
     def test_axes_use_east_and_south(self):
         self.assertEqual(local_xy(121.5, 31.236), (0, 0))

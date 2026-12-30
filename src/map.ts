@@ -1,6 +1,6 @@
 import {
-  BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh,
-  MeshStandardMaterial, PlaneGeometry, ShapeGeometry,
+  BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh,
+  MeshStandardMaterial, PlaneGeometry, ShapeGeometry, SphereGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createOrientalPearl } from './oriental-pearl';
@@ -14,7 +14,12 @@ import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elev
 import { createCityWater, type WaterTime } from './city-water';
 import { createAirportTerminal, isTerminalFinish, type TerminalFinish } from './airport-terminal';
 import { TerrainGrid } from './terrain-grid';
+import { SceneMesh } from './scene-mesh';
 import { destinationLandmarks } from './shanghai-destinations';
+import { createAiboBuildingGeometry, isAiboFinish, type AiboFinish } from './shanghai-aibo';
+import { qiantanLandmarks } from './shanghai-qiantan';
+import { southstationLandmarks } from './shanghai-southstation';
+import { westBundLandmarks } from './shanghai-westbund';
 import {
   bundProfiles, createBundSignalTower, createBundStreet, createChenYiStatue, createPeoplesHeroesMonument,
   type BundBuilding, type BundBuildingId,
@@ -34,6 +39,9 @@ const createLandmark = {
 
 const createFootprintLandmark = {
   ...destinationLandmarks,
+  ...qiantanLandmarks,
+  ...southstationLandmarks,
+  ...westBundLandmarks,
   'bund-customs': createBundCustoms,
   'bund-bank': createBundBank,
   'peace-hotel': createPeaceHotel,
@@ -54,9 +62,11 @@ type Building = {
   height: number;
   tone: 0 | 1 | 2 | 3;
   baseDm?: number;
+  finish?: AiboFinish;
   terminal?: TerminalFinish;
   terminalWalls?: Rings[];
 };
+type Tree = readonly [x: number, z: number, height: number, radius: number];
 
 export type MapTile = ElevatedRoads & {
   landmarks: Partial<Record<LandmarkId, Point>>;
@@ -69,6 +79,7 @@ export type MapTile = ElevatedRoads & {
   pavement?: Rings[];
   airportPavement?: Rings[];
   railway?: Rings[];
+  trees?: Tree[];
   terrainDm?: number[];
 };
 
@@ -87,10 +98,14 @@ export function readMapTile(value: unknown): MapTile {
       ![tile.water, tile.green, tile.roads, tile.bridges].every(layer => Array.isArray(layer) && layer.every(validPolygon)) ||
       ![tile.pavement, tile.airportPavement, tile.railway].every(layer =>
         layer === undefined || (Array.isArray(layer) && layer.every(validPolygon))) ||
+      (tile.trees !== undefined && (!Array.isArray(tile.trees) || !tile.trees.every(tree =>
+        Array.isArray(tree) && tree.length === 4 && tree.every(Number.isFinite) &&
+        tree[2] > 0 && tree[2] <= 40 && tree[3] > 0 && tree[3] <= 15))) ||
       !Array.isArray(tile.buildings) || !tile.buildings.every(building =>
         building && validPolygon(building.rings) && Number.isFinite(building.height) && building.height > 0 &&
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
         (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)) &&
+        (building.finish === undefined || building.terminal === undefined && isAiboFinish(building.finish)) &&
         (building.terminal === undefined || isTerminalFinish(building.terminal)) &&
         (building.terminalWalls === undefined || building.terminal !== undefined &&
           Array.isArray(building.terminalWalls) && building.terminalWalls.length > 0 &&
@@ -100,13 +115,14 @@ export function readMapTile(value: unknown): MapTile {
   return tile as MapTile;
 }
 
-function addBatch(map: Group, parts: BufferGeometry[], makeMaterial: () => MeshStandardMaterial): void {
+function addBatch(map: Group, parts: BufferGeometry[], makeMaterial: () => MeshStandardMaterial,
+  rotationX = -Math.PI / 2): void {
   if (parts.length === 0) return;
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   if (!geometry) throw new Error('Incompatible geometry in map tile.');
   const mesh = new Mesh(geometry, makeMaterial());
-  mesh.rotation.x = -Math.PI / 2;
+  mesh.rotation.x = rotationX;
   map.add(mesh);
 }
 
@@ -177,6 +193,21 @@ function createTerrain(grid: TerrainGrid): Mesh {
   return new Mesh(geometry, new MeshStandardMaterial({ color: 0xa1aa93, roughness: 1, flatShading: true }));
 }
 
+function createTrees(trees: readonly Tree[], terrain?: TerrainGrid): Group {
+  const model = new SceneMesh();
+  const foliage = [0x536f42, 0x597747, 0x64834e];
+  for (const [x, z, height, radius] of trees) {
+    const ground = terrain?.height(x, z) ?? 0;
+    const trunk = Math.min(0.3, radius * 0.1);
+    model.add(0x756658, new CylinderGeometry(trunk * 0.7, trunk, height * 0.65, 5)
+      .translate(x, ground + height * 0.325, z));
+    const color = foliage[Math.floor(Math.abs(x + z)) % foliage.length]!;
+    model.add(color, new SphereGeometry(1, 7, 5).scale(radius, height * 0.31, radius * 0.9)
+      .translate(x, ground + height * 0.69, z));
+  }
+  return model.build();
+}
+
 export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: WaterTime): Group {
   const map = new Group();
   if (terrain) map.add(createTerrain(terrain));
@@ -191,10 +222,17 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   groundLayer(map, tile.water, 0x527d82, 0.45, terrain, waterTime && (() => createCityWater(waterTime)));
   groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
   addElevatedRoads(map, tile, terrain);
+  if (tile.trees?.length) map.add(createTrees(tile.trees, terrain));
 
   const low: BufferGeometry[] = [];
   const tall: BufferGeometry[] = [];
+  const residential: BufferGeometry[] = [];
   for (const building of tile.buildings) {
+    if (building.finish !== undefined) {
+      residential.push(createAiboBuildingGeometry(building.rings, building.height,
+        (building.baseDm ?? 0) / 10, building.finish));
+      continue;
+    }
     if (building.terminal !== undefined) {
       map.add(createAirportTerminal(building.rings, (building.baseDm ?? 0) / 10, building.height,
         building.terminal, building.terminalWalls));
@@ -207,6 +245,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   }
   addBatch(map, low, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   addBatch(map, tall, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
+  addBatch(map, residential, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 0);
 
   function place(landmark: Group | Mesh, point: Point) {
     landmark.position.set(point[0], terrain?.height(...point) ?? 0, point[1]);
