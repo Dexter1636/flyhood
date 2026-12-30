@@ -1,8 +1,8 @@
-"""Repair DSM relief under authored landmark footprints before cutting map tiles."""
+"""Repair DSM relief under selected buildings before cutting map tiles."""
 
 from math import ceil, cos, floor, hypot, sin
 
-from shapely import Polygon
+from shapely import Polygon, transform
 
 from terrain import STEP, triangle_height
 
@@ -11,16 +11,10 @@ FEATHER_CELLS = 2.5
 
 def grade_landmark_sites(grid, world, landmarks, grades, footprints=None):
     west, north, _, _ = world
-    rows, columns = grid.shape
-    pinned = {}
-    softened = {}
-    report = {}
-    neighbors = range(-floor(FEATHER_CELLS), floor(FEATHER_CELLS) + 1)
-
+    sites = {}
     for name, grade in grades.items():
         x, z = landmarks[name]
         column, row = (x - west) / STEP, (z - north) / STEP
-        level = grade["heightDm"]
         layout = (footprints or {}).get(name)
         if layout:
             perimeter, yaw = layout["rings"][0], layout["yaw"]
@@ -35,7 +29,31 @@ def grade_landmark_sites(grid, world, landmarks, grades, footprints=None):
         ])
         if layout:
             footprint = footprint.buffer(3 / STEP)
+        sites[name] = (column, row, footprint, grade["heightDm"])
+    return grade_sites(grid, sites)
 
+
+def grade_building_sites(grid, world, buildings, grades):
+    west, north, _, _ = world
+    sites = {}
+    for name, level in grades.items():
+        if type(level) is not int:
+            raise ValueError(f"Expected integer decimetres for building grade: {name}")
+        footprint = transform(buildings[name], lambda x, z: ((x - west) / STEP, (z - north) / STEP),
+                              interleaved=False)
+        anchor = footprint.representative_point()
+        sites[name] = (anchor.x, anchor.y, footprint.buffer(3 / STEP), level)
+    return grade_sites(grid, sites)
+
+
+def grade_sites(grid, sites):
+    rows, columns = grid.shape
+    pinned = {}
+    softened = {}
+    report = {}
+    neighbors = range(-floor(FEATHER_CELLS), floor(FEATHER_CELLS) + 1)
+
+    for name, (column, row, footprint, level) in sites.items():
         # Pin every vertex of each triangle under the structure, including across tile edges.
         left, top, right, bottom = footprint.bounds
         vertices = set()
@@ -46,7 +64,7 @@ def grade_landmark_sites(grid, world, landmarks, grades, footprints=None):
                     if Polygon(triangle).intersects(footprint):
                         vertices.update((y, x) for x, y in triangle)
         if not vertices:
-            raise ValueError(f"Landmark grade is outside the terrain grid: {name}")
+            raise ValueError(f"Site grade is outside the terrain grid: {name}")
 
         before = [int(grid[j, i]) for j, i in vertices]
         report[name] = {
@@ -57,7 +75,7 @@ def grade_landmark_sites(grid, world, landmarks, grades, footprints=None):
         }
         for j, i in vertices:
             if pinned.setdefault((j, i), level) != level:
-                raise ValueError(f"Overlapping landmark grades disagree at grid vertex {(i, j)}")
+                raise ValueError(f"Overlapping site grades disagree at grid vertex {(i, j)}")
             for dj in neighbors:
                 for di in neighbors:
                     y, x = j + dj, i + di

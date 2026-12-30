@@ -25,7 +25,7 @@ from airports import grade_airports
 from elevated import build_elevated
 from overview import build_overview
 from sample import components, extract, fingerprint, packed_polygon, write_json
-from site_grading import grade_landmark_sites
+from site_grading import grade_building_sites, grade_landmark_sites
 from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, triangle_height
 from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
 
@@ -216,6 +216,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     landmark_footprints = features.get("landmarkFootprints", {})
     elevated = {}
     graded_sites = {}
+    building_grades = {}
     airport_clearance_report = {}
     airport_grade_report = {}
     platform_roof_report = {}
@@ -225,6 +226,9 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     if visuals:
         graded_sites = grade_landmark_sites(
             grid, world, landmarks, visuals.get("landmarkGrades", {}), landmark_footprints,
+        )
+        building_grades = grade_building_sites(
+            grid, world, features.get("buildingGradeFootprints", {}), visuals.get("buildingGradesDm", {}),
         )
 
         roads = features.get("elevatedRoads", {})
@@ -282,6 +286,8 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
         report["landmarkFootprints"] = landmark_footprints
     if graded_sites:
         report["landmarkGrades"] = graded_sites
+    if building_grades:
+        report["buildingGrades"] = building_grades
     if airport_clearance_report:
         report["airportBuildingClearance"] = airport_clearance_report
     if airport_grade_report:

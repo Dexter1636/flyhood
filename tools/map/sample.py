@@ -244,6 +244,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     replacements = visuals["buildingReplacements"] if visuals else {}
     building_heights = visuals.get("buildingHeightOverrides", {}) if visuals else {}
     building_footprints = visuals.get("buildingFootprintOverrides", {}) if visuals else {}
+    building_grades = visuals.get("buildingGradesDm", {}) if visuals else {}
+    grade_footprints = {}
     building_parts = visuals.get("buildingParts", {}) if visuals else {}
     building_finishes = visuals.get("buildingFinishes", {}) if visuals else {}
     found_finishes = set()
@@ -390,11 +392,15 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         found_podiums.add(feature_id)
                         remaining = transform(clipped.difference(cut), project, interleaved=False).normalize()
                         tone = len(layers[layer]) % 4
+                        if feature_id in building_grades:
+                            grade_footprints[feature_id] = remaining
                         tower_buildings.extend({"rings": packed_polygon(part), "tone": tone, **attributes}
                                                for part in components(remaining, "Polygon"))
                         # Reserve the original palette slots even if the cut splits the podium.
                         layers[layer].extend({"replaced": True} for _ in parts)
                     else:
+                        if feature_id in building_grades:
+                            grade_footprints[feature_id] = shapely.union_all(parts)
                         target = tower_buildings if feature_id in building_parts else layers[layer]
                         target.extend({"rings": packed_polygon(part), **attributes} for part in parts)
                 else:
@@ -480,6 +486,10 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         raise ValueError(f"Missing buildings for finishes: {', '.join(sorted(missing))}")
     if missing := building_footprints.keys() - found_footprints:
         raise ValueError(f"Missing buildings for footprint overrides: {', '.join(sorted(missing))}")
+    if missing := building_grades.keys() - grade_footprints.keys():
+        raise ValueError(f"Missing buildings for grade overrides: {', '.join(sorted(missing))}")
+    if grade_footprints:
+        layers["buildingGradeFootprints"] = grade_footprints
     if missing := building_parts.keys() - found_parts:
         raise ValueError(f"Missing configured building parts: {', '.join(sorted(missing))}")
     if missing := podium_cuts.keys() - found_podiums:

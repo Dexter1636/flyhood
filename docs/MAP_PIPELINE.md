@@ -58,3 +58,4 @@ Phase 01B 用 1 km 米制网格切分已验收场景。地表与铺宽后的道�
 - 可选 `railway` 表示站区的地面股道。视觉配置用 WGS84 窗口限制提取范围，轨道按中心线缓冲后随地表裁切。站台多边形并入 `pavement`，与跑道一样只供渲染。站房和雨棚由地标足迹独立生成。 [站区视觉配置](../tools/map/config/shanghai-visuals.json)
 - `districtDetails` 引用同目录片区配置，构建合并其中的具名条目、拒绝重复键并逐文件记录摘要。片区可限定股道提取窗口，按 OSM way 覆盖地面道路宽度，或沿用既有高架网格增加匝道。瓦片可附带普通建筑的 `finish` 和本地坐标中的 `trees`。渲染按瓦片合批，建筑沿瓦片足迹注册地面碰撞，旧瓦片可省略这些可选字段。 [片区建模](phases/09b-release.md#前滩西岸上海南站与爱博三村)
 - `buildingFootprintOverrides` 按 OSM 要素 ID 定义投影世界米制坐标中的校正外环，用于原足迹包含场地、院落等开敞区域的建筑。构建校验新外环有效且完整落在原外框内。瓦片输出校正后的普通建筑足迹，供渲染与地面碰撞共用。 [新虹图书馆](phases/evidence/09b/lianghua-sources.md)
+- `buildingGradesDm` 按 OSM 要素 ID 指定普通建筑基座的估算地面高程，单位为分米。构建用校正后的足迹整平共享地形网格并过渡到周边地面。瓦片从修正后的网格提取建筑基底、道路及地面接触高程。 [良华广场接地复查](phases/evidence/09b/lianghua-sources.md#建筑接地复查)

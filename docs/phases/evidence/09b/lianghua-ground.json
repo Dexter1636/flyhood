@@ -1,0 +1,170 @@
+{
+  "map": {
+    "changedTiles": [
+      "-19_2"
+    ],
+    "tileSha256": "d4ee30ff3b8bf5a7b117a66fa835d63d2067ce629f48dce899a2493cdfaf281a",
+    "packageBytes": 34743724,
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "changedTerrainVertices": 127,
+    "changedBuildingBases": 18,
+    "independentRebuildMatches": true
+  },
+  "wallGroundSamples": {
+    "maximumIntervalM": 0.35,
+    "buildings": {
+      "lianghua-east": {
+        "before": {
+          "baseM": 3.4,
+          "wallGroundRangeM": [
+            3.344,
+            10.677
+          ],
+          "maxWallGroundAboveBaseM": 7.277
+        },
+        "after": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.2,
+            4.2
+          ],
+          "maxWallGroundAboveBaseM": 0.0
+        }
+      },
+      "lianghua-west": {
+        "before": {
+          "baseM": 3.9,
+          "wallGroundRangeM": [
+            3.9,
+            9.861
+          ],
+          "maxWallGroundAboveBaseM": 5.961
+        },
+        "after": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.2,
+            4.2
+          ],
+          "maxWallGroundAboveBaseM": 0.0
+        }
+      },
+      "xinhong-library": {
+        "before": {
+          "baseM": 3.5,
+          "wallGroundRangeM": [
+            3.5,
+            7.087
+          ],
+          "maxWallGroundAboveBaseM": 3.587
+        },
+        "after": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.2,
+            4.2
+          ],
+          "maxWallGroundAboveBaseM": 0.0
+        }
+      },
+      "xinhong-annex": {
+        "before": {
+          "baseM": 3.8,
+          "wallGroundRangeM": [
+            3.785,
+            4.111
+          ],
+          "maxWallGroundAboveBaseM": 0.311
+        },
+        "after": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.2,
+            4.2
+          ],
+          "maxWallGroundAboveBaseM": 0.0
+        }
+      },
+      "xinhong-sports": {
+        "before": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.163,
+            10.74
+          ],
+          "maxWallGroundAboveBaseM": 6.54
+        },
+        "after": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.2,
+            4.2
+          ],
+          "maxWallGroundAboveBaseM": 0.0
+        }
+      },
+      "aibo-community": {
+        "before": {
+          "baseM": 3.8,
+          "wallGroundRangeM": [
+            3.846,
+            7.583
+          ],
+          "maxWallGroundAboveBaseM": 3.783
+        },
+        "after": {
+          "baseM": 4.2,
+          "wallGroundRangeM": [
+            4.2,
+            4.2
+          ],
+          "maxWallGroundAboveBaseM": 0.0
+        }
+      }
+    }
+  },
+  "coveredWalkwayClearanceM": [
+    6.44,
+    6.44
+  ],
+  "observations": {
+    "cameraCount": 6,
+    "browser": "159.0.8154.113",
+    "errors": []
+  },
+  "flight": {
+    "start": [
+      -18358,
+      115,
+      2150
+    ],
+    "end": [
+      -18835.92,
+      112.11,
+      2510.14
+    ],
+    "phase": "airborne",
+    "seconds": 13.67,
+    "loaded": 39,
+    "camera": "chase",
+    "timings": {
+      "frames": 816,
+      "p50Ms": 16.7,
+      "p95Ms": 17.7,
+      "maxMs": 17.8,
+      "over50Ms": 0,
+      "pending": 0,
+      "peakCalls": 134,
+      "peakTriangles": 167495
+    },
+    "errors": [],
+    "external": []
+  },
+  "offline": {
+    "htmlBytes": 48777978,
+    "exportedMapBytes": 35775367,
+    "external": [],
+    "errors": []
+  }
+}

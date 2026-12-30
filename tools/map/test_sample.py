@@ -83,6 +83,7 @@ class SampleTests(unittest.TestCase):
         outline = [(1, 1), (7, 1), (7, 3), (3, 3), (3, 7), (1, 7)]
         overrides = {"way/10": outline}
         visuals = {"buildingFootprintOverrides": overrides, "buildingFinishes": {"way/10": "xinhong-library"},
+                   "buildingGradesDm": {"way/10": 42},
                    "buildingReplacements": {}, "elevatedWays": {}}
         with TemporaryDirectory() as folder:
             path = Path(folder) / "library.osm"
@@ -93,6 +94,7 @@ class SampleTests(unittest.TestCase):
             self.assertEqual((building["height"], building["finish"]), (12, "xinhong-library"))
             footprint = Polygon(*building["rings"])
             self.assertTrue(footprint.equals(Polygon(outline)))
+            self.assertTrue(layers["buildingGradeFootprints"]["way/10"].equals(footprint))
             self.assertFalse(footprint.covers(Point(5, 5)))
             overrides["way/10"] = [(-1, 1), (2, 1), (2, 2), (-1, 2)]
             with self.assertRaisesRegex(ValueError, "Invalid inset building footprint: way/10"):
