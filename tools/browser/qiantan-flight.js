@@ -2,7 +2,9 @@ async page => {
   await page.unrouteAll({ behavior: 'wait' });
   const errors = [], external = [];
   const origin = page.url().split('/').slice(0, 3).join('/');
-  const approach = { start: [-1660, 112, 9270], heading: 254 };
+  const podium = await page.evaluate(() => new URLSearchParams(location.search).get('scenery') === 'qiantan-podium');
+  const approach = podium ? { start: [-1849, 110, 9120], heading: 261, endX: -2475, image: 'qiantan-podium-flyover' }
+    : { start: [-1660, 112, 9270], heading: 254, endX: -2350, image: 'qt3-flyover' };
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('request', request => { if (!request.url().startsWith(`${origin}/`)) external.push(request.url()); });
@@ -44,14 +46,14 @@ async page => {
         over50Ms: intervals.filter(t => t > 50).length, pending, peakCalls, peakTriangles });
     }
     requestAnimationFrame(next);
-  }), -2350);
+  }), approach.endX);
   const state = await page.evaluate(() => window.flyhoodFlight());
-  if (state.state.position[0] > -2350 || state.state.phase !== 'airborne' || state.rate !== 1 ||
+  if (state.state.position[0] > approach.endX || state.state.phase !== 'airborne' || state.rate !== 1 ||
       state.map.failed.length || !state.map.tiles.includes('-2_9') || !state.map.tiles.includes('-3_9') || errors.length || external.length ||
       timings.pending || timings.p95Ms > 33.3) {
     throw new Error(JSON.stringify({ state, timings, errors, external }));
   }
-  await page.screenshot({ path: `output/playwright/qt3-flyover.jpg`, type: 'jpeg', quality: 88 });
+  await page.screenshot({ path: `output/playwright/${approach.image}.jpg`, type: 'jpeg', quality: 88 });
   return { start: start.state.position, end: state.state.position, phase: state.state.phase, seconds: state.seconds,
     loaded: state.map.tiles.length, camera: state.view, timing: timings, errors, external };
 }

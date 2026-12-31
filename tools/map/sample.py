@@ -358,6 +358,13 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     if landmark_id:
                         landmarks[landmark_id] = points([projected.centroid.coords[0]])[0]
                         continue
+                    cut = podium_cuts.get(feature_id)
+                    if cut is not None:
+                        if polygon.intersection(cut).area < cut.area * 0.99:
+                            raise ValueError(f"A building part extends beyond podium {feature_id}")
+                        found_podiums.add(feature_id)
+                        remaining = transform(clipped.difference(cut), project, interleaved=False).normalize()
+                        podium_parts = list(components(remaining, "Polygon"))
                     if feature_id in replacements:
                         if replacement := replacements[feature_id]:
                             if replacement in frontages:
@@ -371,6 +378,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         # Preserve the palette sequence of the surrounding buildings.
                         target = tower_buildings if feature_id in building_parts else layers[layer]
                         target.extend({"replaced": True} for _ in parts)
+                        if cut is not None:
+                            tower_buildings.extend({"replaced": True} for _ in podium_parts)
                         continue
                     if feature_id in building_footprints:
                         outline = Polygon(building_footprints[feature_id])
@@ -386,16 +395,12 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                         attributes.update(terminal=terminal[1]["tone"], terminalAirport=terminal[0])
                     if feature_id in airport_clearance:
                         attributes["airportClearanceId"] = feature_id
-                    if cut := podium_cuts.get(feature_id):
-                        if polygon.intersection(cut).area < cut.area * 0.99:
-                            raise ValueError(f"A building part extends beyond podium {feature_id}")
-                        found_podiums.add(feature_id)
-                        remaining = transform(clipped.difference(cut), project, interleaved=False).normalize()
+                    if cut is not None:
                         tone = len(layers[layer]) % 4
                         if feature_id in building_grades:
                             grade_footprints[feature_id] = remaining
                         tower_buildings.extend({"rings": packed_polygon(part), "tone": tone, **attributes}
-                                               for part in components(remaining, "Polygon"))
+                                               for part in podium_parts)
                         # Reserve the original palette slots even if the cut splits the podium.
                         layers[layer].extend({"replaced": True} for _ in parts)
                     else:

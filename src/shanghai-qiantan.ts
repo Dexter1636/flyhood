@@ -765,8 +765,200 @@ function createCampusPavilion({ rings }: LandmarkFootprint) {
   return model.build();
 }
 
+const centreRoof = 22.1;
+const centreBridge = deckOutline([[-55, -47], [-38, -47.5], [-14, -46], [12, -46], [35, -49], [50, -48]], 6.4);
+const centreBridgeLevel = 11.2;
+const centrePiers: readonly Point[] = [[-30, -47], [27, -48]];
+const centrePassagePiers: readonly Point[] = [[-5.3, -4.4], [-5.3, -23], [5.3, -4.4], [5.3, -23]];
+const centreAtrium: readonly Point[] = Array.from({ length: 48 }, (_, i): Point => {
+  const angle = i * 2 * Math.PI / 48;
+  return [24 + 12.7 * Math.cos(angle), -18.6 + 11.8 * Math.sin(angle)];
+});
+const centreAtriumCollar = centreAtrium.map(([x, z]): Point =>
+  [24 + (x - 24) * 1.075, -18.6 + (z + 18.6) * 1.075]);
+const centreRoofPavilion = roundCorners(rectangularRing(4.5, -31.5, 8, 7), 3.4);
+const centreEntrances = [
+  { x: -94.5, width: 27, depth: -12, pierDepth: 1.06, hotel: true,
+    canopy: roundCorners(rectangularRing(-94.5, -5.75, 27, 13.5), 2) },
+  { x: 77, width: 30, depth: -10.7, pierDepth: 0.69, hotel: false,
+    canopy: roundCorners(rectangularRing(77, -5.6, 30, 10.85), 1.7) },
+];
+
+function centreTerrace(footprint: LandmarkFootprint): Point[] {
+  // Cut back the long north edge between the two towers for the open bridge court.
+  const court: Point[] = [[-38, -59.03], [-32, -48.8], [-24, -43.8], [-13, -41.5],
+    [5, -41], [20, -42], [32, -46], [42, -59.48]];
+  const ring = positiveRing(footprint.rings[0]!);
+  return ring.flatMap((point, i) => {
+    const next = ring[(i + 1) % ring.length]!;
+    return point[0] < -38 && next[0] > 42 && point[1] < -55 && next[1] < -55 ? [point, ...court] : [point];
+  });
+}
+
+function centrePodiumVolumes(footprint: LandmarkFootprint) {
+  const terrace = centreTerrace(footprint);
+  const glazedOutline = terrace.map(([x, z]): Point => [x * 0.988, -29 + (z + 29) * 0.947]);
+  const hotelFront: Point[] = [[-132, -53], [-128, -57], [-39, -57], [-37, -46],
+    [-8, -41], [-8, -6], [-81, -6], [-81, -12], [-108, -12], [-108, -6], [-131, -6]];
+  const officeFront: Point[] = [[8, -39], [39, -44], [45, -57.5], [96, -56], [98, -49],
+    [124, -47], [131, -5.4], [92, -5.4], [92, -10.7], [62, -10.7], [62, -5.4], [8, -5.4]];
+  return {
+    terrace,
+    glazing: { rings: [glazedOutline, centreAtrium], base: 6.65, roof: centreRoof - 0.72 },
+    plinths: [{ rings: [hotelFront], base: -0.4, roof: 6.65 },
+      { rings: [officeFront, centreAtrium], base: -0.4, roof: 6.65 }],
+    deck: { rings: [terrace, centreAtrium], base: centreRoof - 0.72, roof: centreRoof },
+  };
+}
+
+function centreEntryPiers({ x, width, depth }: typeof centreEntrances[number]): Point[] {
+  return [[x - width / 2 + 2.1, depth + 4.1], [x + width / 2 - 2.1, depth + 4.1]];
+}
+
+function centreEntrance(model: SceneMesh, entry: typeof centreEntrances[number]): void {
+  const { canopy, x, width, depth, pierDepth, hotel } = entry;
+  const trim = hotel ? 0x82715f : 0xabb5b8;
+  slab(model, [canopy], aluminium, 5.42, 5.85);
+  for (const [px, z] of centreEntryPiers(entry)) {
+    model.box(trim, [px, 2.72, z], [0.68, 5.44, pierDepth]);
+  }
+  model.box(tintedGlass, [x, 2.55, depth + 0.12], [width - 1.4, 5, 0.12]);
+  model.box(trim, [x, 4.65, depth + 0.21], [width - 1, 0.23, 0.26]);
+  for (const offset of [-width * 0.38, -4.25, -1.36, 1.36, 4.25, width * 0.38]) {
+    model.box(trim, [x + offset, 2.6, depth + 0.23], [0.16, 5.15, 0.19]);
+  }
+  for (const side of [-1, 1]) {
+    model.box(hotel ? 0x9d9282 : 0xaab0ac, [x + side * (width / 2 - 0.9), 2.7, depth + 0.35], [1.55, 5.4, 0.7]);
+  }
+}
+
+function centreRoofGarden(model: SceneMesh): void {
+  const lawn = [[-125, -13], [-121, -31], [-100, -35], [-91, -30], [-84, -19],
+    [-92, -12], [-108, -9]] as const;
+  const raisedBeds: readonly (readonly Point[])[] = [
+    [[-128, -6.8], [-114, -5.4], [-87, -6.3], [-71, -8], [-41, -7.3], [-22, -4.4],
+      [8, -4.5], [12, -2.2], [-127, -2.2]],
+    [[-77, -25], [-53, -23], [-45, -19], [-50, -16], [-75, -19], [-85, -24]],
+    [[-48, -30], [-33, -29], [-19, -23], [-24, -19], [-42, -24]],
+    [[43, -5], [52, -7.1], [67, -6.2], [92, -2.2], [43, -2.3]],
+    [[99, -12], [110, -17], [124, -14], [128, -7], [119, -4], [101, -6]],
+  ];
+  slab(model, [roundCorners(lawn, 3)], 0x789a4b, centreRoof - 0.02, centreRoof + 0.19);
+  for (const outline of raisedBeds) {
+    const bed = roundCorners(outline, 1.8);
+    slab(model, [bed], 0xaca999, centreRoof, centreRoof + 0.28);
+    roof(model, [bed], planted, () => centreRoof + 0.29);
+  }
+  const terracePaving = roundCorners([[-91, -24], [-78, -35], [-52, -34], [-43, -29],
+    [-49, -24], [-71, -20], [-86, -19]], 2);
+  roof(model, [terracePaving], 0xb39d83, () => centreRoof + 0.025);
+  for (const [x, z, radius] of [[-116, -5, 1.05], [-96, -5, 1.25], [-63, -7, 1.2],
+    [-44, -6, 1], [-28, -5, 1.25], [52, -5.5, 0.9], [112, -10, 1.25]] as const) {
+    model.box(wood, [x, centreRoof + 1.1, z], [0.16, 1.8, 0.16]);
+    model.add(planted, new SphereGeometry(radius, 8, 5).scale(1, 0.82, 0.75)
+      .translate(x, centreRoof + 2.05, z));
+  }
+  slab(model, [centreRoofPavilion], 0xa9b1aa, centreRoof, centreRoof + 3.35);
+  roof(model, [centreRoofPavilion.map(([x, z]): Point => [4.5 + (x - 4.5) * 0.86, -31.5 + (z + 31.5) * 0.86])],
+    0x789a4b, () => centreRoof + 3.37);
+}
+
+function createCentrePodium(footprint: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const glass = new SceneMesh();
+  const { terrace, glazing, plinths, deck } = centrePodiumVolumes(footprint);
+  const metal = 0xc5cecc;
+  const frontGlass = 0x526b75;
+  for (const [i, plinth] of plinths.entries()) {
+    slab(model, plinth.rings, i === 0 ? 0x837d72 : 0x6a777a, plinth.base, plinth.roof);
+    for (const { start: at, length } of edgeSections(plinth.rings[0]!, 3.45)) {
+      if (length < 4 || at(0.5, 0, 0)[1] < -35) continue;
+      const panes: number[] = [];
+      face(panes, at(0.935, 0.25, 0.045), at(0.065, 0.25, 0.045),
+        at(0.065, 5.16, 0.045), at(0.935, 5.16, 0.045));
+      panels(model, frontGlass, panes);
+    }
+  }
+  slab(model, glazing.rings, frontGlass, glazing.base, glazing.roof);
+  const lighterPanes: number[] = [], darkerPanes: number[] = [];
+  for (const { start: at, length, bay } of edgeSections(glazing.rings[0]!, 2.37)) {
+    if (length < 2.5) continue;
+    for (const [floor, bottom] of [7.4, 12.1, 16.83].entries()) {
+      const panes = (bay + 2 * floor) % 5 < 2 ? lighterPanes : darkerPanes;
+      face(panes, at(0.965, bottom, 0.025), at(0.035, bottom, 0.025),
+        at(0.035, bottom + 3.95, 0.025), at(0.965, bottom + 3.95, 0.025));
+    }
+  }
+  panels(model, 0x627f88, lighterPanes);
+  panels(model, 0x45626d, darkerPanes);
+  slab(model, deck.rings, metal, deck.base, deck.roof);
+  roof(model, deck.rings, 0xbfc0b1, () => centreRoof + 0.012);
+  for (const { start: at, bay, count, length } of edgeSections(terrace, 2.55)) {
+    const [x, , z] = at(0.5, 0, 0);
+    if (length < 2.5) continue;
+    const sway = z > -4 ? 0.52 * Math.sin(x * 0.095) : 0.19;
+    let lower = at(0.5, 6.62, -0.03);
+    for (let step = 1; step <= 5; step++) {
+      const t = step / 5, curve = Math.sin(t * Math.PI);
+      const next = at(0.5 + sway * curve, 6.62 + (deck.base - 6.5) * t, 0.17 * curve - 0.03);
+      beam(model, metal, lower, next, 0.57, 0.25);
+      lower = next;
+    }
+    beam(model, 0x93a4a5, at(0, 6.62, -0.06), at(1, 6.62, -0.06), 0.42, 0.38);
+    beam(model, metal, at(0, centreRoof + 1.03, -0.36), at(1, centreRoof + 1.03, -0.36), 0.08, 0.11);
+    if (bay % 2 === 0 || bay === count - 1) {
+      beam(model, metal, at(0.5, centreRoof, -0.36),
+        at(0.5, centreRoof + 1.04, -0.36), 0.08, 0.085);
+    }
+  }
+  // The elliptical opening looks down into a lined atrium. Its raised rim is not a roof cap.
+  slab(model, [centreAtriumCollar, centreAtrium], metal, centreRoof, centreRoof + 0.85);
+  for (const { start: at } of edgeSections(centreAtrium, Infinity)) {
+    beam(model, metal, at(0, centreRoof + 0.85, -0.03), at(1, centreRoof + 0.85, -0.03), 0.16, 0.16);
+    beam(model, metal, at(0, 1.15, 0.045), at(0, centreRoof + 0.8, 0.045), 0.23, 0.23);
+    for (const y of [6.58, 13.1, 19.45]) {
+      beam(model, 0x859c9e, at(0, y, 0.08), at(1, y, 0.08), 0.21, 0.24);
+    }
+  }
+  roof(model, [centreAtrium], 0x9b9c91, () => 0.065);
+  centreRoofGarden(model);
+  guardedDeck(model, glass, centreBridge, centreBridgeLevel, 0.67);
+  for (const [x, z] of centrePiers) {
+    const height = centreBridgeLevel - 0.58;
+    model.box(0xa5adab, [x, height / 2, z], [1.35, height, 1.35]);
+  }
+  for (const entry of centreEntrances) centreEntrance(model, entry);
+  const forecourt = rectangularRing(0, -2.15, 258, 4.8);
+  const passage = rectangularRing(0, -30.5, 16, 60);
+  roof(model, [forecourt], 0xa6a69a, () => 0.055);
+  roof(model, [passage], 0xb6b4a8, () => 0.067);
+  for (const [x, z] of centrePassagePiers) {
+    model.box(metal, [x, 3.34, z], [0.82, 6.68, 0.82]);
+  }
+  return withGalleryGlass(model, glass);
+}
+
 export function qiantanComplexPrisms(id: string, footprint: LandmarkFootprint):
 readonly { rings: Rings; base: number; roof: number }[] | undefined {
+  if (id === 'qiantan-centre-podium') {
+    const { glazing, plinths, deck } = centrePodiumVolumes(footprint);
+    return [...plinths, glazing, deck,
+      { rings: [centreAtriumCollar, centreAtrium], base: centreRoof, roof: centreRoof + 0.85 },
+      { rings: [centreBridge], base: centreBridgeLevel - 0.67, roof: centreBridgeLevel + 1.31 },
+      { rings: [centreRoofPavilion], base: centreRoof, roof: centreRoof + 3.37 },
+      ...centreEntrances.flatMap(entry => [
+        { rings: [entry.canopy], base: 5.42, roof: 5.85 },
+        ...centreEntryPiers(entry).map(([x, z]) => ({
+          rings: [rectangularRing(x, z, 0.68, entry.pierDepth)], base: 0, roof: 5.44,
+        })),
+      ]),
+      ...centrePiers.map(([x, z]) => ({ rings: [rectangularRing(x, z, 1.35, 1.35)],
+        base: 0, roof: centreBridgeLevel - 0.58 })),
+      ...centrePassagePiers.map(([x, z]) => ({
+        rings: [rectangularRing(x, z, 0.82, 0.82)], base: 0, roof: 6.68,
+      })),
+    ];
+  }
   if (id === 'qiantan-nyu') {
     return campusVolumes.map(({ outline, base, top }) => ({ rings: [campusRing(outline)], base: Math.max(0, base), roof: top }));
   }
@@ -811,6 +1003,7 @@ export const qiantanLandmarks = {
   'qiantan-nyu-pavilion': createCampusPavilion,
   'qiantan-centre': createCentre,
   'qiantan-shangri-la': createShangriLa,
+  'qiantan-centre-podium': createCentrePodium,
   'qiantan-taikoo-north': createMall(woodFinish),
   'qiantan-taikoo-north-east': createMall(woodFinish, [[[-32, -23], [24, -21], [26, -9], [-29, -9]]],
     [[-22, -17], [0, -16], [19, -16]]),
@@ -849,4 +1042,5 @@ export const qiantanObstacleHeights = {
   'qiantan-crystal-east': crystalProfiles['qiantan-crystal-east'][0],
   'qiantan-crystal-south-east': crystalProfiles['qiantan-crystal-south-east'][0],
   'qiantan-crystal-south-west': crystalProfiles['qiantan-crystal-south-west'][0],
-} satisfies Record<Exclude<keyof typeof qiantanLandmarks, 'qiantan-nyu' | 'qiantan-31-theatre' | 'qiantan-31-retail'>, number>;
+} satisfies Record<Exclude<keyof typeof qiantanLandmarks,
+  'qiantan-nyu' | 'qiantan-31-theatre' | 'qiantan-31-retail' | 'qiantan-centre-podium'>, number>;

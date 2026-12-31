@@ -1,0 +1,202 @@
+{
+  "dateLocal": "2026-12-31",
+  "map": {
+    "changedTiles": [
+      "-3_9"
+    ],
+    "sizeBefore": 33855,
+    "sizeAfter": 33673,
+    "sha256": "b0b62110d982475c917bf8666532e81a4b1d70c773aff55693e029898723bc94",
+    "tilesChecked": 2542,
+    "seamsChecked": 4981,
+    "siteGrade": {
+      "anchorBeforeDm": 41.1,
+      "footprintGridBeforeDm": [
+        28,
+        54
+      ],
+      "gradeDm": 42,
+      "supportVertices": 42
+    },
+    "changedTerrainSamples": 28,
+    "byteIdenticalToFrozenInputRebuild": true
+  },
+  "productionObservation": {
+    "viewport": [
+      1440,
+      900
+    ],
+    "views": [
+      {
+        "label": "前滩中心与香格里拉 · 裙房",
+        "geometries": 211,
+        "tiles": 33
+      },
+      {
+        "label": "前滩中心 · 北侧步道",
+        "geometries": 298,
+        "tiles": 33
+      },
+      {
+        "label": "前滩中心与太古里",
+        "geometries": 421,
+        "tiles": 35
+      }
+    ],
+    "grades": [
+      {
+        "world": {
+          "x": -2380.71077939746,
+          "z": 9172.720604422038
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "world": {
+          "x": -2211.426151962972,
+          "z": 9145.243979549856
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "world": {
+          "x": -2294.641104917513,
+          "z": 9113.161716463012
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "world": {
+          "x": -2289.9949117904384,
+          "z": 9141.78710535864
+        },
+        "heights": [
+          4.200000000000001,
+          4.200000000000001
+        ],
+        "covered": true
+      },
+      {
+        "world": {
+          "x": -2265.5999951265007,
+          "z": 9142.285142465225
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      }
+    ],
+    "errors": [],
+    "external": [],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "developmentGeometry": {
+    "checks": {
+      "passage": [
+        null,
+        null
+      ],
+      "bridge soffit": [
+        10.53,
+        10.53
+      ],
+      "passage soffit": [
+        6.65,
+        6.65
+      ],
+      "atrium opening": [
+        null,
+        null
+      ],
+      "atrium rim": [
+        22.950000000000003,
+        22.95
+      ],
+      "hotel canopy": [
+        5.42,
+        5.42
+      ],
+      "office canopy": [
+        5.42,
+        5.42
+      ],
+      "pillar": [
+        0.32249999999999995,
+        0.3225
+      ]
+    },
+    "joints": [
+      {
+        "key": "qiantan-shangri-la",
+        "tower": true,
+        "bridge": true
+      },
+      {
+        "key": "qiantan-centre",
+        "tower": true,
+        "bridge": true
+      }
+    ],
+    "piers": [
+      true,
+      true
+    ],
+    "meshes": 29,
+    "triangles": 34733,
+    "prisms": 19
+  },
+  "developmentFlight": {
+    "viewport": [
+      1920,
+      1080
+    ],
+    "headingDegrees": 261,
+    "rate": 1,
+    "start": [
+      -1849,
+      110,
+      9120
+    ],
+    "end": [
+      -2475.3626622283464,
+      106.78135171176693,
+      9219.206099697234
+    ],
+    "phase": "airborne",
+    "seconds": 14.5,
+    "loaded": 38,
+    "camera": "chase",
+    "timing": {
+      "frames": 870,
+      "p50Ms": 16.699999999999818,
+      "p95Ms": 16.799999999999272,
+      "maxMs": 16.80000000000109,
+      "over50Ms": 0,
+      "pending": 0,
+      "peakCalls": 417,
+      "peakTriangles": 421699
+    },
+    "errors": [],
+    "external": []
+  },
+  "automated": {
+    "typescriptTests": 40,
+    "mapTests": 34,
+    "typecheck": "passed",
+    "productionBuild": "passed"
+  }
+}

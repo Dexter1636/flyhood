@@ -2,6 +2,7 @@
   "buildingReplacements": {
     "way/1540167631": "qiantan-centre",
     "way/1546451606": "qiantan-shangri-la",
+    "way/1546451607": "qiantan-centre-podium",
     "way/1206365275": "qiantan-taikoo-north",
     "way/1206370538": "qiantan-taikoo-north-east",
     "way/1206370539": "qiantan-taikoo-north-west",
@@ -27,6 +28,9 @@
     },
     "qiantan-shangri-la": {
       "nodes": [14065431160, 14065431159]
+    },
+    "qiantan-centre-podium": {
+      "nodes": [14065431168, 14065431181]
     },
     "qiantan-taikoo-north": {
       "nodes": [11178639851, 11178639850]
@@ -88,6 +92,9 @@
       "heightDm": 42
     },
     "qiantan-shangri-la": {
+      "heightDm": 42
+    },
+    "qiantan-centre-podium": {
       "heightDm": 42
     },
     "qiantan-taikoo-north": {

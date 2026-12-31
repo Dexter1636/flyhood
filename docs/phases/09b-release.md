@@ -150,6 +150,20 @@ playwright-cli --session flyhood-qiantan-geometry run-code --filename tools/brow
 playwright-cli --session flyhood-qiantan-geometry run-code --filename tools/browser/qiantan-flight.js
 ```
 
+## 前滩中心与香格里拉裙房
+
+- 用两塔共用的精细裙房替换原 23 m 通用体块。朝海阳西路一侧重做波形浅色竖肋和分层玻璃，恢复两处后退入口及雨棚。屋顶加入草坪、种植带及椭圆采光中庭。钱家滩路侧建出通向两塔的高架步道，并留出桥下及首层通道。裙房尺寸和连廊接入细节为影像估算。 [影像与定位](evidence/09b/qiantan-sources.md#前滩中心与香格里拉裙房)
+- 生产构建在 1440 × 900 的 Mac Chrome 159 核对「前滩中心与香格里拉 · 裙房」「前滩中心 · 北侧步道」和原有太古里机位。五处基座采样均为 4.2 m。几何回归核对两端接楼、两个桥柱、采光口开孔、桥下通道和两处雨棚净空。对照图上排为南侧俯瞰，下排为北侧近景，左列为改造前。 [同机位对照](evidence/09b/qiantan-podium-comparison.jpg) · [验证数据](evidence/09b/qiantan-podium.json)
+- 冻结输入重建与地图包逐字节一致，只更新 `-3_9.tile`，减少 182 B。2,542 块瓦片与 4,981 条接缝通过校验，类型检查、40 项 TypeScript 测试、34 项地图测试和生产构建通过。1080p、1× 外部视角沿裙房南侧飞行 14.5 秒，P95 为 16.8 ms，无超过 50 ms 的帧、瓦片等待、页面错误或外部请求。待负责人试飞。
+
+用[地图离线步骤](06-city-visuals.md#操作与复跑)重建瓦片。生产预览运行观景，开发预览核对几何。飞行回放前，以开发预览打开 `/?map=city&scenery=qiantan-podium`。
+
+```sh
+playwright-cli --session flyhood-qi-centre-prod run-code --filename tools/browser/qiantan-podium.js
+playwright-cli --session flyhood-qi-centre-geometry run-code --filename tools/browser/qiantan-podium-geometry.js
+playwright-cli --session flyhood-qi-centre-geometry run-code --filename tools/browser/qiantan-flight.js
+```
+
 ## 虹桥良华购物广场与新虹公共建筑
 
 - 良华广场东、西楼分列申滨路两侧。西楼增加弧形立面、带绿化的屋顶退台及两座圆端楼，东楼拆分临街裙房和南北屋顶体量，补采光顶。两座跨街连廊接到两楼。新虹体育中心、新虹图书馆及一栋独立配套楼也按各自轮廓建模。图书馆修正外墙足迹后留出院子，接入两段服务路及 23 株代表性树冠。该组建筑随普通上海瓦片加载。 [影像、估算与机位](evidence/09b/lianghua-sources.md)

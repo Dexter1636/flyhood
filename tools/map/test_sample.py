@@ -57,6 +57,9 @@ class SampleTests(unittest.TestCase):
             visuals["buildingReplacements"]["way/102"] = "tower"
             remodeled, _, landmarks = extract([source], (-1, -1, 5, 5), True,
                                               project=lambda x, z: (x, z), visuals=visuals)
+            visuals["buildingReplacements"]["way/101"] = "podium"
+            complex_layers, _, complex_landmarks = extract([source], (-1, -1, 5, 5), True,
+                                                           project=lambda x, z: (x, z), visuals=visuals)
         neighbor, podium, tower = [building for building in layers["buildings"] if not building.get("replaced")]
         self.assertEqual(neighbor["height"], 5)
         self.assertEqual((podium["height"], tower["height"], tower["source"]), (20, 100, "tag"))
@@ -64,6 +67,9 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(landmarks["tower"], [1.5, 1.5])
         self.assertEqual(remodeled["buildings"][:-1], layers["buildings"][:-1])
         self.assertEqual(remodeled["buildings"][-1], {"replaced": True})
+        self.assertEqual(complex_landmarks, {"tower": [1.5, 1.5], "podium": [2.0, 2.0]})
+        self.assertEqual(len(complex_layers["buildings"]), len(remodeled["buildings"]))
+        self.assertEqual([building for building in complex_layers["buildings"] if not building.get("replaced")], [neighbor])
 
     def test_axes_use_east_and_south(self):
         self.assertEqual(local_xy(121.5, 31.236), (0, 0))
