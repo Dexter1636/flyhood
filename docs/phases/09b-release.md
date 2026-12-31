@@ -2,6 +2,12 @@
 
 项目负责人已验收 09A，并指定由自己推送 GitHub、连接 Cloudflare Pages Free 和上线。09B 以 `58d0ade` 为质量基线，交付静态发布包验证、许可告知和线上验收步骤。玩法、地图范围和模型继续使用 09A 验收基线。预算及检查点沿用 [路线图](../ROADMAP.md) 的默认 12 美元目标，实时 API 费用不可见。
 
+## Playwright 进程清理
+
+在仓库根目录运行 `python3 tools/browser/cleanup-playwright.py` 只读盘点；加 `--clean` 会向识别出的进程发送 SIGTERM，再复查。清理范围覆盖当前用户的 Playwright CLI 会话以及使用 Playwright 临时配置目录的孤立 Chrome 主进程，不限于 Flyhood，执行前应确认没有其他任务仍在使用。脚本不会按 crashpad 名称关闭进程。它只能读取当前目录登记且可访问会话的标签页，其他标签页数量未知；系统权限或 CLI 不可用时检查不完整。依赖 Python 3、`ps` 和 `playwright-cli`，在 macOS 本地使用；受限沙箱可能无法查看完整进程或会话。
+
+2026-12-31 本机只读盘点识别两种安装方式的 11 个守护进程和 11 个 Chrome 主进程，9 个已登记会话各有一个可查询标签页；其余会话标签页数量未知。`python3 -m unittest discover -s tools/browser -p 'test_cleanup_playwright.py'` 验证进程识别和模拟信号发送；尚未对真实会话执行新脚本的清理模式。
+
 ## Cloudflare Pages 配置
 
 负责人推送发布提交后，在 Cloudflare 的 **Workers & Pages** 中创建 **Pages** 项目并连接 GitHub 仓库。使用以下生产设置。 [Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/) · [构建设置](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [构建镜像](https://developers.cloudflare.com/pages/configuration/build-image/)
