@@ -1,0 +1,256 @@
+{
+  "date": "2026-12-31",
+  "comparisonBase": "114eb4e",
+  "map": {
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "packageBytes": 34744265
+  },
+  "productionViews": {
+    "views": [
+      {
+        "label": "前滩31 · 街区俯瞰",
+        "geometries": 173,
+        "tiles": 32
+      },
+      {
+        "label": "前滩31 · 广场与连廊",
+        "geometries": 300,
+        "tiles": 32
+      },
+      {
+        "label": "前滩31演艺中心",
+        "geometries": 327,
+        "tiles": 33
+      },
+      {
+        "label": "上海纽约大学前滩校区",
+        "geometries": 366,
+        "tiles": 35
+      }
+    ],
+    "ground": [
+      {
+        "point": {
+          "x": -2056.137074197774,
+          "z": 9166.955492374418
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "point": {
+          "x": -2018.6316376526174,
+          "z": 9183.965554971519
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "point": {
+          "x": -2027.2620374386443,
+          "z": 9225.804725607817
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "point": {
+          "x": -2043.0688167811818,
+          "z": 9241.139187672601
+        },
+        "heights": [
+          4.2,
+          4.2
+        ],
+        "covered": true
+      },
+      {
+        "point": {
+          "x": -1976.8886788316393,
+          "z": 9154.477839073705
+        },
+        "heights": [
+          4.18865817007171,
+          4.18865817007171
+        ],
+        "covered": true
+      }
+    ],
+    "errors": [],
+    "external": [],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+  },
+  "geometry": {
+    "parts": {
+      "qiantan-31-theatre": {
+        "meshCount": 45,
+        "triangleCount": 52796,
+        "glassMeshes": 2,
+        "prisms": 23
+      },
+      "qiantan-31-retail": {
+        "meshCount": 14,
+        "triangleCount": 11226,
+        "glassMeshes": 0,
+        "prisms": 3
+      },
+      "qiantan-shun-tak": {
+        "meshCount": 9,
+        "triangleCount": 7812,
+        "glassMeshes": 0,
+        "prisms": 1
+      }
+    },
+    "passages": [
+      {
+        "label": "信德中心至北商业楼",
+        "x": -97,
+        "z": -132.35,
+        "below": null,
+        "hitHeight": 4.829999999999999,
+        "above": null,
+        "expected": 4.83
+      },
+      {
+        "label": "北商业楼至剧场",
+        "x": -64.1,
+        "z": -116,
+        "below": null,
+        "hitHeight": 4.8900000000000015,
+        "above": null,
+        "expected": 4.89
+      },
+      {
+        "label": "剧场至酒店",
+        "x": -46.75,
+        "z": -55.6,
+        "below": null,
+        "hitHeight": 4.8900000000000015,
+        "above": null,
+        "expected": 4.89
+      },
+      {
+        "label": "信德中心沿楼步道",
+        "x": -87,
+        "z": -71,
+        "below": null,
+        "hitHeight": 4.8900000000000015,
+        "above": null,
+        "expected": 4.89
+      }
+    ],
+    "contacts": [
+      {
+        "label": "北侧高架连廊接信德中心",
+        "bridge": true,
+        "building": true
+      },
+      {
+        "label": "北侧高架连廊接北商业楼",
+        "bridge": true,
+        "building": true
+      },
+      {
+        "label": "二层露天连桥接北商业楼",
+        "bridge": true,
+        "building": true
+      },
+      {
+        "label": "二层步道接酒店裙房",
+        "bridge": true,
+        "building": true
+      },
+      {
+        "label": "沿楼步道接信德裙房",
+        "bridge": true,
+        "building": true
+      }
+    ],
+    "piers": [
+      {
+        "x": -102.5,
+        "z": -134.2,
+        "supportsDeck": true
+      },
+      {
+        "x": -94,
+        "z": -136.3,
+        "supportsDeck": true
+      },
+      {
+        "x": -66.5,
+        "z": -118,
+        "supportsDeck": true
+      },
+      {
+        "x": -59.7,
+        "z": -104.49999999999997,
+        "supportsDeck": true
+      },
+      {
+        "x": -49,
+        "z": -59.49999999999999,
+        "supportsDeck": true
+      },
+      {
+        "x": -84,
+        "z": -93,
+        "supportsDeck": true
+      },
+      {
+        "x": -86,
+        "z": -76,
+        "supportsDeck": true
+      },
+      {
+        "x": -89.39999999999999,
+        "z": -66,
+        "supportsDeck": true
+      }
+    ]
+  },
+  "developmentFlight": {
+    "start": [
+      -1660,
+      112,
+      9270
+    ],
+    "end": [
+      -2350.497361064542,
+      107.96002306391105,
+      9467.99693216389
+    ],
+    "phase": "airborne",
+    "seconds": 16.466666666666665,
+    "loaded": 39,
+    "camera": "chase",
+    "timing": {
+      "frames": 946,
+      "p50Ms": 16.69999999999891,
+      "p95Ms": 17.699999999999818,
+      "maxMs": 117.19999999999891,
+      "over50Ms": 4,
+      "pending": 0,
+      "peakCalls": 321,
+      "peakTriangles": 351575
+    },
+    "errors": [],
+    "external": []
+  },
+  "checks": {
+    "typecheck": "passed",
+    "typescriptTests": 40,
+    "pythonMapTests": 34,
+    "productionBuild": "passed"
+  }
+}

@@ -39,3 +39,16 @@
 - 冻结 OSM 将剧场、酒店与沿街基座合绘为一个轮廓。模型按航拍拆分弧面剧场、格栅顶、酒店和裙房，复用分别绘出的办公楼和北侧商业楼足迹，按实拍建造相连的广场与连廊。办公塔、剧场和酒店高度分别按约 152 m、36.5 m 和 83 m 估算。信德中心和剧场采用可辨识的建成外景，照片尚无可确认的 2026 年拍摄日期。 [综合体轮廓](https://www.openstreetmap.org/way/1203106016) · [办公塔足迹](https://www.openstreetmap.org/way/1332566822) · [北侧商业楼足迹](https://www.openstreetmap.org/way/1332566823)
 - 上纽大按首层总平与斜俯实拍拆分四翼，恢复低层开口、上层连廊、围合内院和独立庭院亭。西侧入口以 39.5 m 跨距为形态依据，楼顶至最高设备约 44 m 为估算。树冠和设备屏按观景尺度近似。 [校区足迹](https://www.openstreetmap.org/way/1164785875) · [庭院亭足迹](https://www.openstreetmap.org/way/1546451605)
 - 五个模型足迹采用 4.2 m 游戏接地标高，沿用前滩相邻区域的基准。剧场和校园分别按有高度范围的体块接入碰撞，庭院、架空入口及连廊下方保留空间。运行时使用原创几何与材质。 [模型](../../../../src/shanghai-qiantan.ts) · [配置](../../../../tools/map/config/qiantan-detail.json)
+
+## 前滩 31 街区连廊复核
+
+| 资料 | 对照内容 |
+| --- | --- |
+| 前滩 31 三周年活动现场 | 报道于 2026-10-25 发布，画面中的市集标牌标明 2026-10-22 至 25。夜景可辨北侧商业楼与剧场之间的露天二层连桥、桥下柱和首层通道。草坪朝商业楼的日景可辨屋顶金属格栅雨篷、圆形木色格栅体及下方的玻璃转角。 [活动报道](https://hn.china.com/gundong/2026-10/25/content_10202610682.html) · [连桥夜景](https://mjpic25private.oss-cn-hangzhou.aliyuncs.com/Uploadfiles/20261025/6392854157926781567329472.jpg) · [商业楼日景](https://mjpic25private.oss-cn-hangzhou.aliyuncs.com/Uploadfiles/20261025/6392854150877264627467619.jpg) |
+| 天华建筑竣工项目复盘 | 2025-03-21 发布，外景照片的拍摄日未知。广场不同方向的实拍显示北入口玻璃连廊的两层楼面和敞开的顶层、剧场侧弧形挑台、信德中心沿广场的裙房、沿楼步道和下地台阶。用于判断相对高度、玻璃分格和柱下开口。 [项目复盘](https://www.thape.com/news/868) · [二层朝北](https://thape-upload.oss-cn-shanghai.aliyuncs.com/uploads/picture/image/8671/5.webp) · [北入口下方](https://thape-upload.oss-cn-shanghai.aliyuncs.com/uploads/picture/image/8674/8.webp) · [广场步道](https://thape-upload.oss-cn-shanghai.aliyuncs.com/uploads/picture/image/8676/10.webp) |
+| 地产设计大奖公开项目资料 | 天华为施工图设计单位、巴马丹拿为建筑设计单位。文字明确办公、酒店、演艺和商业有连廊环通，并说明项目与地铁和 BRT 的立体联系。鸟瞰为设计效果图，用于辨认建筑关系，建成细节以实拍和卫星图为准。 [项目案例](https://www.credaward.com/zh/project/284039) |
+| 2025-04-07 Esri 影像和冻结 OSM 足迹 | 以道路与低层边线配准商业楼、剧场、酒店裙房、内广场、草坪及步道的位置。高层屋顶存在离轴位移。模型沿用原瓦片的三个锚点及约 4.2 m 的地形基准。 [卫星图](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=121.4757%2C31.14985%2C121.4822%2C31.1535&bboxSR=4326&imageSR=4326&size=1250%2C821&format=jpg&f=image) · [办公塔足迹](https://www.openstreetmap.org/way/1332566822) · [北侧商业楼足迹](https://www.openstreetmap.org/way/1332566823) · [剧场与酒店足迹](https://www.openstreetmap.org/way/1203106016) |
+
+以游戏地面为基准，北入口至商业楼的玻璃连廊采用约 8.4 m 宽，二层、三层和屋顶步道面分别取约 5.65、11.15、16.7 m。北商业楼至剧场的露天桥与剧场侧步道连续，沿弧墙接入雅辰酒店裙房。信德中心沿广场侧步道接回地面台阶。标高、宽度及酒店裙房接点由图像与足迹估算，公开资料没有给出逐层竣工尺寸或内部通行条件。模型范围为街区内可从外部观察的衔接，地铁和 BRT 的内部路径待图纸核实。
+
+照片和设计图用作建模参考。游戏材质、铺地、幕墙与连廊均由程序网格生成。 [场景模型](../../../../src/shanghai-qiantan.ts)

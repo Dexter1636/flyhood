@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, ShapeGeometry,
-  SphereGeometry, Vector3,
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry,
+  Float32BufferAttribute, Mesh, MeshStandardMaterial, ShapeGeometry, SphereGeometry, Vector3,
 } from 'three';
 import { polygonShape, type Point, type Rings } from './map-shape';
 import { SceneMesh } from './scene-mesh';
@@ -58,6 +58,7 @@ function edgeSections(ring: readonly Point[], spacing: number) {
     const count = Math.max(1, Math.ceil(length / spacing));
     return Array.from({ length: count }, (_, index) => ({
       length,
+      edge: i,
       start: (x: number, y: number, depth: number): Point3 => [
         start[0] + dx * (index + x) / count + dz * depth / length, y,
         start[1] + dz * (index + x) / count - dx * depth / length,
@@ -372,14 +373,121 @@ function ellipse(x: number, z: number, major: number, minor: number, yaw: number
 
 const theatreYaw = 0.52;
 const theatreLobby = ellipse(-13, -73, 49, 30, theatreYaw);
+const theatreArcade = ellipse(-12.5, -73.5, 45.7, 26.7, theatreYaw);
 const theatreHall = ellipse(-14, -76, 43, 25.6, theatreYaw);
 const theatreCanopy = ellipse(-14, -76, 44, 26.5, theatreYaw);
-const hotelPodium = roundCorners(rectangularRing(-1, -17.8, 79, 33), 3);
+const hotelPodium = roundCorners([[-41, -2], [39, -2], [48, -8], [50, -18], [43, -25],
+  [34, -30], [23, -42], [-11, -47], [-39, -30]], 5.5);
 const hotelTower = roundCorners(rectangularRing(-1, -18, 63, 24), 1.4);
-const southGallery = [[-103, -17.9], [-49, -11.8], [-45.5, -33], [-101.7, -38.3]] as const;
-const theatreLink = [[-74, -126], [-66, -127], [-47, -91], [-54.8, -86.3]] as const;
-const theatrePlaza = [[-101, -34], [-49, -34], [-48, -50], [-63, -76], [-62, -104],
-  [-68, -123], [-82, -137], [-93, -119], [-92, -94], [-102, -62]] as const;
+const southGallery = roundCorners([[-103, -17.9], [-52, -11.8], [-41, -4], [-35, -29],
+  [-46, -32], [-77, -40], [-102, -38.3]], 3.8);
+const officePodium = roundCorners([[-140, -125], [-111, -134], [-101, -133], [-94, -121],
+  [-87, -109], [-83, -95], [-84, -80], [-88, -70], [-103, -67], [-125, -66]], 5);
+const theatrePlaza = [[-107, -29], [-41, -16], [-38, -44], [-56, -66], [-61, -97],
+  [-48, -122], [-65, -151], [-117, -158], [-131, -130], [-111, -94], [-109, -59]] as const;
+const plazaLevel = 5.65;
+const retailTerrace = 16.7;
+
+function ribbonOutline(path: readonly Point[], width: number): Point[] {
+  const sides = path.map(([x, z], index) => {
+    const before = path[Math.max(0, index - 1)]!;
+    const after = path[Math.min(path.length - 1, index + 1)]!;
+    const dx = after[0] - before[0], dz = after[1] - before[1];
+    const scale = width / (2 * Math.hypot(dx, dz));
+    return [[x - dz * scale, z + dx * scale], [x + dz * scale, z - dx * scale]] as const;
+  });
+  return [...sides.map(([left]) => left), ...sides.reverse().map(([, right]) => right)];
+}
+
+function deckOutline(points: readonly Point[], width: number): Point[] {
+  const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)));
+  const sections = Math.max(10, Math.ceil(curve.getLength() / 2.3));
+  return ribbonOutline(curve.getSpacedPoints(sections).map(({ x, z }) => [x, z]), width);
+}
+
+const northBridge = deckOutline([[-111, -130], [-100, -133], [-91, -133.7], [-81, -139]], 8.4);
+const courtyardStairs = { x: -91, z: -62, width: 4.7, run: 10.5 };
+const theatrePromenade = deckOutline([[-72, -129], [-68, -122], [-62, -113], [-56, -103],
+  [-59, -94], [-61, -81], [-57, -68], [-48, -56], [-32, -48], [-19, -37]], 6.1);
+const officeTerrace = deckOutline([[-98, -123], [-89, -110], [-83, -95], [-83, -81],
+  [-86, -72], [-91, -65], [courtyardStairs.x, courtyardStairs.z]], courtyardStairs.width);
+const linkPiers = [
+  [-102.5, -134.2, 1.15], [-94, -136.3, 1.1], [-66.5, -118, 0.9],
+  [-59.7, -104.5, 0.96], [-49, -59.5, 0.75], [-84, -93, 0.74],
+  [-86, -76, 0.74], [-89.4, -66, 0.74],
+] as const;
+
+function galleryGlass(glass: SceneMesh, color: number, ring: readonly Point[], bottom: number, top: number): void {
+  const vertices: number[] = [];
+  for (const { edge, start: at } of edgeSections(ring, Infinity)) {
+    if ((edge + 1) % (ring.length / 2) === 0) continue;
+    face(vertices, at(0, bottom, 0.04), at(1, bottom, 0.04), at(1, top, 0.04), at(0, top, 0.04));
+  }
+  panels(glass, color, vertices);
+}
+
+function withGalleryGlass(model: SceneMesh, glass: SceneMesh) {
+  const group = model.build();
+  const glazing = glass.build();
+  for (const mesh of glazing.children) {
+    if (mesh instanceof Mesh && mesh.material instanceof MeshStandardMaterial) {
+      mesh.material.transparent = true;
+      mesh.material.opacity = 0.37;
+      mesh.material.depthWrite = false;
+      mesh.material.side = DoubleSide;
+    }
+  }
+  group.add(glazing);
+  return group;
+}
+
+function guardedDeck(model: SceneMesh, glass: SceneMesh, outline: readonly Point[], level: number,
+  fascia: number): void {
+  slab(model, [outline], 0x536572, level - fascia, level);
+  roof(model, [outline], 0xa5aaa5, () => level + 0.018);
+  galleryGlass(glass, 0x95bdc6, outline, level + 0.12, level + 1.31);
+  for (const { edge, start: at } of edgeSections(outline, 2.7)) {
+    if ((edge + 1) % (outline.length / 2) === 0) continue;
+    beam(model, paleMetal, at(0, level + 0.12, 0.07), at(1, level + 0.12, 0.07), 0.1, 0.16);
+    beam(model, paleMetal, at(0, level + 1.31, 0.07), at(1, level + 1.31, 0.07), 0.13, 0.12);
+    beam(model, aluminium, at(0.5, level, 0.07), at(0.5, level + 1.31, 0.07), 0.11, 0.11);
+  }
+}
+
+function buildQiantanConnections(model: SceneMesh, glass: SceneMesh): void {
+  // The north entrance is under two glazed levels and an open roof walk.
+  for (const level of [plazaLevel, 11.15]) slab(model, [northBridge], 0x475663, level - 0.82, level);
+  guardedDeck(model, glass, northBridge, retailTerrace, 0.69);
+  galleryGlass(glass, 0x82afc5, northBridge, plazaLevel, retailTerrace - 0.69);
+  for (const { edge, start: at } of edgeSections(northBridge, 1.75)) {
+    if ((edge + 1) % (northBridge.length / 2) === 0) continue;
+    beam(model, 0x758a91, at(0.5, plazaLevel - 0.08, 0.15), at(0.5, retailTerrace, 0.15), 0.18, 0.18);
+    for (const y of [plazaLevel, 8.05, 11.15, 13.9, retailTerrace - 0.66]) {
+      beam(model, 0x829398, at(0, y, 0.15), at(1, y, 0.15), 0.12, 0.14);
+    }
+  }
+  // The theatre entrance bridge and the returns along both inner facades are open air.
+  for (const ring of [theatrePromenade, officeTerrace]) {
+    guardedDeck(model, glass, ring, plazaLevel, 0.76);
+  }
+  const { x, z, width, run } = courtyardStairs;
+  const steps = 31, tread = run / steps;
+  for (let i = 0; i < steps; i++) {
+    const y = plazaLevel * (steps - i) / steps;
+    model.box(limestone, [x, y / 2, z + (i + 0.5) * tread], [width, y, tread + 0.01]);
+  }
+  for (const side of [-1, 1]) {
+    const edge = x + side * (width / 2 - 0.14);
+    beam(model, paleMetal, [edge, plazaLevel + 1.05, z], [edge, 1.05, z + run], 0.11, 0.11);
+    for (let i = 0; i < 5; i++) {
+      const height = plazaLevel * (1 - i / 4);
+      beam(model, paleMetal, [edge, height, z + run * i / 4], [edge, height + 1.06, z + run * i / 4], 0.09, 0.09);
+    }
+  }
+  for (const [x, z, radius] of linkPiers) {
+    model.add(0x838e90, new CylinderGeometry(radius, radius, plazaLevel - 0.45, 12).translate(x, 2.6, z));
+  }
+}
 
 function glazedGallery(model: SceneMesh, ring: readonly Point[], base: number, top: number): void {
   slab(model, [ring], qiantan31Glass, base, top);
@@ -389,10 +497,47 @@ function glazedGallery(model: SceneMesh, ring: readonly Point[], base: number, t
   }
 }
 
+function plazaShops(model: SceneMesh, ring: readonly Point[], top: number): void {
+  slab(model, [ring], 0x495b62, -0.6, plazaLevel - 0.18);
+  slab(model, [ring], qiantan31Glass, plazaLevel - 0.18, top);
+  const shopfronts: number[] = [];
+  const windows: number[] = [];
+  const floors = [plazaLevel, 11.15, top].filter(y => y <= top);
+  for (const { start: at, bay, length } of edgeSections(ring, 2.8)) {
+    if (length < 0.35) continue;
+    face(shopfronts, at(1, 0.14, 0.13), at(0, 0.14, 0.13), at(0, 3.85, 0.13), at(1, 3.85, 0.13));
+    beam(model, 0xa8b9b9, at(0.03, 0.1, 0.23), at(0.03, top, 0.23), 0.14, 0.14);
+    beam(model, 0x899e9e, at(0, 4.25, 0.66), at(1, 4.25, 0.66), 1.33, 0.28);
+    for (const y of floors) {
+      beam(model, 0x60747d, at(0, y - 0.22, 0.18), at(1, y - 0.22, 0.18), 0.25, 0.57);
+      if (y > plazaLevel && bay % 3 !== 1) {
+        face(windows, at(0.92, y - 3.28, 0.135), at(0.08, y - 3.28, 0.135),
+          at(0.08, y - 0.76, 0.135), at(0.92, y - 0.76, 0.135));
+      }
+    }
+  }
+  panels(model, 0x687167, shopfronts);
+  panels(model, 0x789299, windows);
+}
+
 function createTheatre() {
   const model = new SceneMesh();
-  slab(model, [theatrePlaza], 0xa8a294, -0.65, 0.16);
-  slab(model, [theatreLobby], 0xa09682, -0.6, 5.4);
+  const glass = new SceneMesh();
+  slab(model, [theatrePlaza], 0xa9a69c, -0.65, 0.12);
+  for (const [color, width, path] of [
+    [0xbdb8ac, 1.5, [[-100, -147], [-99, -126], [-89, -114], [-80, -98], [-74, -78], [-75, -61], [-62, -47]]],
+    [0x938d80, 0.28, [[-102, -149], [-101, -126], [-91, -113], [-82, -95], [-76, -76], [-77, -60], [-67, -47]]],
+    [0xb8a679, 0.36, [[-93, -149], [-95, -128], [-86, -113], [-77, -95], [-72, -79], [-71, -61], [-59, -48]]],
+    [0xb8a679, 0.32, [[-98, -120], [-82, -119], [-65, -116], [-51, -113]]],
+  ] as const) {
+    roof(model, [ribbonOutline(path, width)], color, () => 0.134);
+  }
+  const lawn = ellipse(-1, -150, 22.5, 24.8, 0.31);
+  const lawnWalk = ellipse(-1, -150, 27, 30, 0.31);
+  slab(model, [lawnWalk], 0xc1bbae, -0.5, 0.12);
+  slab(model, [lawn], 0x778957, -0.45, 0.17);
+  slab(model, [theatreArcade], 0xa09682, -0.6, plazaLevel);
+  slab(model, [theatreLobby], 0x667580, 5.1, 5.4);
   slab(model, [theatreLobby], 0x677d88, 5.4, 23);
   slab(model, [theatreHall], qiantan31Glass, 23, 34.4);
   roof(model, [theatreLobby, theatreHall], 0x6d7b67, () => 23.04);
@@ -408,7 +553,7 @@ function createTheatre() {
   }
   // Tall arches are recessed visually into the stone arcade under the inner-plaza entrance.
   const glazing: number[] = [];
-  for (const [i, { start: at }] of edgeSections(theatreLobby, 3.2).entries()) {
+  for (const [i, { start: at }] of edgeSections(theatreArcade, 3.2).entries()) {
     if (i % 2 !== 0 || at(0.5, 0, 0)[0] > -31) continue;
     const bottom = at(0.05, 0.15, 0.15), right = at(1.95, 0.15, 0.15);
     face(glazing, right, bottom, at(0.05, 2.85, 0.15), at(1.95, 2.85, 0.15));
@@ -439,26 +584,79 @@ function createTheatre() {
     const span = 43.9 * Math.sqrt(1 - (v / 26.4) ** 2);
     beam(model, paleMetal, roofPoint(-span, v), roofPoint(span, v), 0.23, 0.24);
   }
-  glazedGallery(model, southGallery, -0.6, 9.8);
-  glazedGallery(model, theatreLink, 5.4, 10.3);
-  for (const [x, z] of [[-65, -112], [-73, -110.5]] as const) {
-    model.box(0x9c9b95, [x, 2.7, z], [0.75, 5.4, 0.75]);
-  }
-  for (const [x, z, a, b] of [[-76, -55, 7, 3], [-83, -83, 6.4, 3], [-85.5, -102, 4.5, 2.5]] as const) {
-    slab(model, [ellipse(x, z, a, b, -0.3)], 0x728554, 0.15, 0.52);
-    model.add(0x71854f, new SphereGeometry(2.4, 9, 6).translate(x, 3.8, z));
-    model.box(wood, [x, 1.1, z], [0.32, 2.2, 0.32]);
-  }
-  slab(model, [hotelPodium], 0x63747a, -0.6, 12.4);
+  plazaShops(model, officePodium, retailTerrace);
+  roof(model, [officePodium], 0xa2a698, () => retailTerrace + 0.02);
+  plazaShops(model, southGallery, 11.15);
+  roof(model, [southGallery], 0x868f86, () => 11.17);
+  plazaShops(model, hotelPodium, 12.4);
   roof(model, [hotelPodium, hotelTower], 0x778266, () => 12.44);
   glazedTower(model, hotelTower, 17, hotelHeight, false);
-  return model.build();
+  buildQiantanConnections(model, glass);
+  for (const [x, z, a, b] of [[-76, -50, 9, 4.8], [-68, -66, 6.7, 3.2],
+    [-108, -137, 4.1, 2.4], [-40, -157, 6.4, 3.1], [27, -133, 5.6, 3.1]] as const) {
+    slab(model, [ellipse(x, z, a, b, -0.3)], 0x778951, 0.13, 0.38);
+    for (const offset of [-0.4, 0.34]) {
+      const treeX = x + offset * a;
+      model.box(wood, [treeX, 1.65, z], [0.22, 3.3, 0.22]);
+      for (const [dx, y, dz, size, color] of [[-0.62, 4, 0, 1.18, 0x788e56], [0.55, 4.4, -0.3, 1.22, 0x6e8452],
+        [0.05, 5.22, 0.43, 1.1, 0x799057]] as const) {
+        model.add(color, new SphereGeometry(size, 8, 5).translate(treeX + dx, y, z + dz));
+      }
+    }
+  }
+  slab(model, [ellipse(-76.3, -83.1, 2.8, 2.1, -0.3)], 0x778951, 0.13, 0.38);
+  for (const offset of [-1.25, 0, 1.25]) {
+    model.add(0x71854f, new SphereGeometry(0.95, 9, 6).scale(1, 0.63, 0.95).translate(-76.3 + offset, 0.67, -83.1));
+  }
+  return withGalleryGlass(model, glass);
+}
+
+const retailRoundPavilion = ellipse(-1, -30, 9.7, 8.7, 0.16);
+const retailDrumTop = 20.1;
+const retailCanopy = [[-19.5, -10.8], [21.4, -13.8], [23.8, -3.8], [19.4, 1.8],
+  [-16.2, 4.45], [-20.5, 0.1]] as const;
+
+function retailRoofFrame(model: SceneMesh): void {
+  const frame = 0x424f58;
+  const ridge = ([x, z]: Point): Point3 => [x, 19.85 - 0.0017 * (x + 4) ** 2 - z * 0.018, z];
+  for (let i = 0; i < retailCanopy.length; i++) {
+    beam(model, frame, ridge(retailCanopy[i]!), ridge(retailCanopy[(i + 1) % retailCanopy.length]!), 0.32, 0.49);
+  }
+  const mix = (a: Point, b: Point, f: number): Point => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  // The street-facing shade is a curved, projecting steel grille with air below it.
+  for (const fraction of [0.11, 0.31, 0.5, 0.69, 0.88]) {
+    const post = mix(retailCanopy[0], retailCanopy[1], fraction);
+    beam(model, paleMetal, [post[0], retailTerrace, post[1]], ridge(post), 0.25, 0.25);
+  }
+  for (let i = 0; i <= 24; i++) {
+    const rear = mix(retailCanopy[0], retailCanopy[1], i / 24);
+    const front = mix(retailCanopy[4], retailCanopy[3], i / 24);
+    beam(model, frame, ridge(rear), ridge(front), 0.21, 0.24);
+    if (i > 0) {
+      const previousRear = mix(retailCanopy[0], retailCanopy[1], (i - 1) / 24);
+      const previousFront = mix(retailCanopy[4], retailCanopy[3], (i - 1) / 24);
+      for (const fraction of [0.22, 0.49, 0.75, 1]) {
+        beam(model, frame, ridge(mix(previousRear, previousFront, fraction)),
+          ridge(mix(rear, front, fraction)), 0.21, 0.22);
+      }
+    }
+  }
 }
 
 function createQiantanRetail({ rings }: LandmarkFootprint) {
   const model = new SceneMesh();
-  glazedGallery(model, rings[0]!, -0.6, 7.3);
-  glazedGallery(model, rings[0]!, 7.3, 13.5);
+  const retail = roundCorners(rings[0]!, 2.1);
+  plazaShops(model, retail, retailTerrace);
+  roof(model, [retail], 0x989f93, () => retailTerrace + 0.022);
+  const garden = roundCorners([[-11.5, -12], [13, -11], [15.5, -19], [11, -29], [-8, -29]], 2.1);
+  slab(model, [garden], 0x728051, retailTerrace, retailTerrace + 0.16);
+  slab(model, [retailRoundPavilion], 0x725949, retailTerrace, retailDrumTop);
+  roof(model, [retailRoundPavilion], 0xa98165, () => retailDrumTop + 0.02);
+  for (const { start: at } of edgeSections(retailRoundPavilion, 1.13)) {
+    beam(model, 0xb99579, at(0, retailDrumTop - 0.04, 0.13), at(1, retailDrumTop - 0.04, 0.13), 0.27, 0.26);
+    beam(model, 0xb99579, at(0.5, retailTerrace, 0.18), at(0.5, retailDrumTop, 0.18), 0.17, 0.27);
+  }
+  retailRoofFrame(model);
   return model.build();
 }
 
@@ -567,18 +765,39 @@ function createCampusPavilion({ rings }: LandmarkFootprint) {
   return model.build();
 }
 
-export function qiantanComplexPrisms(id: string): readonly { rings: Rings; base: number; roof: number }[] | undefined {
+export function qiantanComplexPrisms(id: string, footprint: LandmarkFootprint):
+readonly { rings: Rings; base: number; roof: number }[] | undefined {
   if (id === 'qiantan-nyu') {
     return campusVolumes.map(({ outline, base, top }) => ({ rings: [campusRing(outline)], base: Math.max(0, base), roof: top }));
   }
   if (id === 'qiantan-31-theatre') {
+    const { x, z, width, run } = courtyardStairs;
     return [
-      { rings: [theatreLobby], base: 0, roof: 23 },
+      { rings: [theatreArcade], base: 0, roof: 5.1 },
+      { rings: [theatreLobby], base: 5.1, roof: 23 },
       { rings: [theatreHall], base: 23, roof: theatreCrown },
       { rings: [hotelPodium], base: 0, roof: 12.4 },
       { rings: [hotelTower], base: 12.4, roof: hotelHeight },
-      { rings: [southGallery], base: 0, roof: 9.8 },
-      { rings: [theatreLink], base: 5.4, roof: 10.3 },
+      { rings: [officePodium], base: 0, roof: retailTerrace },
+      { rings: [southGallery], base: 0, roof: 11.15 },
+      { rings: [northBridge], base: plazaLevel - 0.82, roof: retailTerrace + 1.31 },
+      ...[theatrePromenade, officeTerrace].map(ring => ({
+        rings: [ring], base: plazaLevel - 0.76, roof: plazaLevel + 1.31,
+      })),
+      ...linkPiers.map(([x, z, radius]) => ({
+        rings: [rectangularRing(x, z, radius * 1.65, radius * 1.65)], base: 0, roof: plazaLevel - 0.45,
+      })),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        rings: [rectangularRing(x, z + (i + 0.5) * run / 5, width, run / 5)],
+        base: 0, roof: plazaLevel * (1 - i / 5),
+      })),
+    ];
+  }
+  if (id === 'qiantan-31-retail') {
+    return [
+      { rings: [roundCorners(footprint.rings[0]!, 2.1)], base: 0, roof: retailTerrace },
+      { rings: [retailRoundPavilion], base: retailTerrace, roof: retailDrumTop },
+      { rings: [retailCanopy], base: 18.35, roof: 20.35 },
     ];
   }
   return undefined;
@@ -614,7 +833,6 @@ export const qiantanLandmarks = {
 
 export const qiantanObstacleHeights = {
   'qiantan-shun-tak': shunTakHeight,
-  'qiantan-31-retail': 13.5,
   'qiantan-nyu-pavilion': 4.5,
   'qiantan-centre': 280,
   'qiantan-shangri-la': 108,
@@ -631,4 +849,4 @@ export const qiantanObstacleHeights = {
   'qiantan-crystal-east': crystalProfiles['qiantan-crystal-east'][0],
   'qiantan-crystal-south-east': crystalProfiles['qiantan-crystal-south-east'][0],
   'qiantan-crystal-south-west': crystalProfiles['qiantan-crystal-south-west'][0],
-} satisfies Record<Exclude<keyof typeof qiantanLandmarks, 'qiantan-nyu' | 'qiantan-31-theatre'>, number>;
+} satisfies Record<Exclude<keyof typeof qiantanLandmarks, 'qiantan-nyu' | 'qiantan-31-theatre' | 'qiantan-31-retail'>, number>;

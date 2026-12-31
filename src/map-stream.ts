@@ -246,7 +246,7 @@ function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
     const elevation = terrain?.height(x, z) ?? 0;
     const wallHeight = landmarkObstacleHeights[key] ?? 8;
     const walls = key === 'shanghai-south-station' ? southstationGroundFootprints(footprint) : [footprint.rings];
-    const pieces = qiantanComplexPrisms(key) ?? walls.map(rings => ({ rings, base: 0, roof: wallHeight }));
+    const pieces = qiantanComplexPrisms(key, footprint) ?? walls.map(rings => ({ rings, base: 0, roof: wallHeight }));
     for (const piece of pieces) {
       const rings = piece.rings.map(ring => ring.map(([px, pz]) =>
         [x + px * cos + pz * sin, z - px * sin + pz * cos] as const));

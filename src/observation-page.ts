@@ -92,6 +92,11 @@ export async function startObservation(): Promise<void> {
     active = undefined;
     fixedView = true;
     controls.enabled = true;
+    const closeUp = 'closeUp' in preset && preset.closeUp;
+    controls.minDistance = closeUp ? 8 : 210;
+    controls.maxPolarAngle = Math.PI * (closeUp ? 0.62 : 0.47);
+    camera.near = closeUp ? 0.65 : 5;
+    camera.updateProjectionMatrix();
     camera.position.set(preset.eye[0], preset.eye[1], preset.eye[2]);
     controls.target.set(preset.focus[0], preset.focus[1], preset.focus[2]);
     controls.update();
@@ -104,6 +109,10 @@ export async function startObservation(): Promise<void> {
     active = { path };
     fixedView = false;
     controls.enabled = false;
+    controls.minDistance = 210;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    camera.near = 5;
+    camera.updateProjectionMatrix();
     path.move(camera.position, 0);
     path.aim(controls.target, camera.position, 0);
     controls.update();

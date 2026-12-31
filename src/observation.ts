@@ -40,6 +40,8 @@ export const presets = [
   { eye: [-1770, 88, 9120], focus: [-1975, 22, 9246] },
   { eye: [-2448, 89, 9604], focus: [-2310, 17, 9422] },
   { eye: [-2320, 118, 9462], focus: [-2328, 10, 9418] },
+  { eye: [-1907, 113, 9120], focus: [-2028, 20, 9207] },
+  { eye: [-2027.26, 7.15, 9225.8], focus: [-2035, 12, 9173], closeUp: true },
 ] as const;
 
 export const routes = {

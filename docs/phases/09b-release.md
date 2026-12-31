@@ -130,6 +130,20 @@ python3 tools/offline/build.py v0.1.2-qiantan-local
 node tools/browser/offline-release.mjs output/releases/Flyhood-v0.1.2-qiantan-local-offline.html --chrome
 ```
 
+## 前滩 31 街区连廊
+
+- 以 2026 年三周年活动实拍、设计方外景和卫星影像复核建筑之间的关系。补建信德中心至北侧商业楼的双层玻璃连廊与屋顶步道，恢复商业楼至剧场的二层露天桥，将剧场侧弧形步道接到雅辰酒店裙房。重做沿广场的办公裙房、降至首层的楼梯、商业楼格栅雨篷与圆形木色格栅体。桥下保留地面出入口。桥宽、标高及部分接点属影像估算。 [资料和建模依据](evidence/09b/qiantan-sources.md#前滩-31-街区连廊复核)
+- 「地标观景」新增「前滩31 · 街区俯瞰」和「前滩31 · 广场与连廊」。Mac Chrome 159 核对新机位、演艺中心与上纽大原机位，以及街区五处接地。碰撞核查覆盖五个建筑接点、八根桥柱和四处桥下净空。以 1080p、1× 外部视角从街区东侧飞向上纽大，飞行约 16.47 秒，P95 帧时间 17.7 ms，有 4 帧超过 50 ms，无瓦片等待、页面错误或外部请求。对照图上排左为改造前、右为改造后，下排为新广场机位。 [观景对照](evidence/09b/qiantan-block-comparison.jpg) · [复验证据](evidence/09b/qiantan-block.json)
+- 类型检查、生产构建、40 项 TypeScript 测试和 34 项地图测试通过。全图沿用原瓦片，校验 2,542 块瓦片及 4,981 条地形接缝。待负责人试飞。
+
+在生产预览回放观景，在开发预览核查足迹和飞行。
+
+```sh
+playwright-cli --session flyhood-qiantan-production-verify run-code --filename tools/browser/qiantan-links.js
+playwright-cli --session flyhood-qiantan-geometry run-code --filename tools/browser/qiantan-links-geometry.js
+playwright-cli --session flyhood-qiantan-geometry run-code --filename tools/browser/qiantan-flight.js
+```
+
 ## 虹桥良华购物广场与新虹公共建筑
 
 - 良华广场东、西楼分列申滨路两侧。西楼增加弧形立面、带绿化的屋顶退台及两座圆端楼，东楼拆分临街裙房和南北屋顶体量，补采光顶。两座跨街连廊接到两楼。新虹体育中心、新虹图书馆及一栋独立配套楼也按各自轮廓建模。图书馆修正外墙足迹后留出院子，接入两段服务路及 23 株代表性树冠。该组建筑随普通上海瓦片加载。 [影像、估算与机位](evidence/09b/lianghua-sources.md)
