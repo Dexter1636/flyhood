@@ -25,6 +25,9 @@ async page => {
     ['museum', '41', '-1_-1'],
     ['green', '42', '0_-1'],
     ['bfc', '43', '-1_0'],
+    ['podium-banks', '44', '-1_-1'],
+    ['podium-towers', '45', '0_0'],
+    ['podium-bund', '46', '-1_0'],
   ]) {
     if (id) await select.selectOption(id);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

@@ -17,7 +17,9 @@ const profiles = {
   'sky-home':     [0x687d83, 0xd0c4aa, 0xa09e91, 5.6, 0.96, 0.88],
   'sky-museum':   [0xd3cdb8, 0xa7b0a9, 0xa0a59a, 10, 0.97, 0.68],
   'sky-bronze':   [0x4d4d48, 0xb58b5c, 0x827564, 4.4, 0.97, 0.77],
-  'sky-podium':   [0x728891, 0xb4b6aa, 0x9b9f96, 5.5, 0.91, 0.82],
+  'sky-podium':   [0x747f82, 0xb8b9ac, 0x8b9595, 5.5, 0.90, 0.82],
+  'sky-podium-retail': [0x8c8275, 0xd1c7ae, 0xa49e8e, 7.0, 0.87, 0.79],
+  'sky-podium-stone':  [0xa29681, 0xd1c4ab, 0x8e897d, 4.4, 0.92, 0.80],
   'sky-pavilion': [0x526c65, 0x98a098, 0x52625b, 3.8, 0.84, 0.77],
 } as const;
 
@@ -68,7 +70,10 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
   const [glass, trim, roof, pitch] = profiles[finish];
   const model = new VertexColorMesh();
   const isTall = height >= 55;
-  const railGlass = finish === 'sky-banded' || finish === 'sky-podium' || finish === 'sky-home';
+  const podium = finish === 'sky-podium' || finish === 'sky-podium-retail' || finish === 'sky-podium-stone';
+  const retail = finish === 'sky-podium-retail';
+  const stone = finish === 'sky-podium-stone';
+  const railGlass = finish === 'sky-banded' || finish === 'sky-home';
   const softRib = new Color(trim).lerp(new Color(glass), railGlass ? 0.25 : 0.56).getHex();
   const shade = new Color(glass).multiplyScalar(0.78).getHex();
   for (const [section, volume] of skylineVolumes(rings, height, base, finish).entries()) {
@@ -106,6 +111,33 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
           continue;
         }
         const spacing = length / bays;
+        if (podium && section === 0) {
+          // Low wings need a visible ground floor and a separate roof edge at low approach angles.
+          const floors = Math.max(1, Math.round(h / (retail ? 5.3 : 4.4)));
+          const floorRise = h / floors;
+          const plinth = Math.min(0.65, floorRise * 0.22);
+          strip(roof, length / 2, 0, length, plinth, 0.23);
+          for (let floor = 0; floor < floors; floor++) {
+            const level = floor * floorRise;
+            const sill = floor === 0 ? plinth + 0.14 : Math.min(0.70, floorRise * 0.19);
+            for (let bay = 0; bay < bays; bay++) {
+              const center = spacing * (bay + 0.5);
+              const glazing = stone ? 0x56646a : retail && bay % 3 === 2 ? 0x607b85 : 0x466673;
+              strip(glazing, center, level + sill, spacing * (stone ? 0.59 : 0.79),
+                (floorRise - sill) * (floor === 0 ? 0.85 : 0.74), 0.18);
+              if (!stone && (retail || floor === 0)) {
+                strip(softRib, center, level + sill, Math.min(0.16, spacing * 0.05),
+                  (floorRise - sill) * (floor === 0 ? 0.85 : 0.74), 0.26);
+              }
+            }
+            if (floor > 0) strip(trim, length / 2, level - 0.13, length, retail ? 0.47 : 0.28, 0.31);
+          }
+          strip(trim, length / 2, h - Math.min(0.8, floorRise * 0.2), length, Math.min(0.8, floorRise * 0.2), 0.5);
+          if (retail && length > 20 && floors > 1) {
+            strip(0xb0b8b3, length / 2, floorRise * 0.90, length * 0.52, 0.30, 2.7);
+          }
+          continue;
+        }
         for (let bay = 0; bay < bays; bay++) {
           const position = (bay + 0.5) * spacing;
           if (finish === 'sky-museum') continue;
@@ -116,8 +148,6 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
               .rotateY(angle).translate((x + endX) / 2, volume.base, (z + endZ) / 2));
           } else if (finish === 'sky-pavilion') {
             strip(0x839692, position, h * 0.20, spacing * 0.80, h * 0.44, 0.18);
-          } else if (finish === 'sky-podium') {
-            strip(trim, position, h * 0.07, spacing * 0.24, h * 0.78, 0.42);
           } else {
             const isStone = finish === 'sky-home' || finish === 'sky-mansard' || finish === 'sky-hotel';
             const rib = isStone ? spacing * 0.17 : Math.min(0.49, spacing * 0.12);
@@ -131,7 +161,7 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
           const interval = railGlass ? (isTall ? 7.2 : 5.4) : (isTall ? 11.2 : 5.8);
           for (let level = interval; level < h - 1; level += interval) {
             strip(railGlass ? trim : softRib, length / 2, level, length,
-              finish === 'sky-home' || finish === 'sky-podium' ? 0.85 : 0.34, railGlass ? 0.42 : 0.29);
+              finish === 'sky-home' ? 0.85 : 0.34, railGlass ? 0.42 : 0.29);
           }
           if (isTall && length > 8) {
             for (const level of [0.12, 0.53, 0.90]) {

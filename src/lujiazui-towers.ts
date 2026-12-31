@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry,
   Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Path, Shape, Vector2,
 } from 'three';
+import { VertexColorMesh } from './scene-mesh.ts';
 
 export function createShanghaiTower(): Mesh {
   const section = new Shape();
@@ -12,30 +13,39 @@ export function createShanghaiTower(): Mesh {
 
   const points = section.getSpacedPoints(36).slice(0, -1);
   const sides = points.length;
-  const floors = 48;
+  const lobbyBands = [0.65, 4.4, 8.8, 13.2, 17.6, 21.8];
+  const lobbyLevels = [0, ...lobbyBands.flatMap(top => [top - 0.38, top - 0.30, top, top + 0.08])];
+  const towerLevels = Array.from({ length: 47 }, (_, floor) => (floor + 2) * 632 / 48);
+  const levels = [...lobbyLevels, ...towerLevels];
   const positions: number[] = [];
   const colors: number[] = [];
   const triangles: number[] = [];
   const glass = new Color(0x739da9);
   const lightGlass = new Color(0xb0c5c6);
+  const lobbyGlass = new Color(0x4b747f);
+  const lobbyTrim = new Color(0xb0bfbd);
 
-  for (let floor = 0; floor <= floors; floor++) {
-    const t = floor / floors;
+  for (const [floor, height] of levels.entries()) {
+    const t = height / 632;
+    const lobby = floor < lobbyLevels.length;
     const radius = 47 * (1 - 0.39 * t);
     const rotation = Math.PI / 8 - (2 * Math.PI / 3) * t;
     const crown = Math.max(0, (t - 0.94) / 0.06);
     for (const [side, point] of points.entries()) {
       const x = radius * (point.x * Math.cos(rotation) - point.y * Math.sin(rotation));
       const z = radius * (point.x * Math.sin(rotation) + point.y * Math.cos(rotation));
-      positions.push(x, 632 * t - crown * (point.y + 1) * 13, z);
+      positions.push(x, height - crown * (point.y + 1) * 13, z);
 
       // A pale strip follows the rotating skin. The wider cross bands suggest mechanical floors.
       const seam = side === 0 || side === 1 || side === sides - 1;
-      const belt = floor % 6 === 0;
-      const color = glass.clone().lerp(lightGlass, seam ? 0.68 : belt ? 0.34 : 0.08);
+      const belt = (floor - lobbyLevels.length + 2) % 6 === 0;
+      const lintel = floor % 4 === 2 || floor % 4 === 3;
+      const color = lobby
+        ? lobbyGlass.clone().lerp(lobbyTrim, lintel ? 0.82 : side % 3 === 0 ? 0.35 : 0.07)
+        : glass.clone().lerp(lightGlass, seam ? 0.68 : belt ? 0.34 : 0.08);
       colors.push(color.r, color.g, color.b);
 
-      if (floor < floors) {
+      if (floor < levels.length - 1) {
         const bottom = floor * sides + side;
         const next = floor * sides + (side + 1) % sides;
         triangles.push(bottom, bottom + sides, next, next, bottom + sides, next + sides);
@@ -45,8 +55,9 @@ export function createShanghaiTower(): Mesh {
   const cap = positions.length / 3;
   positions.push(0, 619, 0);
   colors.push(lightGlass.r, lightGlass.g, lightGlass.b);
+  const roof = (levels.length - 1) * sides;
   for (let side = 0; side < sides; side++) {
-    triangles.push(cap, floors * sides + (side + 1) % sides, floors * sides + side);
+    triangles.push(cap, roof + (side + 1) % sides, roof + side);
   }
 
   const geometry = new BufferGeometry();
@@ -103,7 +114,18 @@ export function createJinMao(): Group {
     tower.add(mesh);
   }
 
-  box(77, 0, 15, stone);
+  box(77, 0, 0.75, stone);
+  box(75.8, 0.75, 13.6, glazing);
+  box(77, 13.6, 15, stone);
+  const facade = new VertexColorMesh();
+  for (let side = 0; side < 4; side++) {
+    const angle = side * Math.PI / 2;
+    for (let bay = -5; bay <= 5; bay++) {
+      facade.add(0xb1a28b, new BoxGeometry(1.35, 12.85, 1.1).translate(bay * 7.1, 7.175, 37.94).rotateY(angle));
+    }
+    facade.add(0xb1a28b, new BoxGeometry(75.8, 0.52, 0.58).translate(0, 6.1, 38).rotateY(angle));
+  }
+  tower.add(new Mesh(facade.build(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })));
   let bottom = 0;
   for (const [top, width] of tiers) {
     box(width, bottom, top, glazing);

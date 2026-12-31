@@ -365,6 +365,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     landmark_id = landmark_ways.get(key) if include_surface and kind == "way" else None
                     if landmark_id:
                         landmarks[landmark_id] = points([projected.centroid.coords[0]])[0]
+                        if feature_id in building_grades:
+                            grade_footprints[feature_id] = projected
                         continue
                     cut = podium_cuts.get(feature_id)
                     if cut is not None:
@@ -411,7 +413,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     if cut is not None:
                         tone = len(layers[layer]) % 4
                         if feature_id in building_grades:
-                            grade_footprints[feature_id] = remaining
+                            # Pad the whole site so the podium and the towers cut from it share one datum.
+                            grade_footprints[feature_id] = projected
                         tower_buildings.extend({"rings": packed_polygon(part), "tone": tone, **attributes}
                                                for part in podium_parts)
                         # Reserve the original palette slots even if the cut splits the podium.

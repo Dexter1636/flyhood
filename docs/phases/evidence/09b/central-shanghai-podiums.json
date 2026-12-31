@@ -1,0 +1,244 @@
+{
+  "map": {
+    "tiles": 2542,
+    "packageBytes": 34827562,
+    "seamsChecked": 4981,
+    "changedTiles": [
+      "-1_-1",
+      "-1_0",
+      "-1_1",
+      "-2_-1",
+      "-2_0",
+      "-2_1",
+      "-3_0",
+      "-4_0",
+      "-4_2",
+      "-6_2",
+      "0_-1",
+      "0_-2",
+      "0_0",
+      "0_1",
+      "1_0"
+    ]
+  },
+  "grounding": {
+    "method": "Outline and courtyard edge samples at no more than 2 m intervals; compared to the game terrain triangles and the rendered wall base.",
+    "baseline": {
+      "skylineParts": 125,
+      "podiumProfiles": {
+        "sky-podium": 9
+      },
+      "facadesBuriedAtLeast2Metres": 50,
+      "worstBurialMetres": 7.64
+    },
+    "updated": {
+      "skylineParts": 160,
+      "podiumProfiles": {
+        "sky-podium-stone": 4,
+        "sky-podium-retail": 10,
+        "sky-podium": 25
+      },
+      "facadesBuriedAtLeast2Metres": 0,
+      "worstBurialMetres": 1.9
+    },
+    "gradedFootprints": 107,
+    "referenceGradesDm": {
+      "42": 17,
+      "52": 61,
+      "54": 29
+    }
+  },
+  "browser": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "viewport": [
+      1440,
+      900
+    ],
+    "initialGeometries": 239,
+    "resetGeometries": 239,
+    "views": [
+      {
+        "name": "skyline",
+        "geometries": 239,
+        "textures": 1
+      },
+      {
+        "name": "bund",
+        "geometries": 353,
+        "textures": 1
+      },
+      {
+        "name": "east",
+        "geometries": 350,
+        "textures": 1
+      },
+      {
+        "name": "museum",
+        "geometries": 351,
+        "textures": 1
+      },
+      {
+        "name": "green",
+        "geometries": 352,
+        "textures": 1
+      },
+      {
+        "name": "bfc",
+        "geometries": 371,
+        "textures": 1
+      },
+      {
+        "name": "podium-banks",
+        "geometries": 369,
+        "textures": 1
+      },
+      {
+        "name": "podium-towers",
+        "geometries": 363,
+        "textures": 1
+      },
+      {
+        "name": "podium-bund",
+        "geometries": 368,
+        "textures": 1
+      }
+    ],
+    "routes": [
+      {
+        "route": "bund-waterfront",
+        "startedMs": 1872.9,
+        "endedMs": 21439.6,
+        "frames": 1174,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 17.300000000000182,
+        "maxMs": 17.799999999999272,
+        "over50Ms": 0,
+        "maxDrawCalls": 180,
+        "maxTriangles": 528156,
+        "uncoveredFrames": 0,
+        "peakTiles": 40
+      },
+      {
+        "route": "lujiazui-waterfront",
+        "startedMs": 21472.9,
+        "endedMs": 54206.3,
+        "frames": 1964,
+        "p50Ms": 16.69999999999709,
+        "p95Ms": 17.400000000001455,
+        "maxMs": 17.799999999999272,
+        "over50Ms": 0,
+        "maxDrawCalls": 184,
+        "maxTriangles": 749639,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "flight": {
+      "birth": [
+        465,
+        345,
+        1725
+      ],
+      "position": [
+        -789.1291894609454,
+        322.45708924541566,
+        -1.160742309206416
+      ],
+      "rate": 10,
+      "steps": 3002,
+      "tiles": 40
+    },
+    "errors": [],
+    "external": []
+  },
+  "tests": {
+    "typecheck": "passed",
+    "typescript": 42,
+    "python": 37,
+    "productionBuild": "passed"
+  },
+  "impact": {
+    "cases": [
+      {
+        "scene": "普通高楼",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          489.88902789660165,
+          184.99584522982633,
+          -32
+        ],
+        "pausedAtStep": 70,
+        "retry": "airborne"
+      },
+      {
+        "scene": "上海中心",
+        "rate": 10,
+        "cause": "obstacle",
+        "position": [
+          87.3768409207726,
+          344.9309340514901,
+          51
+        ],
+        "pausedAtStep": 151,
+        "retry": "airborne"
+      },
+      {
+        "scene": "安全飞越",
+        "phase": "airborne",
+        "position": [
+          197.29555005705623,
+          659.6233214616893,
+          51
+        ],
+        "rate": 10
+      },
+      {
+        "scene": "虹桥塔台",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          -15169.6618038531,
+          39.00144501632377,
+          4143.5
+        ],
+        "pausedAtStep": 30,
+        "retry": "airborne"
+      },
+      {
+        "scene": "黄浦江触水",
+        "rate": 1,
+        "cause": "water",
+        "position": [
+          600.9086531792526,
+          1.18,
+          1725
+        ],
+        "pausedAtStep": 177,
+        "retry": "airborne"
+      },
+      {
+        "scene": "虹桥跑道重着陆",
+        "rate": 1,
+        "cause": "hard-landing",
+        "position": [
+          -15609.257687374327,
+          4.18,
+          5510.1689632019425
+        ],
+        "pausedAtStep": 16,
+        "retry": "airborne"
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "offline": {
+    "browser": "159.0.8154.113",
+    "homeMs": 185,
+    "flightMs": 1647,
+    "exportedMapBytes": 35859205,
+    "external": [],
+    "errors": []
+  }
+}

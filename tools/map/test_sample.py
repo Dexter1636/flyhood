@@ -49,21 +49,29 @@ class SampleTests(unittest.TestCase):
                 ET.SubElement(way, "nd", ref=str(ref))
             for name, value in properties.items():
                 ET.SubElement(way, "tag", k=name, v=value)
-        visuals = {"buildingParts": {"way/102": "way/101"}, "buildingReplacements": {}, "elevatedWays": {}}
+        visuals = {"buildingParts": {"way/102": "way/101"}, "buildingGradesDm": {"way/101": 52},
+                   "buildingReplacements": {}, "elevatedWays": {}}
         with TemporaryDirectory() as folder:
             source = Path(folder) / "parts.osm"
             ET.ElementTree(osm).write(source)
             layers, _, _ = extract([source], (-1, -1, 5, 5), True, project=lambda x, z: (x, z), visuals=visuals)
+            visual_landmark, _, _ = extract(
+                [source], (-1, -1, 5, 5), True, project=lambda x, z: (x, z),
+                landmark_ways={101: "tower"}, visuals=visuals | {"buildingParts": {}},
+            )
             visuals["buildingReplacements"]["way/102"] = "tower"
             remodeled, _, landmarks = extract([source], (-1, -1, 5, 5), True,
                                               project=lambda x, z: (x, z), visuals=visuals)
             visuals["buildingReplacements"]["way/101"] = "podium"
+            del visuals["buildingGradesDm"]["way/101"]
             complex_layers, _, complex_landmarks = extract([source], (-1, -1, 5, 5), True,
                                                            project=lambda x, z: (x, z), visuals=visuals)
         neighbor, podium, tower = [building for building in layers["buildings"] if not building.get("replaced")]
         self.assertEqual(neighbor["height"], 5)
         self.assertEqual((podium["height"], tower["height"], tower["source"]), (20, 100, "tag"))
         self.assertEqual(Polygon(podium["rings"][0], podium["rings"][1:]).intersection(Polygon(tower["rings"][0])).area, 0)
+        self.assertTrue(layers["buildingGradeFootprints"]["way/101"].equals(Polygon([(0, 0), (4, 0), (4, 4), (0, 4)])))
+        self.assertTrue(visual_landmark["buildingGradeFootprints"]["way/101"].equals(layers["buildingGradeFootprints"]["way/101"]))
         self.assertEqual(landmarks["tower"], [1.5, 1.5])
         self.assertEqual(remodeled["buildings"][:-1], layers["buildings"][:-1])
         self.assertEqual(remodeled["buildings"][-1], {"replaced": True})
