@@ -6,9 +6,10 @@ import { pearlLattice, towerGlazing } from './tower-glazing.ts';
 
 export function createOrientalPearl(): Group {
   const tower = new Group();
-  const concrete = 0xbab5a6, trim = 0xb7b2aa, steel = 0x969ca0, dark = 0x59656b, red = 0xad4e64;
+  const concrete = 0xa8aaad, trim = 0xbec4ca, steel = 0x929ea9, dark = 0x42515e;
+  const rose = 0xae4879;
   const structure = new VertexColorMesh();
-  const glass = new MeshStandardMaterial({ vertexColors: true, roughness: 0.43, map: pearlLattice() });
+  const glass = new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, map: pearlLattice() });
 
   function drum(y: number, height: number, radius: number, finish: number, topRadius = radius, sides = 32) {
     structure.add(finish, new CylinderGeometry(topRadius, radius, height, sides).translate(0, y, 0));
@@ -22,18 +23,22 @@ export function createOrientalPearl(): Group {
       .applyMatrix4(new Matrix4().makeRotationFromQuaternion(rotation)).translate(middle.x, middle.y, middle.z));
   }
 
-  function sphere(y: number, radius: number, bands: readonly (readonly [number, number, number])[], panels: number) {
+  function sphere(y: number, radius: number, panels: number, glassRange: readonly [number, number],
+    bands: readonly (readonly [number, number, number])[]) {
     const geometry = new SphereGeometry(radius, 48, 28);
     const vertices = geometry.getAttribute('position');
     const uv = geometry.getAttribute('uv');
     const colors: number[] = [];
-    const cladding = new Color(0x96999c), pink = new Color(red), reflection = new Color(0xcc8c99);
+    const cladding = new Color(0xafb8c2), pink = new Color(rose), reflection = new Color(0xc66c98);
+    const [glassBottom, glassTop] = glassRange;
     for (let index = 0; index < vertices.count; index++) {
       const latitude = vertices.getY(index) / radius;
-      const chrome = Math.max(0, (Math.abs(latitude) - 0.4) * 3.1);
+      // Each globe has its own latitude limits for the rose glazing and silver shell.
+      const distanceOutsideGlass = Math.max(glassBottom - latitude, latitude - glassTop, 0);
+      const silver = Math.min(1, distanceOutsideGlass / 0.1);
       const angle = 2 * Math.PI * uv.getX(index);
-      const shell = pink.clone().lerp(reflection, 0.16 + 0.13 * Math.cos(angle * 3));
-      shell.lerp(cladding, Math.min(1, chrome)).multiplyScalar(1 - 0.09 * latitude);
+      const shell = pink.clone().lerp(reflection, 0.23 + 0.10 * Math.cos(angle * 3));
+      shell.lerp(cladding, silver);
       colors.push(shell.r, shell.g, shell.b);
       uv.setXY(index, uv.getX(index) * panels, uv.getY(index) * panels / 1.5);
     }
@@ -70,18 +75,18 @@ export function createOrientalPearl(): Group {
     column(foot, foot.clone().setY(4.4), 7.2, 6.3);
   }
 
-  sphere(93, 25, [[-1.2, 2.6, dark], [0.3, 0.56, trim], [10, 0.55, steel], [-11, 0.66, steel]], 17);
+  sphere(93, 25, 17, [-0.30, 0.37], [[-1.2, 2.6, dark], [0.3, 0.56, trim], [11, 0.55, steel], [-10.5, 0.66, steel]]);
   for (const y of [123, 145, 168, 192, 215, 237]) {
     drum(y - 2, 3.2, 3.4, dark, 7.2, 18);
-    drum(y, 2.5, 7.2, red, 7.2, 24);
+    drum(y, 2.5, 7.2, rose, 7.2, 24);
     drum(y + 1.46, 0.55, 7.35, trim, 7, 24);
   }
-  sphere(275, 22.5, [[-11.4, 2.3, dark], [-12.8, 0.55, trim], [10.8, 0.65, steel]], 16);
+  sphere(275, 22.5, 16, [-0.42, 0.88], [[-11.4, 2.3, dark], [-12.8, 0.55, trim], [-9.8, 0.9, trim], [18.6, 0.65, steel]]);
 
   drum(308, 27, 6.7, concrete, 4.35, 18);
   drum(332, 23, 4.65, dark, 4.1, 16);
   for (const y of [321, 328, 336, 343]) drum(y, 0.88, 4.95, steel, 4.8, 20);
-  sphere(352, 8, [[0, 1.55, dark], [1.15, 0.55, trim]], 9);
+  sphere(352, 8, 9, [-0.27, 0.22], [[1.75, 1.4, dark], [2.62, 0.38, steel]]);
   drum(361, 6, 4.2, steel, 3.1, 16);
   for (let low = 364; low < 468; low += 8) {
     const high = Math.min(468, low + 8);
@@ -90,13 +95,14 @@ export function createOrientalPearl(): Group {
       if (height < 433) return 1.62 - (height - 400) * 0.012;
       return 0.86 - (height - 433) * 0.013;
     };
-    drum((low + high) / 2, high - low, radius(low), low % 16 === 4 ? red : trim, radius(high - 0.001), 12);
+    const finish = low >= 436 ? trim : low % 16 === 4 ? 0x786b6c : 0x68717a;
+    drum((low + high) / 2, high - low, radius(low), finish, radius(high - 0.001), 12);
   }
   for (const [y, radius] of [[364, 4.5], [399.5, 2.85], [432.5, 1.8], [452, 1.1]] as const) {
     structure.add(steel, new CylinderGeometry(radius, radius * 0.8, 1.25, 16).translate(0, y, 0));
     for (let i = 0; i < 4; i++) {
       const angle = i * Math.PI / 2;
-      structure.add(red, new BoxGeometry(0.38, 0.48, 0.38)
+      structure.add(0xb04b50, new BoxGeometry(0.38, 0.48, 0.38)
         .translate(radius * Math.sin(angle), y + 0.85, radius * Math.cos(angle)));
     }
   }

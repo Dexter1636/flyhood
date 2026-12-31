@@ -43,6 +43,7 @@ out geom;
 - 东方明珠由项目用 Three.js 基本几何原创搭建，位置从 OSM way 40778038 的轮廓质心取得。模型参考公开总高 468 米，部件尺寸为近似值。场景使用系统字体和程序化材质。 [东方明珠条目](https://en.wikipedia.org/wiki/Oriental_Pearl_Tower)
 - 上海中心大厦、上海环球金融中心和金茂大厦用原创几何近似外形和朝向。位置取 OSM way 165792123、10691100、376075961 的轮廓质心，总高分别采用这些要素所记录的 632、492 和 420.5 米。 [锚点与输入校验值](phases/evidence/01a/map.json)
 - 09B 精修沿用四座地标的 OSM 锚点与总高。东方明珠的球体分色、斜撑和小球布局参考 Wikimedia Commons 外景照。三座高楼的幕墙和塔冠参考 Gensler、KPF 和 SOM 的项目说明与外景照片。照片用于本地参考。发布模型和纹理由代码生成，细部比例、颜色及幕墙分格为观景估算。 [东方明珠实拍](https://commons.wikimedia.org/wiki/File:Oriental_Pearl_Tower_2012.jpg) · [上海中心](https://www.gensler.com/projects/shanghai-tower) · [环球金融中心](https://www.kpf.com/project/shanghai-world-financial-center) · [金茂大厦](https://www.som.com/projects/jin-mao-tower/)
+- 东方明珠日景材质按 2025 年 11 月 26 日近景和 2026 年 10 月 21 日北外滩实拍校色。照片用于比对分色和材质，色值按游戏光照估算。 [2025 年近景](https://commons.wikimedia.org/wiki/File:Oriental_Pearl_Tower_20251126.jpg) · [2026 年北外滩视角](https://commons.wikimedia.org/wiki/File:Oriental_Pearl_Tower_view_from_the_North_Bund,_Oct._21st,_2026.jpg)
 
 ## 02 实际使用
 

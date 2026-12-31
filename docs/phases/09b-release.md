@@ -83,6 +83,8 @@ pnpm preview --host 127.0.0.1 --port 4199
 - 在 [本地生产预览](http://127.0.0.1:4218/?map=city) 的「地标观景」可选东方明珠的两个机位及三座高楼各自的近景。四座地标合计约 3.7 万个三角形、13 次绘制。幕墙和格栅纹理由本地代码生成，随瓦片释放。 [东方明珠](evidence/09b/flagship-pearl-base.jpg) · [上海中心](evidence/09b/flagship-shanghai-tower.jpg) · [环球金融中心](evidence/09b/flagship-world-financial-center.jpg) · [金茂](evidence/09b/flagship-jin-mao.jpg)
 - 类型检查、42 项单元测试和网页构建通过。环球金融中心碰撞测试覆盖外立面、屋面、开口两侧及开口内部通行。Mac Chrome 159 生产预览复跑 `tools/browser/central-shanghai.js`，五个近景、两岸巡览、黄浦江 10× 飞行及资源重置通过。1440 × 900 下，外滩及陆家嘴巡览 P95 分别为 16.8、16.7 ms。无未覆盖帧或外部请求。
 - 开发预览复跑 `tools/browser/building-impact.js`，六个事故与越顶用例通过。49,008,970 B 的单 HTML 在模拟断网下通过首飞、全屏地图和地图导出，命令为 `node tools/browser/offline-release.mjs output/releases/Flyhood-v0.1.2-lujiazui-towers-local-offline.html --chrome`。等待负责人试飞。 [回放数据](evidence/09b/flagship-towers.json)
+- 日景校色按两组实拍分别定义球体的银灰外壳、玫红玻璃和深色窗带。下球是窄腰带，主观景球由大面积玫红玻璃包覆，顶部小球保留一圈窄玻璃带。柱体、支撑、环边和分段天线同步校色。 [实拍来源](../ASSETS.md#01a-实际使用)
+- 校色后类型检查、42 项单元测试和生产构建通过。Mac Chrome 159 生产预览核对两处东方明珠近景。开发预览复跑 `tools/browser/central-shanghai.js`，两岸巡览、10× 自由飞行和资源重置通过，两岸巡览均无未覆盖帧或外部资源请求。等待负责人试飞。 [塔基与下球](evidence/09b/pearl-color-base.jpg) · [观景层与天线](evidence/09b/pearl-color-crown.jpg)
 
 ## 机场周边、前滩与方向键
 
