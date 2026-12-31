@@ -11,24 +11,25 @@ export class TerrainUnavailable extends Error {
 
 type HeightAt = (x: number, z: number) => number | undefined;
 
-type AirportContact = {
+type TerrainContact = Pick<FlightSurface, 'obstacleSweep' | 'bridgeSweep' | 'roadDecks'> & {
   roughGround(x: number, z: number): boolean;
   water?(x: number, z: number): boolean;
-  obstacleSweep?: FlightSurface['obstacleSweep'];
 };
 
-export function terrainSurface(heightAt: HeightAt, cell: number, airport?: AirportContact): FlightSurface {
+export function terrainSurface(heightAt: HeightAt, cell: number, contact?: TerrainContact): FlightSurface {
   function elevationAt([x, , z]: Vector): number {
     const height = heightAt(x, z);
     if (height === undefined) throw new TerrainUnavailable({ x, z });
     return height;
   }
 
-  const water = airport?.water;
+  const water = contact?.water;
   return {
     elevationAt,
-    extraRollingDeceleration: airport && (([x, , z]) => airport.roughGround(x, z) ? 1.2 : 0),
-    obstacleSweep: airport?.obstacleSweep,
+    extraRollingDeceleration: contact && (([x, , z]) => contact.roughGround(x, z) ? 1.2 : 0),
+    obstacleSweep: contact?.obstacleSweep,
+    bridgeSweep: contact?.bridgeSweep,
+    roadDecks: contact?.roadDecks,
     isWater: water && (([x, , z]) => water(x, z)),
     sweep(from, to, clearance) {
       const [x, y, z] = from;

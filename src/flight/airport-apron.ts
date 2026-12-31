@@ -61,7 +61,6 @@ export function createAirportApron(airport: Airport, anisotropy: number): Group 
       }
     }
     addStandLabels();
-    addJetBridges();
   }
   if (paint.length) {
     const geometry = new BufferGeometry();
@@ -116,30 +115,30 @@ export function createAirportApron(airport: Airport, anisotropy: number): Group 
       map: texture, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
     })));
   }
+}
 
-  function addJetBridges(): void {
-    const model = new SceneMesh();
-    const ground = airport.elevation;
-    for (const axis of details?.bridges ?? []) {
-      const { point, length, yaw } = frame(axis);
-      const [middleX, middleZ] = point(length / 2, 0);
-      const [tipX, tipZ] = point(length - 1.6, 0);
-      const [rootX, rootZ] = point(2, 0);
-      model.add(0x8f9d9c, new BoxGeometry(length - 0.8, 2.7, 3).rotateY(yaw)
-        .translate(middleX, ground + 5.9, middleZ));
-      model.add(0xcbd2ce, new BoxGeometry(length, 0.42, 3.22).rotateY(yaw)
-        .translate(middleX, ground + 7.33, middleZ));
-      model.add(0x4a666e, new BoxGeometry(length - 7, 1.0, 3.04).rotateY(yaw)
-        .translate(middleX, ground + 6.18, middleZ));
-      model.add(0xadb8b3, new BoxGeometry(4, 3.15, 4.0).rotateY(yaw)
-        .translate(rootX, ground + 5.9, rootZ));
-      model.add(0x454d4e, new BoxGeometry(3.25, 2.55, 3.3).rotateY(yaw)
-        .translate(tipX, ground + 5.8, tipZ));
-      model.box(0x777e78, [tipX, ground + 2.3, tipZ], [0.86, 4.6, 0.82]);
-      model.box(0x3c4140, [tipX, ground + 0.55, tipZ], [2.4, 1.1, 1.12]);
-    }
-    group.add(model.build());
+export function createJetBridges(airport: Airport): Group {
+  const model = new SceneMesh();
+  const ground = airport.elevation;
+  for (const axis of airport.details?.bridges ?? []) {
+    const { point, length, yaw } = frame(axis);
+    const [middleX, middleZ] = point(length / 2, 0);
+    const [tipX, tipZ] = point(length - 1.6, 0);
+    const [rootX, rootZ] = point(2, 0);
+    model.add(0x8f9d9c, new BoxGeometry(length - 0.8, 2.7, 3).rotateY(yaw)
+      .translate(middleX, ground + 5.9, middleZ));
+    model.add(0xcbd2ce, new BoxGeometry(length, 0.42, 3.22).rotateY(yaw)
+      .translate(middleX, ground + 7.33, middleZ));
+    model.add(0x4a666e, new BoxGeometry(length - 7, 1.0, 3.04).rotateY(yaw)
+      .translate(middleX, ground + 6.18, middleZ));
+    model.add(0xadb8b3, new BoxGeometry(4, 3.15, 4.0).rotateY(yaw)
+      .translate(rootX, ground + 5.9, rootZ));
+    model.add(0x454d4e, new BoxGeometry(3.25, 2.55, 3.3).rotateY(yaw)
+      .translate(tipX, ground + 5.8, tipZ));
+    model.box(0x777e78, [tipX, ground + 2.3, tipZ], [0.86, 4.6, 0.82]);
+    model.box(0x3c4140, [tipX, ground + 0.55, tipZ], [2.4, 1.1, 1.12]);
   }
+  return model.build();
 }
 
 export function createAirportTower(airport: Airport): Group | undefined {

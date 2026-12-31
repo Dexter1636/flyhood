@@ -60,7 +60,7 @@ export function createChallenge(mode: ChallengeMode, direction: RunwayDirection,
       if (result) return result;
       if (current.phase === 'impact') return result = impactFeedback(current.impactCause);
       if (mode === 'takeoff') {
-        if (previous.phase === 'ground' && !onRunway(current.position)) {
+        if (previous.phase === 'ground' && (previous.onRoadDeck || current.onRoadDeck || !onRunway(current.position))) {
           return result = { failure: `飞机偏出了 ${ref} 跑道，下一次加速时沿中心线滑跑` };
         }
         if (current.phase === 'ground') {
@@ -90,7 +90,7 @@ export function createChallenge(mode: ChallengeMode, direction: RunwayDirection,
 
       if (contact && !touched) {
         const distance = along(contact.position);
-        if (!onRunway(contact.position) || distance < (runway.thresholdInset ?? 0)
+        if (contact.onRoadDeck || !onRunway(contact.position) || distance < (runway.thresholdInset ?? 0)
           || distance > axis.length - (runway.endInset ?? 0)) {
           return result = { failure: `首次接地在 ${ref} 的着陆范围外，请对准跑道入口后再接地` };
         }
@@ -100,7 +100,7 @@ export function createChallenge(mode: ChallengeMode, direction: RunwayDirection,
       if (current.phase !== 'ground') {
         return result = { failure: '接地后再次离地。请收油并沿跑道减速至停稳' };
       }
-      if (!onRunway(current.position)) {
+      if (current.onRoadDeck || !onRunway(current.position)) {
         return result = { failure: '接地后冲出跑道，请更早收油刹车并保持方向' };
       }
       rollingOffset = Math.max(rollingOffset, Math.abs(lateral(current.position)));

@@ -7,6 +7,7 @@ import type { Rings } from './map-shape';
 import { containsPoint, insideRing } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 import { BuildingObstacles } from './obstacle-contact';
+import { RoadDecks } from './road-contact';
 import { isSkylineFinish, isSlopedSkyline, skylineVolumes } from './shanghai-skyline';
 import type { MapReader } from './city-download';
 import { offlineMapReader } from './offline-release';
@@ -21,7 +22,7 @@ type Tile = {
   surfaces: Pick<MapTile, 'water' | 'airportPavement'>;
   releaseObstacles?: () => void;
 };
-type MapOptions = { loadRadius?: number; waterTime?: WaterTime; buildingCollision?: boolean; read?: MapReader };
+type MapOptions = { loadRadius?: number; waterTime?: WaterTime; flightCollision?: boolean; read?: MapReader };
 
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
@@ -43,6 +44,8 @@ function releaseTile(tile: Group): void {
 
 export class MapStream {
   readonly group = new Group();
+  readonly bridgeObstacles?: BuildingObstacles;
+  readonly roadDecks?: RoadDecks;
   private readonly loaded = new Map<string, Tile>();
   private readonly pending = new Map<string, AbortController>();
   private readonly failed = new Set<string>();
@@ -61,16 +64,21 @@ export class MapStream {
     readonly airports: ReadonlyMap<string, Airport>,
     readonly obstacles: BuildingObstacles | undefined,
     private readonly waterTime?: WaterTime,
-  ) {}
+  ) {
+    if (obstacles) {
+      this.bridgeObstacles = new BuildingObstacles();
+      this.roadDecks = new RoadDecks();
+    }
+  }
 
-  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, buildingCollision,
+  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, flightCollision,
     read = import.meta.env.MODE === 'offline' ? offlineMapReader(base)
       : (name, signal) => fetch(new URL(name, base), { signal }),
   }: MapOptions = {}): Promise<MapStream> {
     const response = await read('index.json');
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
     const { tiles, grid, airports } = readMapIndex(await response.json());
-    return new MapStream(read, tiles, grid, loadRadius, airports, buildingCollision ? new BuildingObstacles() : undefined, waterTime);
+    return new MapStream(read, tiles, grid, loadRadius, airports, flightCollision ? new BuildingObstacles() : undefined, waterTime);
   }
 
   get bounds() {
@@ -212,9 +220,17 @@ export class MapStream {
       const tile = readMapTile(value);
       const terrain = this.grid && new TerrainGrid(this.grid.tileMetres, this.grid.segments, tile.terrainDm);
       const landmarks: (Group | Mesh)[] | undefined = this.obstacles && [];
-      const group = createMapTile(tile, terrain, this.waterTime, landmarks);
+      const bridges: (Group | Mesh)[] | undefined = this.bridgeObstacles && [];
+      const group = createMapTile(tile, terrain, this.waterTime, landmarks, bridges);
       if (terrain) group.position.set(bounds[0], 0, bounds[1]);
-      const releaseObstacles = this.obstacles?.add(buildingPrisms(tile, terrain), bounds[0], bounds[1], landmarks);
+      const releaseBuildings = this.obstacles?.add(buildingPrisms(tile, terrain), bounds[0], bounds[1], landmarks);
+      const releaseBridges = this.bridgeObstacles?.add([], 0, 0, bridges, true);
+      const releaseDecks = this.roadDecks?.add(tile, bounds[0], bounds[1]);
+      const releaseObstacles = () => {
+        releaseBuildings?.();
+        releaseBridges?.();
+        releaseDecks?.();
+      };
       this.group.add(group);
       this.loaded.set(id, { group, terrain, openings: tile.terrainPatch?.openings,
         surfaces: { water: tile.water, airportPavement: tile.airportPavement }, releaseObstacles });

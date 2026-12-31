@@ -6,14 +6,14 @@ import {
 import { createGround } from '../map';
 import type { MapStream } from '../map-stream';
 import type { Airport } from '../airport';
-import { createAirportApron, createAirportTower } from './airport-apron';
+import { createAirportApron, createAirportTower, createJetBridges } from './airport-apron';
 import { createAirportLighting } from './airport-lighting';
 import { createAirportRunways } from './airport-scene';
 import { createSky } from '../sky';
 import { radians, trainer } from './aircraft';
 import { createFlightCamera, type FlightView } from './camera';
 import { createCockpit } from './cockpit';
-import { flightReadings, type FlightState, type FlightSurface } from './dynamics';
+import { flightElevation, flightReadings, type FlightState, type FlightSurface } from './dynamics';
 import { runway } from './scenarios';
 
 function makeTrainer() {
@@ -204,14 +204,16 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
   const airfields = city?.airports.map(airport => {
     const tower = createAirportTower(airport);
     if (tower) city.map.obstacles?.add([], 0, 0, [tower]);
-    return { airport, tower, visual: undefined as ReturnType<typeof createAirfield> | undefined };
+    const jetBridges = createJetBridges(airport);
+    city.map.bridgeObstacles?.add([], 0, 0, [jetBridges], true);
+    return { airport, tower, jetBridges, visual: undefined as ReturnType<typeof createAirfield> | undefined };
   });
 
-  function createAirfield(airport: Airport, tower?: Group) {
+  function createAirfield(airport: Airport, jetBridges: Group, tower?: Group) {
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const lighting = createAirportLighting(airport);
     const group = new Group();
-    group.add(lighting.group, createAirportApron(airport, anisotropy), createAirportRunways(airport, anisotropy));
+    group.add(lighting.group, createAirportApron(airport, anisotropy), createAirportRunways(airport, anisotropy), jetBridges);
     if (tower) group.add(tower);
     scene.add(group);
     return { group, lighting };
@@ -259,9 +261,9 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
       plane.rotation.set(state.pitch, -state.heading, -state.bank, 'YXZ');
       aircraft.visible = view === 'chase';
       cockpit.visible = view === 'cockpit';
+      const terrain = city ? city.map.terrainAt(plane.position) : 0;
       if (cockpit.visible) {
-        const terrain = city?.map.terrainAt(plane.position);
-        if (!city || terrain !== undefined) {
+        if (terrain !== undefined) {
           const { airspeed, height } = flightReadings(state, trainer, surface);
           instruments(state, airspeed * 1.94384, height);
         }
@@ -274,7 +276,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
       blade.visible = motionBlur < 1;
       blur.material.opacity = motionBlur * (view === 'cockpit' ? 0.055 : 0.18);
       blur.visible = motionBlur > 0;
-      const ground = city ? city.map.terrainAt(plane.position) : 0;
+      const ground = terrain === undefined ? undefined : flightElevation(state, trainer, surface);
       shadow.position.set(state.position[0], (ground ?? 0) + (city ? 0.085 : 0), state.position[2]);
       shadow.rotation.z = -state.heading;
       shadow.material.opacity = ground === undefined ? 0 : 0.28 * Math.max(0, 1 - (state.position[1] - ground) / 34);
@@ -286,7 +288,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
         const [x, z] = field.airport.taxi[0];
         const here = Math.hypot(camera.position.x - x, camera.position.z - z) < 8500;
         if (here) {
-          field.visual ??= createAirfield(field.airport, field.tower);
+          field.visual ??= createAirfield(field.airport, field.jetBridges, field.tower);
           field.visual.lighting.update([camera.position.x, camera.position.y, camera.position.z]);
         }
         if (field.visual) field.visual.group.visible = here;

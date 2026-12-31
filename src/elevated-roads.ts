@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { SceneMesh } from './scene-mesh';
 import type { TerrainGrid } from './terrain-grid';
 
@@ -229,7 +229,11 @@ function createArchBridge([x, y, z, dx, dz, span, width, rise, deckY]: ArchBridg
   return group;
 }
 
-export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: TerrainGrid): void {
+export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: TerrainGrid, structures?: Object3D[]): void {
+  function addStructure(group: Group): void {
+    map.add(group);
+    structures?.push(group);
+  }
   if (roads.decks?.length) map.add(makeDecks(roads.decks));
   if (roads.guideways?.length) map.add(makeDecks(roads.guideways, true));
   if (roads.piers?.length) {
@@ -240,9 +244,9 @@ export function addElevatedRoads(map: Group, roads: ElevatedRoads, terrain?: Ter
       supports.box(concrete, [x, (bottom + top) / 2, z], [width, top - bottom, width]);
       supports.box(concrete, [x, top - 0.5, z], [width * 1.5, 1, width * 1.5]);
     }
-    map.add(supports.build());
+    addStructure(supports.build());
   }
-  for (const tower of roads.cableTowers ?? []) map.add(createCableTower(tower, terrain));
-  for (const bridge of roads.trussBridges ?? []) map.add(createTrussBridge(bridge));
-  for (const bridge of roads.archBridges ?? []) map.add(createArchBridge(bridge));
+  for (const tower of roads.cableTowers ?? []) addStructure(createCableTower(tower, terrain));
+  for (const bridge of roads.trussBridges ?? []) addStructure(createTrussBridge(bridge));
+  for (const bridge of roads.archBridges ?? []) addStructure(createArchBridge(bridge));
 }

@@ -49,7 +49,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const url = cityMapBase();
   const waterTime = { value: 0 };
   const map = game || airportId ? await MapStream.open(url, {
-    loadRadius: 2700, waterTime, buildingCollision: true, read: await new CityDownload(url).open(),
+    loadRadius: 2700, waterTime, flightCollision: true, read: await new CityDownload(url).open(),
   }) : undefined;
   const airport = airportId ? map?.airports.get(airportId) : undefined;
   if (airportId && !airport) throw new Error('Airport is unavailable in this city package.');
@@ -69,6 +69,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     roughGround: (x, z) => !pavedAt(x, z),
     water: (x, z) => map.surfaceIncludes(x, z, 'water'),
     obstacleSweep: (from, to) => map.obstacles?.sweep(from, to),
+    bridgeSweep: (from, to) => map.bridgeObstacles?.sweep(from, to),
+    roadDecks: map.roadDecks,
   }) : trainingSurface;
   const scene = createFlightScene(viewport, measure, surface, map && { map, airports: airfields });
   const audio = createFlightAudio(measure);
@@ -537,7 +539,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       if (airportLabel.textContent !== label) airportLabel.textContent = label;
       const strip = runwayAt(x, z);
       const groundLabel = ready && current.phase === 'ground'
-        ? strip ? '跑道' : pavedAt(x, z) ? '滑行道 / 停机坪' : '跑道外 · 非铺装地面'
+        ? current.onRoadDeck ? '公路桥面' : strip ? '跑道' : pavedAt(x, z) ? '滑行道 / 停机坪' : '跑道外 · 非铺装地面'
         : '';
       if (surfaceLabel.textContent !== groundLabel) surfaceLabel.textContent = groundLabel;
     }
@@ -567,7 +569,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
       : outside ? '已到达地图边界 · 可在菜单中重置'
       : !ready && failures ? '地表加载失败 · 重试后继续'
       : !ready ? '正在加载地表…'
-      : !paused && readings?.stalled ? `失速 · ${stallPrompt}` : '';
+      : !paused && readings?.stalled ? `失速 · ${stallPrompt}`
+      : current.phase === 'ground' && current.onRoadDeck ? '公路桥面 · 留意前方净空和剩余距离' : '';
     if (alert.textContent !== warning) alert.textContent = warning;
     alert.hidden = !warning;
   }

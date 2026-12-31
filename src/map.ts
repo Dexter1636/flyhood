@@ -142,7 +142,7 @@ export function readMapTile(value: unknown): MapTile {
 }
 
 function addBatch(map: Group, parts: BufferGeometry[], makeMaterial: () => MeshStandardMaterial,
-  rotationX = -Math.PI / 2): void {
+  rotationX = -Math.PI / 2): Mesh | undefined {
   if (parts.length === 0) return;
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
@@ -150,12 +150,13 @@ function addBatch(map: Group, parts: BufferGeometry[], makeMaterial: () => MeshS
   const mesh = new Mesh(geometry, makeMaterial());
   mesh.rotation.x = rotationX;
   map.add(mesh);
+  return mesh;
 }
 
 function groundLayer(
   map: Group, polygons: Rings[], color: number, y: number, terrain?: TerrainGrid,
   makeMaterial = () => new MeshStandardMaterial({ color, roughness: 0.92 }),
-): void {
+): Mesh | undefined {
   const parts = polygons.map(rings => {
     const geometry = new ShapeGeometry(polygonShape(rings));
     if (!terrain) return geometry.translate(0, 0, y);
@@ -166,7 +167,7 @@ function groundLayer(
     geometry.computeVertexNormals();
     return geometry;
   });
-  addBatch(map, parts, makeMaterial);
+  return addBatch(map, parts, makeMaterial);
 }
 
 const roof = new Color(0xc2c1ad);
@@ -248,7 +249,7 @@ function createTrees(trees: readonly Tree[], terrain?: TerrainGrid): Group {
 }
 
 export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: WaterTime,
-  landmarkModels?: (Group | Mesh)[]): Group {
+  landmarkModels?: (Group | Mesh)[], bridgeModels?: (Group | Mesh)[]): Group {
   const map = new Group();
   if (terrain) map.add(createTerrain(terrain, tile.terrainPatch));
   groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
@@ -260,15 +261,18 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
     }));
   if (tile.railway) groundLayer(map, tile.railway, 0x555959, 0.33, terrain);
   groundLayer(map, tile.water, 0x527d82, 0.45, terrain, waterTime && (() => createCityWater(waterTime)));
-  groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
-  addElevatedRoads(map, tile, terrain);
+  const bridges = groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
+  if (bridges) bridgeModels?.push(bridges);
+  addElevatedRoads(map, tile, terrain, bridgeModels);
   if (tile.waterfrontDecks) {
     for (const [style, { color, rise }] of Object.entries(waterfrontFinishes)) {
       const polygons = tile.waterfrontDecks[style as keyof typeof waterfrontFinishes];
-      if (polygons) groundLayer(map, polygons, color, rise, style === 'walkway' ? undefined : terrain);
+      if (!polygons) continue;
+      const deck = groundLayer(map, polygons, color, rise, style === 'walkway' ? undefined : terrain);
+      if (style === 'walkway' && deck) bridgeModels?.push(deck);
     }
   }
-  if (tile.waterfrontShores || tile.waterfrontSupports || tile.waterfrontLinks) map.add(createWaterfrontEdges(tile, terrain));
+  if (tile.waterfrontShores || tile.waterfrontSupports || tile.waterfrontLinks) map.add(createWaterfrontEdges(tile, terrain, bridgeModels));
   if (tile.trees?.length) map.add(createTrees(tile.trees, terrain));
 
   const low: BufferGeometry[] = [];

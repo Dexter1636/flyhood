@@ -1,4 +1,5 @@
-import { Mesh, Ray, Vector3, type Object3D } from 'three';
+import { Box3, Mesh, Ray, Vector3, type Object3D } from 'three';
+import { SpatialBuckets } from './spatial-buckets.ts';
 import { containsPoint } from './point-in-polygon.ts';
 import type { Rings } from './map-shape.ts';
 import type { Vector } from './flight/dynamics.ts';
@@ -63,96 +64,87 @@ function sweepSolid({ x: ox, z: oz, base, roof, rings, west, north, east, south 
   }
 }
 
-const cellSize = 64;
-function* cells(west: number, north: number, east: number, south: number) {
-  for (let x = Math.floor(west / cellSize); x <= Math.floor(east / cellSize); x++) {
-    for (let z = Math.floor(north / cellSize); z <= Math.floor(south / cellSize); z++) yield x + ':' + z;
-  }
-}
-
-function meshObstacle(mesh: Mesh): MeshObstacle | undefined {
+function meshObstacles(mesh: Mesh, partition: boolean): MeshObstacle[] {
   const geometry = mesh.geometry;
   const positions = geometry.getAttribute('position');
-  if (!positions) return;
+  if (!positions) return [];
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const box = geometry.boundingBox!;
-  if (box.isEmpty()) return;
-  const world = box.clone().applyMatrix4(mesh.matrixWorld);
+  if (box.isEmpty()) return [];
   const inverse = mesh.matrixWorld.clone().invert();
   const indices = geometry.index;
   const end = new Vector3(), hit = new Vector3();
   const a = new Vector3(), b = new Vector3(), c = new Vector3();
   const ray = new Ray();
-  return {
-    west: world.min.x, north: world.min.z, east: world.max.x, south: world.max.z,
-    sweep(from, to) {
-      if (Math.max(from[0], to[0]) < world.min.x || Math.min(from[0], to[0]) > world.max.x ||
-          Math.max(from[1], to[1]) < world.min.y || Math.min(from[1], to[1]) > world.max.y ||
-          Math.max(from[2], to[2]) < world.min.z || Math.min(from[2], to[2]) > world.max.z) return;
-      ray.origin.set(...from).applyMatrix4(inverse);
-      end.set(...to).applyMatrix4(inverse);
-      const length = ray.direction.subVectors(end, ray.origin).length();
-      if (!length) return;
-      ray.direction.multiplyScalar(1 / length);
-      if (!ray.intersectsBox(box)) return;
+  const count = indices?.count ?? positions.count;
+  function readTriangle(i: number): void {
+    a.fromBufferAttribute(positions, indices?.getX(i) ?? i);
+    b.fromBufferAttribute(positions, indices?.getX(i + 1) ?? i + 1);
+    c.fromBufferAttribute(positions, indices?.getX(i + 2) ?? i + 2);
+  }
+  function entry(local: Box3, triangles?: number[]): MeshObstacle {
+    const world = local.clone().applyMatrix4(mesh.matrixWorld);
+    return {
+      west: world.min.x, north: world.min.z, east: world.max.x, south: world.max.z,
+      sweep(from, to) {
+        if (Math.max(from[0], to[0]) < world.min.x || Math.min(from[0], to[0]) > world.max.x ||
+            Math.max(from[1], to[1]) < world.min.y || Math.min(from[1], to[1]) > world.max.y ||
+            Math.max(from[2], to[2]) < world.min.z || Math.min(from[2], to[2]) > world.max.z) return;
+        ray.origin.set(...from).applyMatrix4(inverse);
+        end.set(...to).applyMatrix4(inverse);
+        const length = ray.direction.subVectors(end, ray.origin).length();
+        if (!length) return;
+        ray.direction.multiplyScalar(1 / length);
+        if (!ray.intersectsBox(local)) return;
 
-      // Model faces are solid from either side. Test the actual triangles so
-      // the open parts of a model, such as the aperture in SWFC, stay open.
-      let first = Infinity;
-      const count = indices?.count ?? positions.count;
-      for (let i = 0; i + 2 < count; i += 3) {
-        a.fromBufferAttribute(positions, indices?.getX(i) ?? i);
-        b.fromBufferAttribute(positions, indices?.getX(i + 1) ?? i + 1);
-        c.fromBufferAttribute(positions, indices?.getX(i + 2) ?? i + 2);
-        if (ray.intersectTriangle(a, b, c, false, hit)) first = Math.min(first, hit.distanceTo(ray.origin));
-      }
-      if (first <= length) return first / length;
-    },
-  };
+        // Test both sides of the rendered triangles, leaving real openings clear.
+        let first = Infinity;
+        for (let i = 0; i < (triangles?.length ?? count / 3); i++) {
+          readTriangle(triangles ? triangles[i]! : i * 3);
+          if (ray.intersectTriangle(a, b, c, false, hit)) first = Math.min(first, hit.distanceTo(ray.origin));
+        }
+        if (first <= length) return first / length;
+      },
+    };
+  }
+
+  if (!partition || count < 300) return [entry(box)];
+  // Road and pier batches can span a whole tile. Group nearby triangles before
+  // indexing so a low pass through one part of a tile visits only local geometry.
+  const sections = new Map<string, { bounds: Box3; triangles: number[] }>();
+  for (let i = 0; i + 2 < count; i += 3) {
+    readTriangle(i);
+    end.copy(a).add(b).add(c).multiplyScalar(1 / 3).applyMatrix4(mesh.matrixWorld);
+    const key = Math.floor(end.x / 64) + ':' + Math.floor(end.z / 64);
+    let section = sections.get(key);
+    if (!section) sections.set(key, section = { bounds: new Box3(), triangles: [] });
+    section.bounds.expandByPoint(a).expandByPoint(b).expandByPoint(c);
+    section.triangles.push(i);
+  }
+  return [...sections.values()].map(({ bounds, triangles }) => entry(bounds, triangles));
 }
 
-/** Index each obstacle by its actual extent, including across the tile that owns it. */
 export class BuildingObstacles {
-  private readonly buckets = new Map<string, Set<Obstacle>>();
+  private readonly index = new SpatialBuckets<Obstacle>();
 
-  add(prisms: readonly Prism[], x: number, z: number, models: readonly Object3D[] = []): () => void {
+  add(prisms: readonly Prism[], x: number, z: number, models: readonly Object3D[] = [],
+    partitionMeshes = false): () => void {
     const entries: Obstacle[] = prisms.map(prism => solid(prism, x, z));
     for (const model of models) {
       model.updateWorldMatrix(true, true);
       model.traverse(object => {
-        const entry = object instanceof Mesh && meshObstacle(object);
-        if (entry) entries.push(entry);
+        if (object instanceof Mesh) entries.push(...meshObstacles(object, partitionMeshes));
       });
     }
-    for (const entry of entries) {
-      for (const key of cells(entry.west, entry.north, entry.east, entry.south)) {
-        let bucket = this.buckets.get(key);
-        if (!bucket) this.buckets.set(key, bucket = new Set());
-        bucket.add(entry);
-      }
-    }
-    return () => {
-      for (const entry of entries) {
-        for (const key of cells(entry.west, entry.north, entry.east, entry.south)) {
-          const bucket = this.buckets.get(key);
-          bucket?.delete(entry);
-          if (bucket?.size === 0) this.buckets.delete(key);
-        }
-      }
-    };
+    return this.index.add(entries);
   }
 
   sweep(from: Vector, to: Vector, clearance = 0): number | undefined {
     let first: number | undefined;
-    for (const key of cells(Math.min(from[0], to[0]), Math.min(from[2], to[2]),
-      Math.max(from[0], to[0]), Math.max(from[2], to[2]))) {
-      const bucket = this.buckets.get(key);
-      if (!bucket) continue;
-      for (const entry of bucket) {
-        const hit = 'sweep' in entry ? entry.sweep(from, to) : sweepSolid(entry, from, to, clearance);
-        if (hit === 0) return 0;
-        if (hit !== undefined) first = Math.min(first ?? 1, hit);
-      }
+    for (const entry of this.index.near(from[0], from[2], to[0], to[2])) {
+      const hit = 'sweep' in entry ? entry.sweep(from, to) : sweepSolid(entry, from, to, clearance);
+      if (hit === 0) return 0;
+      if (hit !== undefined) first = Math.min(first ?? 1, hit);
     }
     return first;
   }

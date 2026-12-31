@@ -1,0 +1,130 @@
+{
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "roadReplay": {
+    "viewport": [
+      1440,
+      900
+    ],
+    "cases": [
+      {
+        "name": "南浦大桥侧撞",
+        "title": "撞击桥梁",
+        "rate": 10,
+        "position": [
+          55,
+          48.5,
+          3181.756
+        ]
+      },
+      {
+        "name": "南浦大桥桥下净空",
+        "position": [
+          55,
+          30.964,
+          3129.724
+        ]
+      },
+      {
+        "name": "南浦大桥重着陆",
+        "title": "重着陆",
+        "rate": 1,
+        "position": [
+          -65.512,
+          51.18,
+          3116.857
+        ]
+      },
+      {
+        "name": "虹桥西侧高架桥墩",
+        "title": "撞击桥梁",
+        "rate": 1,
+        "position": [
+          -16930.975,
+          11.731,
+          4500.1
+        ]
+      },
+      {
+        "name": "南浦大桥接地滑跑再起飞",
+        "touchdown": [
+          -120.993,
+          51.18,
+          3089.893
+        ],
+        "stopped": [
+          -44.809,
+          51.18,
+          3123.439
+        ],
+        "liftoff": [
+          199.376,
+          50.733,
+          3230.963
+        ],
+        "climb": [
+          307.327,
+          50.982,
+          3278.498
+        ],
+        "verticalSpeed": 0.543
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "buildingReplay": {
+    "cases": 7,
+    "errors": [],
+    "external": []
+  },
+  "productionChallengeReplay": {
+    "viewport": [
+      1920,
+      1080
+    ],
+    "challengeScores": [
+      {
+        "airport": "ZSSS",
+        "mode": "takeoff",
+        "runway": "18L",
+        "score": 95
+      },
+      {
+        "airport": "ZSSS",
+        "mode": "landing",
+        "runway": "36R",
+        "score": 79
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "takeoff",
+        "runway": "17L",
+        "score": 95
+      },
+      {
+        "airport": "ZSPD",
+        "mode": "landing",
+        "runway": "35R",
+        "score": 92
+      }
+    ],
+    "freeFlightFrameP95Ms": 16.8,
+    "freeFlightUncoveredFrames": 0,
+    "errors": [],
+    "external": []
+  },
+  "productionGroundReplay": {
+    "buildingImpact": {
+      "rate": 10,
+      "position": [
+        -16572.615402869695,
+        6.586340097124789,
+        2900.462266460236
+      ],
+      "cause": "obstacle"
+    },
+    "errors": [],
+    "externalRequests": 0
+  }
+}

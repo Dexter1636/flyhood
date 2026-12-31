@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry, type Object3D } from 'three';
 import { SceneMesh } from './scene-mesh';
 import { validPoint, validPolygon, type Point, type Rings } from './map-shape';
 import type { TerrainGrid } from './terrain-grid';
@@ -46,8 +46,9 @@ export function validWaterfront(tile: Waterfront): boolean {
       (link[2] === 'stairs' || link[2] === 'bridge')));
 }
 
-export function createWaterfrontEdges(tile: Waterfront, terrain?: TerrainGrid) {
+export function createWaterfrontEdges(tile: Waterfront, terrain?: TerrainGrid, bridgeModels?: Object3D[]) {
   const model = new SceneMesh();
+  const elevated = new SceneMesh();
   const earth = (x: number, z: number) => terrain?.height(x, z) ?? 0;
   const rail = 0x586b68;
   const stone = 0x8d8b80;
@@ -70,7 +71,7 @@ export function createWaterfrontEdges(tile: Waterfront, terrain?: TerrainGrid) {
         const yaw = Math.atan2(az - bz, bx - ax);
         const x = (ax + bx) / 2, z = (az + bz) / 2, y = (y1 + y2) / 2;
         function beam(color: number, offset: number, height: number, width: number) {
-          model.add(color, new BoxGeometry(Math.hypot(length, y2 - y1) + 0.03, height, width)
+          (raised ? elevated : model).add(color, new BoxGeometry(Math.hypot(length, y2 - y1) + 0.03, height, width)
             .rotateZ(slant).rotateY(yaw).translate(x, y + offset, z));
         }
         beam(raised ? metal : stone, -depth / 2 + 0.04, depth, raised || retaining ? 0.38 : 0.72);
@@ -117,14 +118,14 @@ export function createWaterfrontEdges(tile: Waterfront, terrain?: TerrainGrid) {
         const y = heightAt(distance);
         const dy = heightAt(distance + step / 2) - heightAt(distance - step / 2);
         const slant = Math.atan2(dy, step);
-        model.add(metal, new BoxGeometry(step + 0.10, style === 'stairs' ? 0.58 : 0.48, width)
+        elevated.add(metal, new BoxGeometry(step + 0.10, style === 'stairs' ? 0.58 : 0.48, width)
           .rotateZ(style === 'stairs' ? 0 : slant).rotateY(yaw).translate(x, y - 0.25, z));
         for (const side of [-1, 1]) {
           const across = side * (width / 2 - 0.10);
-          model.add(rail, new BoxGeometry(Math.hypot(step, dy) + 0.05, 0.11, 0.11)
+          elevated.add(rail, new BoxGeometry(Math.hypot(step, dy) + 0.05, 0.11, 0.11)
             .rotateZ(slant).translate(0, 0, across).rotateY(yaw).translate(x, y + 0.87, z));
           if (style === 'bridge' || j % 4 === 0) {
-            model.add(rail, new BoxGeometry(0.12, 0.91, 0.12)
+            elevated.add(rail, new BoxGeometry(0.12, 0.91, 0.12)
               .translate(0, 0, across).rotateY(yaw).translate(x, y + 0.44, z));
           }
         }
@@ -132,7 +133,7 @@ export function createWaterfrontEdges(tile: Waterfront, terrain?: TerrainGrid) {
       if (style === 'stairs' && i > 0) {
         const bottom = earth(ax, az);
         const height = heightAt(offset) - bottom;
-        if (height > 1) model.add(metal, new CylinderGeometry(0.29, 0.38, height, 6)
+        if (height > 1) elevated.add(metal, new CylinderGeometry(0.29, 0.38, height, 6)
           .translate(ax, bottom + height / 2 - 0.23, az));
       }
       offset += span;
@@ -141,8 +142,14 @@ export function createWaterfrontEdges(tile: Waterfront, terrain?: TerrainGrid) {
   for (const [x, z] of tile.waterfrontSupports ?? []) {
     const ground = earth(x, z);
     const height = waterfrontFinishes.walkway.rise - ground;
-    if (height > 0.4) model.add(metal, new CylinderGeometry(0.46, 0.64, height, 8)
+    if (height > 0.4) elevated.add(metal, new CylinderGeometry(0.46, 0.64, height, 8)
       .translate(x, ground + height / 2 - 0.18, z));
   }
-  return model.build();
+  const group = model.build();
+  const walkway = elevated.build();
+  if (walkway.children.length) {
+    group.add(walkway);
+    bridgeModels?.push(walkway);
+  }
+  return group;
 }
