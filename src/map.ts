@@ -21,6 +21,8 @@ import {
   createLianghuaBuildingGeometry, createLianghuaCourt, isLianghuaFinish, validLianghuaCourt,
   type LianghuaCourt, type LianghuaFinish,
 } from './shanghai-lianghua';
+import { createWaterfrontEdges, validWaterfront, waterfrontFinishes, type Waterfront } from './shanghai-waterfront';
+import { createSkylineBuilding, isSkylineFinish, isSlopedSkyline, type SkylineFinish } from './shanghai-skyline';
 import { qiantanLandmarks } from './shanghai-qiantan';
 import { southstationLandmarks } from './shanghai-southstation';
 import { westBundLandmarks } from './shanghai-westbund';
@@ -66,7 +68,7 @@ type Building = {
   height: number;
   tone: 0 | 1 | 2 | 3;
   baseDm?: number;
-  finish?: AiboFinish | LianghuaFinish;
+  finish?: AiboFinish | LianghuaFinish | SkylineFinish;
   terminal?: TerminalFinish;
   terminalWalls?: Rings[];
 };
@@ -77,7 +79,7 @@ type TerrainPatch = {
   openings: LianghuaCourt[];
 };
 
-export type MapTile = ElevatedRoads & {
+export type MapTile = ElevatedRoads & Waterfront & {
   landmarks: Partial<Record<LandmarkId, Point>>;
   landmarkFootprints?: Partial<Record<FootprintId, LandmarkFootprint>>;
   buildings: Building[];
@@ -105,7 +107,7 @@ function validTerrainPatch(patch: TerrainPatch, heights: unknown): boolean {
 export function readMapTile(value: unknown): MapTile {
   const tile = value as Partial<MapTile> | null;
   if (!tile || !tile.landmarks || typeof tile.landmarks !== 'object' ||
-      !Object.values(tile.landmarks).every(validPoint) || !validElevatedRoads(tile) ||
+      !Object.values(tile.landmarks).every(validPoint) || !validElevatedRoads(tile) || !validWaterfront(tile) ||
       footprintIds.some(id => {
         if (!tile.landmarks?.[id]) return false;
         const footprint = tile.landmarkFootprints?.[id];
@@ -126,7 +128,8 @@ export function readMapTile(value: unknown): MapTile {
         Number.isInteger(building.tone) && building.tone >= 0 && building.tone <= 3 &&
         (building.baseDm === undefined || Number.isSafeInteger(building.baseDm)) &&
         (building.finish === undefined ||
-          building.terminal === undefined && (isAiboFinish(building.finish) || isLianghuaFinish(building.finish))) &&
+          building.terminal === undefined && (isAiboFinish(building.finish) || isLianghuaFinish(building.finish) ||
+            isSkylineFinish(building.finish))) &&
         (building.terminal === undefined || isTerminalFinish(building.terminal)) &&
         (building.terminalWalls === undefined || building.terminal !== undefined &&
           Array.isArray(building.terminalWalls) && building.terminalWalls.length > 0 &&
@@ -257,6 +260,13 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   groundLayer(map, tile.water, 0x527d82, 0.45, terrain, waterTime && (() => createCityWater(waterTime)));
   groundLayer(map, tile.bridges, 0x9faba3, 5, terrain);
   addElevatedRoads(map, tile, terrain);
+  if (tile.waterfrontDecks) {
+    for (const [style, { color, rise }] of Object.entries(waterfrontFinishes)) {
+      const polygons = tile.waterfrontDecks[style as keyof typeof waterfrontFinishes];
+      if (polygons) groundLayer(map, polygons, color, rise, style === 'walkway' ? undefined : terrain);
+    }
+  }
+  if (tile.waterfrontShores || tile.waterfrontSupports || tile.waterfrontLinks) map.add(createWaterfrontEdges(tile, terrain));
   if (tile.trees?.length) map.add(createTrees(tile.trees, terrain));
 
   const low: BufferGeometry[] = [];
@@ -264,9 +274,22 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   const openings = tile.terrainPatch?.openings ?? [];
   const detailed = openings.map(opening => createLianghuaCourt(opening,
     (x, z) => terrain?.height(x, z) ?? 0));
+  const skyline: BufferGeometry[] = [];
+  const skylineMaterial = () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.68 });
   for (const building of tile.buildings) {
     const { rings, height, finish } = building;
     const base = (building.baseDm ?? 0) / 10;
+    if (isSkylineFinish(finish)) {
+      const geometry = createSkylineBuilding(rings, height, base, finish);
+      if (landmarkModels && isSlopedSkyline(finish)) {
+        const tower = new Mesh(geometry, skylineMaterial());
+        map.add(tower);
+        landmarkModels.push(tower);
+      } else {
+        skyline.push(geometry);
+      }
+      continue;
+    }
     if (finish !== undefined) {
       detailed.push(isAiboFinish(finish) ? createAiboBuildingGeometry(rings, height, base, finish)
         : createLianghuaBuildingGeometry(rings, height, base, finish));
@@ -284,6 +307,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   }
   addBatch(map, low, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   addBatch(map, tall, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
+  addBatch(map, skyline, skylineMaterial, 0);
   addBatch(map, detailed, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 0);
 
   function place(landmark: Group | Mesh, point: Point) {

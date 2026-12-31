@@ -1,6 +1,6 @@
 {
   "city": "shanghai",
-  "districtDetails": ["qiantan-detail.json", "westbund-detail.json", "southstation-detail.json", "aibo-detail.json"],
+  "districtDetails": ["qiantan-detail.json", "westbund-detail.json", "southstation-detail.json", "aibo-detail.json", "central-shanghai-detail.json"],
   "railwayWindow": [121.3118, 31.1879, 121.3185, 31.2028],
   "elevatedCorridors": ["内环高架路", "南北高架路", "延安高架路", "中环路"],
   "airportRoadWindows": {

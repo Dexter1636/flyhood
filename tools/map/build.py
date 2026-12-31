@@ -5,7 +5,7 @@ import gzip
 from importlib.metadata import version
 from itertools import product
 import json
-from math import isfinite
+from math import ceil, floor, isfinite
 from pathlib import Path
 import platform
 import re
@@ -27,7 +27,7 @@ from overview import build_overview
 from sample import components, extract, fingerprint, packed_polygon, write_json
 from site_grading import grade_building_sites, grade_landmark_sites
 from terrain import SEGMENTS, STEP, read_heights, terrain_fragments, terrain_openings, triangle_height
-from tile_sample import TILE_METRES, partition, tile_bounds, tile_index, tile_payload
+from tile_sample import TILE_METRES, clip_surface, partition, tile_bounds, tile_index, tile_payload
 
 LAYERS = ("water", "green", "roads", "bridges")
 
@@ -71,6 +71,20 @@ def tile_with_terrain(parts, bounds, grid, world, airport_area=None):
         tile[layer] = local if flat else [fragment for rings in local for fragment in terrain_fragments(rings)]
     for name, (x, z) in parts["landmarks"].items():
         tile["landmarks"][name] = [round(x - west, 2), round(z - north, 2)]
+    if deck := parts.get("waterfrontDecks"):
+        tile["waterfrontDecks"] = {
+            style: [fragment for rings in polygons for fragment in terrain_fragments(local_rings(rings, west, north))]
+            for style, polygons in deck.items()
+        }
+    if shore := parts.get("waterfrontShores"):
+        tile["waterfrontShores"] = {
+            style: [local_rings([line], west, north)[0] for line in lines] for style, lines in shore.items()
+        }
+    if links := parts.get("waterfrontLinks"):
+        tile["waterfrontLinks"] = [[local_rings([line], west, north)[0], width, style]
+                                    for line, width, style in links]
+    if supports := parts.get("waterfrontSupports"):
+        tile["waterfrontSupports"] = local_rings([supports], west, north)[0]
     if trees := parts.get("trees"):
         tile["trees"] = [[round(x - west, 2), round(z - north, 2), height, radius]
                          for x, z, height, radius in trees]
@@ -156,6 +170,11 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     if visuals:
         selected_ways.update(map(int, visuals.get("airportGuideways", ())))
         selected_ways.update(map(int, visuals.get("localRoadWidths", ())))
+        for promenade in visuals.get("waterfronts", {}).values():
+            if shore := promenade.get("shore"):
+                selected_ways.add(shore["way"])
+            selected_ways.update(map(int, (*promenade.get("walks", ()), *promenade.get("areas", ()),
+                                           *promenade.get("groves", ()), *promenade.get("links", ()))))
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
     building_parts = visuals.get("buildingParts", ()) if visuals else ()
     selected_ways.update(int(key[4:]) for key in building_parts if key.startswith("way/"))
@@ -198,6 +217,27 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
     if not any(features.values()) and not landmarks:
         raise ValueError("No mapped features in the selected extent")
     tiles = partition({**features, "landmarks": landmarks})
+    for style, outline in features.get("waterfrontDecks", {}).items():
+        for polygon in components(outline.normalize(), "Polygon"):
+            for index, rings in clip_surface(polygon):
+                tiles.setdefault(index, empty_tile()).setdefault("waterfrontDecks", {}).setdefault(style, []).append(rings)
+    for style, shoreline in features.get("waterfrontShores", {}).items():
+        if shoreline.is_empty:
+            continue
+        west, north, east, south = shoreline.bounds
+        for index in product(range(floor(west / TILE_METRES), ceil(east / TILE_METRES)),
+                             range(floor(north / TILE_METRES), ceil(south / TILE_METRES))):
+            for part in components(shoreline.intersection(box(*tile_bounds(index))).normalize(), "LineString"):
+                if part.length > 0.05:
+                    line = list(part.segmentize(8).coords)
+                    tiles.setdefault(index, empty_tile()).setdefault("waterfrontShores", {}).setdefault(style, []).append(line)
+    for line, width, style in features.get("waterfrontLinks", ()):
+        # Each connector stays owned by the tile with its ring entrance.
+        tiles.setdefault(tile_index(*line[0]), empty_tile()).setdefault("waterfrontLinks", []).append((line, width, style))
+    for point in features.get("waterfrontSupports", ()):
+        tiles.setdefault(tile_index(*point), empty_tile()).setdefault("waterfrontSupports", []).append(point)
+    for tree in features.get("waterfrontTrees", ()):
+        tiles.setdefault(tile_index(*tree[:2]), empty_tile()).setdefault("trees", []).append(tree)
     left, top, right, bottom = statistics["boundsLocalMetres"]
     tree_groups = visuals.get("sceneryTrees", {}) if visuals else {}
     for site, trees in tree_groups.items():

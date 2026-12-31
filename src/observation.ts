@@ -44,6 +44,9 @@ export const presets = [
   { eye: [-2027.26, 7.15, 9225.8], focus: [-2035, 12, 9173], closeUp: true },
   { eye: [-2262, 80, 9311], focus: [-2288, 16, 9139], closeUp: true },
   { eye: [-2299.44, 11, 9083.55], focus: [-2291.75, 13, 9130.93], closeUp: true },
+  { eye: [-1075, 88, -493], focus: [-755, 30, -476], closeUp: true },
+  { eye: [-371, 180, 69], focus: [93, 55, -476], closeUp: true },
+  { eye: [-196, 136, 758], focus: [-622, 44, 798], closeUp: true },
 ] as const;
 
 export const routes = {
@@ -81,6 +84,11 @@ export const routes = {
     speed: 62,
     eye: [[-800, 126, 132], [-844, 121, -348], [-938, 123, -771], [-1010, 130, -1059]],
     lookOffset: [[-462, -107, -115], [-342, -104, 98]],
+  },
+  'lujiazui-waterfront': {
+    speed: 66,
+    eye: [[-570, 104, 390], [-803, 103, 75], [-1010, 106, -385], [-990, 112, -620], [-680, 115, -993], [-220, 119, -1280]],
+    lookOffset: [[278, -80, -108], [220, -73, 288]],
   },
   'sports-centre': {
     speed: 80,

@@ -1,0 +1,306 @@
+{
+  "map": {
+    "tiles": 2542,
+    "terrainSeams": 4981,
+    "packageBytes": 34828214,
+    "changedTiles": [
+      "-1_-1",
+      "-1_-2",
+      "-1_0",
+      "-2_-1",
+      "-2_-2",
+      "-2_0",
+      "-2_1",
+      "-3_0",
+      "0_-1",
+      "0_-2",
+      "0_0",
+      "0_1",
+      "1_0"
+    ],
+    "detailedParts": 125,
+    "partsAtLeast60m": {
+      "tag": 38,
+      "levels": 39,
+      "estimated": 30
+    },
+    "bankEdgesMetres": {
+      "east": 3630.78,
+      "bund": 2315.24
+    },
+    "landPavingOverlapWithWaterM2": 0.373,
+    "skywalkConnections": 7,
+    "buildingGrades": {
+      "way/803292747": {
+        "anchorBeforeDm": 64.1,
+        "footprintGridBeforeDm": [
+          20,
+          159
+        ],
+        "gradeDm": 52,
+        "supportVertices": 22
+      },
+      "way/165166879": {
+        "anchorBeforeDm": 291.3,
+        "footprintGridBeforeDm": [
+          55,
+          314
+        ],
+        "gradeDm": 52,
+        "supportVertices": 18
+      },
+      "way/520990204": {
+        "anchorBeforeDm": 146.5,
+        "footprintGridBeforeDm": [
+          92,
+          314
+        ],
+        "gradeDm": 52,
+        "supportVertices": 12
+      },
+      "way/40779113": {
+        "anchorBeforeDm": 149.1,
+        "footprintGridBeforeDm": [
+          78,
+          260
+        ],
+        "gradeDm": 52,
+        "supportVertices": 51
+      },
+      "way/427786590": {
+        "anchorBeforeDm": 98.5,
+        "footprintGridBeforeDm": [
+          53,
+          204
+        ],
+        "gradeDm": 52,
+        "supportVertices": 14
+      },
+      "way/164972436": {
+        "anchorBeforeDm": 147.6,
+        "footprintGridBeforeDm": [
+          70,
+          229
+        ],
+        "gradeDm": 52,
+        "supportVertices": 11
+      },
+      "way/166126955": {
+        "anchorBeforeDm": 179.6,
+        "footprintGridBeforeDm": [
+          97,
+          275
+        ],
+        "gradeDm": 52,
+        "supportVertices": 15
+      },
+      "way/1573403798": {
+        "anchorBeforeDm": 44.5,
+        "footprintGridBeforeDm": [
+          4,
+          215
+        ],
+        "gradeDm": 52,
+        "supportVertices": 10
+      },
+      "way/967835500": {
+        "anchorBeforeDm": 77.2,
+        "footprintGridBeforeDm": [
+          12,
+          115
+        ],
+        "gradeDm": 42,
+        "supportVertices": 22
+      },
+      "way/961322841": {
+        "anchorBeforeDm": 84.3,
+        "footprintGridBeforeDm": [
+          27,
+          124
+        ],
+        "gradeDm": 42,
+        "supportVertices": 12
+      }
+    }
+  },
+  "chromeObservationAndFlight": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "viewport": [
+      1440,
+      900
+    ],
+    "initialGeometries": 235,
+    "resetGeometries": 235,
+    "views": [
+      {
+        "name": "skyline",
+        "geometries": 235,
+        "textures": 1
+      },
+      {
+        "name": "bund",
+        "geometries": 350,
+        "textures": 1
+      },
+      {
+        "name": "east",
+        "geometries": 347,
+        "textures": 1
+      },
+      {
+        "name": "museum",
+        "geometries": 348,
+        "textures": 1
+      },
+      {
+        "name": "green",
+        "geometries": 349,
+        "textures": 1
+      },
+      {
+        "name": "bfc",
+        "geometries": 367,
+        "textures": 1
+      }
+    ],
+    "routes": [
+      {
+        "route": "bund-waterfront",
+        "startedMs": 1356.2,
+        "endedMs": 20922.1,
+        "frames": 1174,
+        "p50Ms": 16.699999999999818,
+        "p95Ms": 16.700000000000728,
+        "maxMs": 16.80000000000291,
+        "over50Ms": 0,
+        "maxDrawCalls": 180,
+        "maxTriangles": 415747,
+        "uncoveredFrames": 0,
+        "peakTiles": 40
+      },
+      {
+        "route": "lujiazui-waterfront",
+        "startedMs": 20938.7,
+        "endedMs": 53670.8,
+        "frames": 1964,
+        "p50Ms": 16.69999999999709,
+        "p95Ms": 16.799999999995634,
+        "maxMs": 16.80000000000291,
+        "over50Ms": 0,
+        "maxDrawCalls": 180,
+        "maxTriangles": 564480,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "flight": {
+      "birth": [
+        465,
+        345,
+        1725
+      ],
+      "position": [
+        -792.0044076659489,
+        322.3868341776817,
+        -5.118140663982534
+      ],
+      "rate": 10,
+      "steps": 3009,
+      "tiles": 39
+    },
+    "errors": [],
+    "external": []
+  },
+  "chromeImpact": {
+    "cases": [
+      {
+        "scene": "普通高楼",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          489.88902789660165,
+          184.99584522982633,
+          -32
+        ],
+        "pausedAtStep": 70,
+        "retry": "airborne"
+      },
+      {
+        "scene": "上海中心",
+        "rate": 10,
+        "cause": "obstacle",
+        "position": [
+          87.41195913093773,
+          344.93087430444655,
+          51
+        ],
+        "pausedAtStep": 151,
+        "retry": "airborne"
+      },
+      {
+        "scene": "安全飞越",
+        "phase": "airborne",
+        "position": [
+          200.96027217438885,
+          659.6091280687517,
+          51
+        ],
+        "rate": 10
+      },
+      {
+        "scene": "虹桥塔台",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          -15169.6618038531,
+          39.00144501632377,
+          4143.5
+        ],
+        "pausedAtStep": 30,
+        "retry": "airborne"
+      },
+      {
+        "scene": "黄浦江触水",
+        "rate": 1,
+        "cause": "water",
+        "position": [
+          600.9086531792526,
+          1.18,
+          1725
+        ],
+        "pausedAtStep": 177,
+        "retry": "airborne"
+      },
+      {
+        "scene": "虹桥跑道重着陆",
+        "rate": 1,
+        "cause": "hard-landing",
+        "position": [
+          -15609.257687374327,
+          4.18,
+          5510.1689632019425
+        ],
+        "pausedAtStep": 16,
+        "retry": "airborne"
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "offline": {
+    "browser": "159.0.8154.113",
+    "homeMs": 208,
+    "flightMs": 312,
+    "exportedMapBytes": 35859857,
+    "external": [],
+    "errors": [],
+    "fileBytes": 49002037
+  },
+  "checks": {
+    "typescriptTests": 42,
+    "pythonMapTests": 37,
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "matchesFrozenBuild": true
+  }
+}

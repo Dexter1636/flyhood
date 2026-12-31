@@ -248,6 +248,11 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     grade_footprints = {}
     building_parts = visuals.get("buildingParts", {}) if visuals else {}
     building_finishes = visuals.get("buildingFinishes", {}) if visuals else {}
+    skyline_districts = [(Polygon(item["outline"]), item["minHeight"])
+                         for item in (visuals or {}).get("skylineDistricts", {}).values()]
+    waterfront = (visuals or {}).get("waterfronts", {})
+    waterfront_footprints = []
+    waterfront_window = box(-2000, -1600, 1600, 1250) if waterfront else None
     found_finishes = set()
     found_footprints = set()
     podium_cuts = {}
@@ -257,7 +262,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
         footprint = feature_polygon(part, elements) if part is not None else None
         if footprint is None or not footprint.is_valid or tags(part).get("building:part") in (None, "no"):
             raise ValueError(f"Invalid configured building part: {part_id}")
-        podium_cuts.setdefault(podium_id, []).append(footprint)
+        if podium_id is not None:
+            podium_cuts.setdefault(podium_id, []).append(footprint)
     podium_cuts = {key: shapely.union_all(cuts) for key, cuts in podium_cuts.items()}
     tower_buildings = []
     found_parts = set()
@@ -343,6 +349,8 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                             int(member.attrib["ref"]) for member in element.findall("member")
                             if member.attrib["type"] == "way" and member.get("role") in ("outer", "", None)
                         )
+                    if waterfront_window is not None and waterfront_window.intersects(projected):
+                        waterfront_footprints.append(projected)
                     if feature_id in building_parts:
                         found_parts.add(feature_id)
                     height, source = building_height(properties, projected.area)
@@ -391,6 +399,11 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
                     if finish := building_finishes.get(feature_id):
                         attributes["finish"] = finish
                         found_finishes.add(feature_id)
+                    elif not terminal and any(height >= limit and extent.covers(projected.representative_point())
+                                              for extent, limit in skyline_districts):
+                        attributes["finish"] = {
+                            "apartments": "sky-home", "residential": "sky-home", "hotel": "sky-hotel",
+                        }.get(properties.get("building"), "sky-glass")
                     if terminal:
                         attributes.update(terminal=terminal[1]["tone"], terminalAirport=terminal[0])
                     if feature_id in airport_clearance:
@@ -528,6 +541,21 @@ def extract(paths, bounds, include_surface, *, project=local_xy, landmark_ways=L
     if include_surface:
         centerline = way_line(elements["way"].get(river_way), elements["node"])
         water = unary_union([Polygon(rings[0], rings[1:]) for rings in layers["water"]])
+        if waterfront:
+            from waterfront import waterfront_surfaces
+
+            def waterfront_way(key):
+                line = way_line(elements["way"].get(key), elements["node"])
+                if line is None:
+                    raise ValueError(f"Missing waterfront way: {key}")
+                return transform(line, project, interleaved=False)
+
+            decks, shores, trees, supports, links = waterfront_surfaces(
+                waterfront, waterfront_way, components(water, "Polygon"), waterfront_footprints, layers["roads"],
+                [(landmarks["peoples-heroes-monument"], 22)] if "peoples-heroes-monument" in landmarks else (),
+            )
+            layers.update(waterfrontDecks=decks, waterfrontShores=shores,
+                          waterfrontTrees=trees, waterfrontSupports=supports, waterfrontLinks=links)
         if centerline is not None:
             clipped = transform(centerline.intersection(area), project, interleaved=False)
             river = {

@@ -7,6 +7,7 @@ import type { Rings } from './map-shape';
 import { containsPoint, insideRing } from './point-in-polygon';
 import type { WaterTime } from './city-water';
 import { BuildingObstacles } from './obstacle-contact';
+import { isSkylineFinish, isSlopedSkyline, skylineVolumes } from './shanghai-skyline';
 import type { MapReader } from './city-download';
 import { offlineMapReader } from './offline-release';
 
@@ -222,8 +223,11 @@ export class MapStream {
 }
 
 function buildingPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
-  const prisms = tile.buildings.flatMap(({ rings, height, terminalWalls, baseDm = 0 }) =>
-    terminalPrisms({ rings, walls: terminalWalls, base: baseDm / 10, roof: baseDm / 10 + height }));
+  const prisms = tile.buildings.flatMap(({ rings, height, finish, terminalWalls, baseDm = 0 }) => {
+    const base = baseDm / 10;
+    if (isSkylineFinish(finish)) return isSlopedSkyline(finish) ? [] : skylineVolumes(rings, height, base, finish);
+    return terminalPrisms({ rings, walls: terminalWalls, base, roof: base + height });
+  });
   for (const { outline } of tile.terrainPatch?.openings ?? []) {
     // Aircraft cannot roll through the guardrails or down the pedestrian stairways.
     const levels = outline.map(p => terrain?.height(...p) ?? 0);

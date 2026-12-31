@@ -95,6 +95,24 @@ export function createAuroraPlaza(layout: LandmarkFootprint) {
     model.add(color, new ExtrudeGeometry(outline, { depth: top - bottom, bevelEnabled: false })
       .rotateX(-Math.PI / 2).translate(0, bottom, 0));
   }
+  const perimeter = layout.rings[0]!;
+  for (let i = 0; i < perimeter.length; i++) {
+    const [ax, az] = perimeter[i]!, [bx, bz] = perimeter[(i + 1) % perimeter.length]!;
+    const length = Math.hypot(bx - ax, bz - az);
+    if (length < 3) continue;
+    const yaw = Math.atan2(az - bz, bx - ax);
+    const x = (ax + bx) / 2, z = (az + bz) / 2;
+    const bays = Math.max(1, Math.round(length / 4.2));
+    for (let bay = 0; bay < bays; bay++) {
+      const offset = ((bay + 0.5) / bays - 0.5) * length;
+      model.add(bay % 3 === 2 ? 0xae9560 : 0xd4bf8b, new BoxGeometry(length / bays * 0.52, 131, 0.22)
+        .translate(offset, 76, 0).rotateY(yaw).translate(x, 0, z));
+    }
+    for (let y = 17; y < 141; y += 8.4) {
+      model.add(0xa88e61, new BoxGeometry(length, 0.37, 0.27)
+        .rotateY(yaw).translate(x, y, z));
+    }
+  }
   return model.build();
 }
 
