@@ -249,7 +249,7 @@ playwright-cli --session flyhood-qi-centre-geometry run-code --filename tools/br
 
 ## 首页与网络质量
 
-- 首页按方案 A 使用铺满窗口的陆家嘴游戏画面。左侧纵向玩法列表保留原生单选，选中时显示金色边线。左侧渐暗遮罩承托操作文字，右下角保留上海全图和数据来源链接。背景 JPEG 为 104,615 B，在网页和离线构建中同源加载。 [取景与复拍方式](../ASSETS.md#首页画面)
+- 首页按方案 A 使用铺满窗口的陆家嘴游戏画面。左侧纵向玩法列表保留原生单选，选中时显示金色边线。左侧渐暗遮罩承托操作文字，右下角保留上海全图和数据来源链接。 [取景与复拍方式](../ASSETS.md#首页画面)
 - 起飞按钮上方显示信号格及短文字，已有整版地图时显示「本机地图可用」。弱网仍优先突出「下载地图」，「仍然起飞」保留为次要操作，下载管理在原位展开。
 - 首次读取本站 `-2_0.tile`，65,770 B。探测预算为 2 秒，HTTP 错误与超时可重试或尝试起飞。当前弱网阈值为首包等待至少 700 ms 或样本正文低于 2 Mbps。一般阈值为至少 350 ms 或低于 4 Mbps，分档待真实 Pages 网络校准。探测中可调整飞行选项，早于结果的起飞操作不会排队。
 - 使用已打开生产预览的 Chrome 会话运行 `playwright-cli -s=flyhood-launch run-code --filename tools/browser/home-launch.js`，验证弱网首击、超时、重测、正常网络、1280 × 720 首屏和 540 px 窄页键盘操作。用 `tools/browser/map-download.js` 验证整图缓存就绪时直接放行，以及现有续传、更新、删除和断网飞行。
@@ -260,6 +260,12 @@ playwright-cli --session flyhood-qi-centre-geometry run-code --filename tools/br
 - 出发地和出生点使用深青色列表，当前项以金色边线和勾选标记，键盘焦点另有描边。空间充足时列表向上展开，起飞按钮仍可见。沿用原生表单和键盘行为，支持 CSS `base-select` 的浏览器显示主题列表，其余浏览器沿用系统列表。
 - 本次在 Mac Chrome 159 生产预览用 `tools/browser/home-launch.js` 验证了 1680 × 945 的鼠标选值和点击外部关闭，以及 540 × 600 的键盘选出生点、Esc 取消、挑战跑道更新和浦东起飞入口。类型检查、40 项测试及网页、离线构建通过。用 `node tools/browser/offline-release.mjs output/releases/Flyhood-v0.1.2-home-picker-local-offline.html --chrome` 验证离线首飞、全屏地图和地图导出。待负责人体验。
 - 同一生产预览复跑 `tools/browser/phase-08.js`，黄浦江自由飞行、两机场机位出生与四项起降挑战、成绩恢复和加载失败重试均通过，未发现页面异常或第三方请求。
+
+### 首页陆家嘴清晰度
+
+- 按原构图从当前游戏模型重拍，1920 × 1080 WebP 为 129,464 B，此前的 1680 × 945 JPEG 为 164,364 B。3840 × 2160 WebP 为 529,536 B，供宽屏和高像素密度屏幕选用。菜单渐变向左收拢，超宽窗口稍偏上取景，减轻东方明珠附近的遮罩，给高楼塔冠留出更多空间。 [复拍方法](../ASSETS.md#首页画面)
+- Mac Chrome 159 在全新浏览器上下文打开生产预览首页。1280 × 720、1920 × 1080 和 540 × 600 在 DPR 1 加载 1080p 底图。2560 × 1080、3840 × 2160 在 DPR 1 及 1440 × 900 在 DPR 2 加载 4K 底图。六组均只请求一张底图，起飞按钮在首屏内。1920 × 1080 同机位截图中，东方明珠塔身、塔楼幕墙和楼体边缘更清楚。用 `tools/browser/home-launch.js` 复跑弱网、超时重测、键盘和浦东起飞入口，零页面异常及第三方请求。类型检查、47 项测试及生产构建通过。
+- 用 `python3 tools/offline/build.py v0.1.2-home-cover-local` 构建 49,682,003 B 的单 HTML，再用 `node tools/browser/offline-release.mjs output/releases/Flyhood-v0.1.2-home-cover-local-offline.html --chrome` 验证断网首飞、全屏地图及地图导出。另在 DPR 2 断网确认内嵌 4K WebP 可解码。等待负责人体验。
 
 ## GitHub Release 离线游玩包
 

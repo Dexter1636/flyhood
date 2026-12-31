@@ -28,11 +28,11 @@
 }
 
 .home-scenery { z-index: -1; background: #426574; pointer-events: none; }
-.home-scenery img { object-fit: cover; object-position: 53% 24%; filter: saturate(1.17) contrast(1.06); }
+.home-scenery img { object-fit: cover; object-position: 53% 18%; filter: saturate(1.17) contrast(1.06); }
 .home-scenery::after {
   content: '';
   background:
-    linear-gradient(90deg, #102c38f5, #102c38e6 max(16rem, 19%), #102c3854 36%, transparent 53%),
+    linear-gradient(90deg, #102c38f5, #102c38e6 max(16rem, 19%), #102c3838 36%, transparent 48%),
     linear-gradient(0deg, #102833bf, transparent 20%);
 }
 

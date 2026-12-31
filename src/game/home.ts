@@ -1,7 +1,8 @@
 import { freeSpawns, modes, readAirport, readMode, shanghaiAirports } from './config';
 import { showFlightLaunch } from './map-download';
 import { gameStore } from './storage';
-import shanghaiCover from './shanghai-cover.jpg';
+import shanghaiCover from './shanghai-cover-1920.webp';
+import shanghaiCover4k from './shanghai-cover-3840.webp';
 import { creditsHref } from '../navigation';
 import './home.css';
 
@@ -11,7 +12,8 @@ export function showHome(query: URLSearchParams): void {
   main.innerHTML = `
     <div class="home-layout">
       <div class="home-scenery" aria-hidden="true">
-        <img src="${shanghaiCover}" width="1680" height="945" fetchpriority="high" alt="">
+        <img src="${shanghaiCover}" srcset="${shanghaiCover} 1920w, ${shanghaiCover4k} 3840w"
+          sizes="max(100vw, 100vh * 16 / 9)" width="1920" height="1080" fetchpriority="high" alt="">
       </div>
       <div class="home-content">
         <div class="home-brand">
