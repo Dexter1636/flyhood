@@ -11,11 +11,12 @@ const profiles = {
   'sky-bocom-low':  [0x637784, 0xa6b4b4, 0x7e9094, 5.8, 0.87, 0.70],
   'sky-banded':   [0x53737d, 0xa4b5b1, 0x768989, 10, 0.90, 0.83],
   'sky-paired':   [0x608490, 0xa5bfc1, 0x86979a, 7.8, 0.96, 0.81],
+  'sky-ifc':      [0x648797, 0xbdcbd0, 0x798b91, 7.3, 1, 1],
+  'sky-stone-grid': [0x395362, 0xe1e1d8, 0xbfc2b9, 4.3, 1, 1],
   'sky-warm':     [0x776d60, 0xc5b478, 0x9f956c, 7.0, 0.88, 0.76],
   'sky-hotel':    [0x6a8493, 0xcac2ac, 0x8c8274, 5.8, 0.89, 0.78],
   'sky-mansard':  [0x938778, 0xc3b6a0, 0x57646a, 5.1, 0.84, 0.72],
   'sky-home':     [0x687d83, 0xd0c4aa, 0xa09e91, 5.6, 0.96, 0.88],
-  'sky-museum':   [0xd3cdb8, 0xa7b0a9, 0xa0a59a, 10, 0.97, 0.68],
   'sky-bronze':   [0x4d4d48, 0xb58b5c, 0x827564, 4.4, 0.97, 0.77],
   'sky-podium':   [0x747f82, 0xb8b9ac, 0x8b9595, 5.5, 0.90, 0.82],
   'sky-podium-retail': [0x8c8275, 0xd1c7ae, 0xa49e8e, 7.0, 0.87, 0.79],
@@ -29,7 +30,7 @@ export function isSkylineFinish(value: unknown): value is SkylineFinish {
 }
 
 export function isSlopedSkyline(finish: SkylineFinish) {
-  return finish === 'sky-bocom-high' || finish === 'sky-bocom-low';
+  return finish === 'sky-bocom-high' || finish === 'sky-bocom-low' || finish === 'sky-ifc';
 }
 
 function inset(rings: Rings, scale: number): Rings {
@@ -53,9 +54,9 @@ function inset(rings: Rings, scale: number): Rings {
 /** Use the same podium and rooftop setbacks for drawing and swept building contact. */
 export function skylineVolumes(rings: Rings, height: number, base: number, finish: SkylineFinish) {
   const [, , , , shoulder, cap] = profiles[finish];
-  if (isSlopedSkyline(finish)) return [{ rings, base, roof: base + height }];
+  if (shoulder === 1 || isSlopedSkyline(finish)) return [{ rings, base, roof: base + height }];
   const bodyTop = base + height * shoulder;
-  const upper = inset(rings, finish === 'sky-museum' || finish === 'sky-bronze' ? 1 : 0.91);
+  const upper = inset(rings, finish === 'sky-bronze' ? 1 : 0.91);
   const crown = inset(rings, cap);
   if (upper === rings) return [{ rings, base, roof: base + height }];
   const crownBase = bodyTop + (base + height - bodyTop) * 0.64;
@@ -98,19 +99,25 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
         }
         // Narrow vertical bays and larger mechanical-floor bands read clearly in motion.
         const bays = Math.max(1, Math.round(length / (finish === 'sky-bronze' ? 1.65 : pitch)));
-        if (finish === 'sky-museum' && length > 45) {
-          // The two long horizontal glass galleries face the river on the western facade.
-          const riverFront = (x + endX) / 2 < Math.min(...rings[0]!.map(([px]) => px)) + 4;
-          if (riverFront) {
-            for (const level of [0.29, 0.65]) {
-              strip(0x5b767e, length / 2, h * level, length * 0.88, h * 0.18, 0.36);
-            }
-          } else {
-            strip(0x7c8c89, length / 2, h * 0.16, length * 0.82, h * 0.34, 0.24);
+        const spacing = length / bays;
+        if (finish === 'sky-ifc' || finish === 'sky-stone-grid') {
+          const grid = finish === 'sky-stone-grid';
+          const story = h / Math.max(1, Math.round(h / (grid ? 4.4 : 4.1)));
+          for (let y = story; y < h - 1; y += story) {
+            strip(grid ? trim : softRib, length / 2, y, length, 0.52, 0.26);
           }
+          for (let bay = 0; bay <= bays; bay++) {
+            strip(grid ? trim : softRib, bay * spacing, 0, grid ? 0.92 : 0.18, h, 0.38);
+          }
+          if (!grid) {
+            strip(0x405d6a, length / 2, h - 8.8, length, 8.0, 0.36);
+            for (const fraction of [0.28, 0.61, 0.82]) {
+              strip(0x3e6578, length / 2, h * fraction, length, 2.4, 0.30);
+            }
+          }
+          strip(trim, length / 2, h - 0.85, length, 0.85, 0.39);
           continue;
         }
-        const spacing = length / bays;
         if (podium && section === 0) {
           // Low wings need a visible ground floor and a separate roof edge at low approach angles.
           const floors = Math.max(1, Math.round(h / (retail ? 5.3 : 4.4)));
@@ -140,7 +147,6 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
         }
         for (let bay = 0; bay < bays; bay++) {
           const position = (bay + 0.5) * spacing;
-          if (finish === 'sky-museum') continue;
           if (finish === 'sky-bronze' && section === 0) {
             const y = h * (0.29 + Math.abs(bay % 8 - 4) * 0.022);
             model.add(bay % 3 === 0 ? 0xa6784e : trim, new CylinderGeometry(0.32, 0.32, h * 0.87 - y, 6)
@@ -175,8 +181,8 @@ export function createSkylineBuilding(rings: Rings, height: number, base: number
   }
   const geometry = model.build();
   if (isSlopedSkyline(finish)) {
-    const bearing = (finish === 'sky-bocom-high' ? 303.7 : 123.7) * Math.PI / 180;
-    const roofRise = finish === 'sky-bocom-high' ? 35 : 25.8;
+    const bearing = (finish === 'sky-ifc' ? 345 : finish === 'sky-bocom-high' ? 303.7 : 123.7) * Math.PI / 180;
+    const roofRise = finish === 'sky-ifc' ? 8.5 : finish === 'sky-bocom-high' ? 35 : 25.8;
     const along = (x: number, z: number) => x * Math.sin(bearing) - z * Math.cos(bearing);
     const distances = rings[0]!.map(([x, z]) => along(x, z));
     const start = Math.min(...distances), span = Math.max(...distances) - start;

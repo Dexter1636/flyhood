@@ -4,14 +4,17 @@ import { validPoint, validPolygon, type Point, type Rings } from './map-shape';
 import type { TerrainGrid } from './terrain-grid';
 
 export const waterfrontFinishes = {
-  bund: { color: 0xaaa398, rise: 0.72 },
-  'bund-edge': { color: 0xc3b7a6, rise: 1.42 },
+  bund: { color: 0xb0a69c, rise: 0.72 },
+  'bund-edge': { color: 0xcac0b7, rise: 1.42 },
   east: { color: 0xaca597, rise: 0.57 },
   'east-edge': { color: 0xbcb9a9, rise: 0.88 },
   park: { color: 0xb3ab98, rise: 0.43 },
   cycle: { color: 0x9b7368, rise: 0.46 },
   plaza: { color: 0xbab7a9, rise: 0.54 },
+  gallery: { color: 0xc9c9bf, rise: 0.71 },
   pier: { color: 0x9e9280, rise: 1.04 },
+  boulevard: { color: 0x62676a, rise: 0.40 },
+  'lane-mark': { color: 0xcdd0ca, rise: 0.40 },
   walkway: { color: 0xb5bfb9, rise: 13.2 },
 } as const;
 

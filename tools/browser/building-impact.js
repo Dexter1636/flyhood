@@ -15,6 +15,8 @@ async page => {
     { name: '普通高楼', position: [438, 185, -32], tile: '0_-1', cause: 'obstacle', title: '撞击建筑', window: [480, 510] },
     { name: '上海中心', position: [-25, 345, 51], tile: '0_0', cause: 'obstacle', title: '撞击建筑',
       window: [74, 120], fast: true },
+    { name: '浦东美术馆临江立面', position: [-915, 19, -481], tile: '-1_-1', cause: 'obstacle', title: '撞击建筑',
+      window: [-805, -797] },
     { name: '安全飞越', position: [-25, 660, 51], tile: '0_0', fast: true },
     { name: '虹桥塔台', position: [-15192, 39, 4143.5], tile: '-16_4', cause: 'obstacle', title: '撞击建筑',
       window: [-15171, -15161] },

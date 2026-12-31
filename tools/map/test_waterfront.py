@@ -46,6 +46,21 @@ class WaterfrontTest(unittest.TestCase):
         self.assertTrue(supports)
         self.assertTrue(all(abs(z) > 5.6 for _, z in supports))
 
+    def test_boulevard_and_lane_marks_do_not_cover_the_walk_or_buildings(self):
+        ways = {
+            1: LineString([(0, 0), (0, 80)]),
+            2: LineString([(-4, 0), (-4, 80)]),
+        }
+        obstruction = box(-5, 22, -2, 27)
+        settings = {"test": {"boulevards": {"1": [10.2, 3]}, "walks": {"2": ["plaza", 5]}}}
+        decks, _, _, _, _ = waterfront_surfaces(settings, ways.__getitem__, [], [obstruction], [])
+        asphalt, marks, walk = (decks[style] for style in ("boulevard", "lane-mark", "plaza"))
+        self.assertGreater(marks.area, 3)
+        self.assertEqual(asphalt.intersection(marks).area, 0)
+        self.assertEqual(asphalt.union(marks).intersection(walk).area, 0)
+        self.assertEqual(asphalt.union(marks).intersection(obstruction).area, 0)
+        self.assertGreater(walk.area, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

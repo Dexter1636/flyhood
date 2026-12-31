@@ -7,7 +7,8 @@ import { createOrientalPearl } from './oriental-pearl';
 import { createJinMao, createShanghaiTower, createWorldFinancialCenter } from './lujiazui-towers';
 import {
   createAstorHouse, createAuroraPlaza, createBroadwayMansions, createBundBank, createBundCustoms, createChinaArtMuseum,
-  createConventionCentre, createExpoArena, createGeneralPostOffice, createPeaceHotel, type LandmarkFootprint,
+  createConventionCentre, createExpoArena, createGeneralPostOffice, createPeaceHotel, createPudongArtMuseum,
+  type LandmarkFootprint,
 } from './shanghai-landmarks';
 import { polygonShape, validPoint, validPolygon, type Point, type Rings } from './map-shape';
 import { addElevatedRoads, validElevatedRoads, type ElevatedRoads } from './elevated-roads';
@@ -52,6 +53,7 @@ const createFootprintLandmark = {
   'bund-bank': createBundBank,
   'peace-hotel': createPeaceHotel,
   'convention-centre': createConventionCentre,
+  'pudong-art-museum': createPudongArtMuseum,
   'broadway-mansions': createBroadwayMansions,
   'astor-house': createAstorHouse,
   'general-post-office': createGeneralPostOffice,

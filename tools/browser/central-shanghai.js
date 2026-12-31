@@ -33,6 +33,8 @@ async page => {
     ['shanghai-tower', '49', '0_0'],
     ['world-financial-center', '50', '0_-1'],
     ['jin-mao', '51', '0_-1'],
+    ['both-banks', '52', '0_1'],
+    ['daylight-skyline', '53', '-2_-1'],
   ]) {
     if (id) await select.selectOption(id);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

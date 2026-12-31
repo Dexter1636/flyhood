@@ -26,7 +26,7 @@ type Profile = {
 // Heights and upper silhouettes are visual estimates. The level footprints come from OSM.
 export const bundProfiles = {
   'bund-asia': { height: 27, floors: 6, bays: 9, stone: pale, facade: 'columns', crown: 'parapet' },
-  'bund-shanghai-club': { height: 25, floors: 5, bays: 7, stone: limestone, facade: 'columns', crown: 'paired' },
+  'bund-shanghai-club': { height: 25, floors: 5, bays: 7, stone: 0xcdc9bd, facade: 'columns', crown: 'paired' },
   'bund-union': { height: 28, floors: 6, bays: 6, stone: granite, facade: 'arches', crown: 'cupola' },
   'bund-nissin': { height: 26, floors: 6, bays: 5, stone: sandstone, facade: 'arches', crown: 'parapet' },
   'bund-commercial-bank': { height: 20, floors: 5, bays: 7, stone: brick, facade: 'arches', crown: 'gothic' },
@@ -38,7 +38,7 @@ export const bundProfiles = {
   'bund-taiwan': { height: 23, floors: 5, bays: 4, stone: granite, facade: 'columns', crown: 'parapet' },
   'bund-daily-news': { height: 37, floors: 8, bays: 4, stone: sandstone, facade: 'vertical', crown: 'stepped' },
   'bund-chartered': { height: 25, floors: 6, bays: 6, stone: limestone, facade: 'columns', crown: 'pediment' },
-  'bund-palace': { height: 30, floors: 7, bays: 3, stone: brick, facade: 'arches', crown: 'cupola' },
+  'bund-palace': { height: 30, floors: 7, bays: 3, stone: 0xd0c0ae, facade: 'arches', crown: 'paired' },
   'bund-bank-of-china': { height: 58, floors: 13, bays: 6, stone: granite, facade: 'vertical', crown: 'pagoda' },
   'bund-yokohama': { height: 26, floors: 6, bays: 6, stone: pale, facade: 'columns', crown: 'parapet' },
   'bund-yangtze': { height: 28, floors: 6, bays: 4, stone: limestone, facade: 'arches', crown: 'pediment' },
@@ -100,6 +100,25 @@ function addStreetBuilding(model: SceneMesh, { id, footprint, location, elevatio
       }
     }
   }
+  if (id === 'bund-shanghai-club') {
+    for (const x of [-0.31, -0.19, -0.06, 0.06, 0.19, 0.31]) {
+      add(stone, new CylinderGeometry(0.39, 0.51, 10.6, 12).translate(x * width, 13.5, 0.61));
+      box(stone, x * width, 18.8, 0.61, 1.23, 0.51, 1.20);
+    }
+    for (const y of [8.1, 19.4, 24.6]) box(stone, 0, y, 0.34, width, 0.82, 1.15);
+    box(glass, 0, 2.8, 0.55, width * 0.24, 4.5, 0.28);
+    box(slate, 0, 5.0, 1.85, width * 0.36, 0.38, 3.4);
+  }
+  if (id === 'bund-palace') {
+    const salmon = 0xb78469;
+    for (let floor = 1; floor < floors; floor++) {
+      box(salmon, 0, floor * storey + 2, 0.16, width, 0.46, 0.80);
+    }
+    for (const x of [-0.45, -0.18, 0.18, 0.45]) {
+      box(salmon, x * width, height * 0.54, 0.20, 0.68, height * 0.78, 0.84);
+    }
+    box(salmon, 0, height - 0.3, 0.19, width, 0.90, 1.10);
+  }
 
   const rear = Math.abs(Math.min(...rings[0]!.map(([, z]) => z)));
   const depth = Math.min(width * 0.75, rear * 0.64, 19);
@@ -127,14 +146,24 @@ function addStreetBuilding(model: SceneMesh, { id, footprint, location, elevatio
     }
   }
   if (crown === 'cupola' || crown === 'paired') {
-    const offsets = crown === 'paired' ? [-width * 0.29, width * 0.29] : [0];
-    const radius = Math.min(width * 0.16, 4.8, depth * 0.43);
+    const offsets = id === 'bund-union' ? [-width * 0.34] :
+      crown === 'paired' ? [-width * 0.35, width * 0.35] : [0];
+    const radius = Math.min(width * (crown === 'paired' ? 0.124 : 0.16), 4.8, depth * 0.43);
     for (const x of offsets) {
-      add(stone, new CylinderGeometry(radius, radius, 2.9, 12).translate(x, height + 1.6, roofZ));
-      add(id === 'bund-palace' ? clay : green,
+      const plinthZ = id === 'bund-shanghai-club' || id === 'bund-palace' || id === 'bund-union' ? -radius - 1.0 : roofZ;
+      add(stone, new CylinderGeometry(radius, radius, 2.9, 12).translate(x, height + 1.6, plinthZ));
+      if (crown === 'paired' || id === 'bund-union') {
+        for (let side = 0; side < 6; side++) {
+          const yaw = side * Math.PI / 3;
+          add(glass, new BoxGeometry(radius * 0.47, 1.68, 0.15).translate(0, 1.82, radius * 0.98)
+            .rotateY(yaw).translate(x, height, plinthZ));
+        }
+      }
+      const cap = id === 'bund-palace' ? 0x376f70 : id === 'bund-shanghai-club' ? stone : slate;
+      add(cap,
         new SphereGeometry(radius, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)
-          .scale(1, 0.68, 1).translate(x, height + 3.03, roofZ));
-      box(trim, x, height + 3 + radius * 0.68, roofZ, 0.56, 1.1, 0.56);
+          .scale(1, 0.68, 1).translate(x, height + 3.03, plinthZ));
+      box(trim, x, height + 3 + radius * 0.68, plinthZ, 0.56, 1.1, 0.56);
     }
   }
   if (crown === 'stepped' || crown === 'pagoda') {

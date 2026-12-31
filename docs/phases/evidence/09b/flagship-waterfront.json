@@ -1,0 +1,296 @@
+{
+  "map": {
+    "tiles": 2542,
+    "seamsChecked": 4981,
+    "packageBytes": 34957934,
+    "connectedCrossTileDeckEdges": 686,
+    "changedTiles": [
+      "-1_-1",
+      "-1_-2",
+      "-1_0",
+      "-2_-1",
+      "-2_0",
+      "0_-1",
+      "0_-2",
+      "0_0"
+    ],
+    "baselineBytes": 34827562
+  },
+  "checks": {
+    "typecheck": "passed",
+    "typescriptTests": 42,
+    "mapTests": 38,
+    "productionBuild": "passed"
+  },
+  "baselineRoutes": [
+    {
+      "route": "bund-waterfront",
+      "startedMs": 2415.2,
+      "endedMs": 21981.8,
+      "frames": 1174,
+      "p50Ms": 16.69999999999891,
+      "p95Ms": 17.5,
+      "maxMs": 17.80000000000109,
+      "over50Ms": 0,
+      "maxDrawCalls": 180,
+      "maxTriangles": 528156,
+      "uncoveredFrames": 0,
+      "peakTiles": 40
+    },
+    {
+      "route": "lujiazui-waterfront",
+      "startedMs": 22015.2,
+      "endedMs": 54748.5,
+      "frames": 1964,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 17.400000000001455,
+      "maxMs": 17.700000000004366,
+      "over50Ms": 0,
+      "maxDrawCalls": 145,
+      "maxTriangles": 773714,
+      "uncoveredFrames": 0,
+      "peakTiles": 38
+    }
+  ],
+  "observationAndFlight": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "viewport": [
+      1440,
+      900
+    ],
+    "initialGeometries": 219,
+    "resetGeometries": 219,
+    "views": [
+      {
+        "name": "skyline",
+        "geometries": 219,
+        "textures": 6
+      },
+      {
+        "name": "bund",
+        "geometries": 344,
+        "textures": 6
+      },
+      {
+        "name": "east",
+        "geometries": 341,
+        "textures": 6
+      },
+      {
+        "name": "museum",
+        "geometries": 342,
+        "textures": 6
+      },
+      {
+        "name": "green",
+        "geometries": 343,
+        "textures": 6
+      },
+      {
+        "name": "bfc",
+        "geometries": 363,
+        "textures": 6
+      },
+      {
+        "name": "podium-banks",
+        "geometries": 361,
+        "textures": 6
+      },
+      {
+        "name": "podium-towers",
+        "geometries": 355,
+        "textures": 6
+      },
+      {
+        "name": "podium-bund",
+        "geometries": 360,
+        "textures": 6
+      },
+      {
+        "name": "pearl-base",
+        "geometries": 363,
+        "textures": 6
+      },
+      {
+        "name": "pearl-crown",
+        "geometries": 370,
+        "textures": 6
+      },
+      {
+        "name": "shanghai-tower",
+        "geometries": 370,
+        "textures": 6
+      },
+      {
+        "name": "world-financial-center",
+        "geometries": 364,
+        "textures": 6
+      },
+      {
+        "name": "jin-mao",
+        "geometries": 379,
+        "textures": 6
+      },
+      {
+        "name": "both-banks",
+        "geometries": 446,
+        "textures": 6
+      },
+      {
+        "name": "daylight-skyline",
+        "geometries": 440,
+        "textures": 6
+      }
+    ],
+    "routes": [
+      {
+        "route": "bund-waterfront",
+        "startedMs": 2640.1,
+        "endedMs": 22206.7,
+        "frames": 1174,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 17.30000000000109,
+        "maxMs": 17.700000000000728,
+        "over50Ms": 0,
+        "maxDrawCalls": 197,
+        "maxTriangles": 555123,
+        "uncoveredFrames": 0,
+        "peakTiles": 40
+      },
+      {
+        "route": "lujiazui-waterfront",
+        "startedMs": 22223.4,
+        "endedMs": 54955.8,
+        "frames": 1964,
+        "p50Ms": 16.69999999999709,
+        "p95Ms": 17.39999999999418,
+        "maxMs": 17.80000000000291,
+        "over50Ms": 0,
+        "maxDrawCalls": 162,
+        "maxTriangles": 822663,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "flight": {
+      "birth": [
+        465,
+        345,
+        1725
+      ],
+      "position": [
+        -789.9506840982417,
+        322.4370177409214,
+        -2.291432675744961
+      ],
+      "rate": 10,
+      "steps": 3004,
+      "tiles": 40
+    },
+    "errors": [],
+    "external": []
+  },
+  "collision": {
+    "cases": [
+      {
+        "scene": "普通高楼",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          489.88902789660165,
+          184.99584522982633,
+          -32
+        ],
+        "pausedAtStep": 70,
+        "retry": "airborne"
+      },
+      {
+        "scene": "上海中心",
+        "rate": 10,
+        "cause": "obstacle",
+        "position": [
+          87.37013546572575,
+          344.9309454595634,
+          51
+        ],
+        "pausedAtStep": 151,
+        "retry": "airborne"
+      },
+      {
+        "scene": "浦东美术馆临江立面",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          -804.3228959042777,
+          18.93380327592437,
+          -481
+        ],
+        "pausedAtStep": 149,
+        "retry": "airborne"
+      },
+      {
+        "scene": "安全飞越",
+        "phase": "airborne",
+        "position": [
+          197.29555005705623,
+          659.6233214616893,
+          51
+        ],
+        "rate": 10
+      },
+      {
+        "scene": "虹桥塔台",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          -15169.6618038531,
+          39.00144501632377,
+          4143.5
+        ],
+        "pausedAtStep": 30,
+        "retry": "airborne"
+      },
+      {
+        "scene": "黄浦江触水",
+        "rate": 1,
+        "cause": "water",
+        "position": [
+          600.9086531792526,
+          1.18,
+          1725
+        ],
+        "pausedAtStep": 177,
+        "retry": "airborne"
+      },
+      {
+        "scene": "虹桥跑道重着陆",
+        "rate": 1,
+        "cause": "hard-landing",
+        "position": [
+          -15609.257687374327,
+          4.18,
+          5510.1689632019425
+        ],
+        "pausedAtStep": 16,
+        "retry": "airborne"
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "productionObservation": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "views": 4,
+    "errors": [],
+    "external": []
+  },
+  "offline": {
+    "browser": "159.0.8154.113",
+    "homeMs": 200,
+    "flightMs": 322,
+    "exportedMapBytes": 35989577,
+    "external": [],
+    "errors": [],
+    "artifactBytes": 49188138
+  }
+}

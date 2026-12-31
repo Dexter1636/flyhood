@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, SphereGeometry, Vector2 } from 'three';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, SphereGeometry, TorusGeometry, Vector2 } from 'three';
 import { polygonShape, type Point, type Rings } from './map-shape';
 import { SceneMesh } from './scene-mesh';
 
@@ -6,7 +6,6 @@ const stone = 0xb6a68e;
 const trim = 0xd6c5a9;
 const glass = 0x494d48;
 const slate = 0x5f6964;
-const copper = 0x46776a;
 const red = 0xb63527;
 
 export type LandmarkFootprint = {
@@ -47,18 +46,69 @@ function profile(model: SceneMesh, color: number, ring: [number, number][], z: n
   model.add(color, shell.scale(widthRatio, 1, 1).translate(0, 0, z));
 }
 
+export function createPudongArtMuseum({ rings, facadeWidth }: LandmarkFootprint) {
+  const model = new SceneMesh();
+  const limestone = 0xe3e1d7;
+  const coping = 0xc7c9c2;
+  const glazing = 0x36505e;
+  const mullion = 0x83959f;
+  const deck = 22.2;
+  footprintBlock(model, rings, deck - 0.65, limestone, coping);
+
+  // Two Mirror Halls read as a deep, continuous glass opening framed in pale stone.
+  const width = facadeWidth - 6.4;
+  model.box(0xbac8c9, [0, 11.6, 0.23], [width + 1.0, 18.8, 0.55]);
+  for (const [y, height] of [[5.0, 4.8], [14.1, 10.6]] as const) {
+    model.box(glazing, [0, y, 0.55], [width, height, 0.16]);
+    for (let bay = 1; bay < 20; bay++) {
+      const x = (bay / 20 - 0.5) * width;
+      model.box(mullion, [x, y, 0.66], [0.105, height, 0.13]);
+    }
+  }
+  model.box(limestone, [0, 8.15, 0.65], [width, 0.65, 0.22]);
+  model.box(limestone, [0, 20.4, 0.70], [facadeWidth, 1.34, 1.18]);
+  for (const x of [-facadeWidth / 2 + 1.3, facadeWidth / 2 - 1.3]) {
+    model.box(limestone, [x, 11.1, 0.36], [2.6, 21.6, 0.82]);
+  }
+
+  // Terrace pavilions and roof parapet sit inside the mapped outline.
+  for (const [x, z, w, d, h] of [[-29, -34, 19, 18, 7.8], [17, -28, 25, 19, 4.3], [7, -63, 24, 19, 6.2]] as const) {
+    model.box(limestone, [x, deck + h / 2, z], [w, h, d]);
+    model.box(coping, [x, deck + h - 0.15, z], [w - 0.95, 0.31, d - 0.95]);
+    model.box(glazing, [x, deck + 1.5, z + d / 2], [w * 0.71, 2.8, 0.18]);
+  }
+  const exterior = rings[0]!;
+  for (let i = 0; i < exterior.length; i++) {
+    const [ax, az] = exterior[i]!;
+    const [bx, bz] = exterior[(i + 1) % exterior.length]!;
+    const length = Math.hypot(bx - ax, bz - az);
+    const yaw = Math.atan2(az - bz, bx - ax);
+    const x = (ax + bx) / 2, z = (az + bz) / 2;
+    model.add(limestone, new BoxGeometry(length, 1.08, 0.38).rotateY(yaw).translate(x, deck + 0.20, z));
+    if (x > 35 && length > 9) {
+      model.add(glazing, new BoxGeometry(length * 0.8, 14.6, 0.24).rotateY(yaw).translate(x, 10.3, z));
+    }
+  }
+  return model.build();
+}
+
 export function createConventionCentre(layout: LandmarkFootprint) {
   const model = new SceneMesh();
   const limestone = 0xd5d0b8;
-  const glazing = 0x71959e;
+  const glazing = 0x508491;
+  const globeFrame = 0xa4baba;
   footprintBlock(model, layout.rings, 18, limestone, 0xadaf9f);
   for (const [x, z, radius, y] of [[-31, 72, 19, 20], [87, 22, 25, 25]] as const) {
     model.add(glazing, new SphereGeometry(radius, 32, 20).translate(x, y, z));
-    for (const fraction of [-0.4, 0, 0.4, 0.72]) {
+    for (const fraction of [-0.82, -0.68, -0.52, -0.35, -0.18, 0, 0.18, 0.35, 0.52, 0.68, 0.82, 0.93]) {
       const level = y + fraction * radius;
       const ringRadius = radius * Math.sqrt(1 - fraction ** 2);
-      const ring = [[ringRadius + 0.22, level - 0.21], [ringRadius + 0.22, level + 0.21]];
-      model.add(limestone, new LatheGeometry(ring.map(([r, h]) => new Vector2(r, h)), 32).translate(x, 0, z));
+      model.add(globeFrame, new TorusGeometry(ringRadius + 0.12, 0.095, 4, 40)
+        .rotateX(Math.PI / 2).translate(x, level, z));
+    }
+    for (let i = 0; i < 12; i++) {
+      model.add(globeFrame, new TorusGeometry(radius + 0.14, 0.105, 4, 48)
+        .rotateY(i * Math.PI / 12).translate(x, y, z));
     }
     model.add(limestone, new CylinderGeometry(radius * 0.83, radius * 0.88, 8, 32).translate(x, 4, z));
     model.add(limestone, new CylinderGeometry(radius * 0.91, radius * 0.91, 1.25, 32).translate(x, 8, z));
@@ -75,8 +125,17 @@ export function createConventionCentre(layout: LandmarkFootprint) {
       model.add(glazing, new BoxGeometry(3, 9, 0.4).translate(0, 7.9, 0.38).rotateY(yaw).translate(x, 0, z));
       model.add(glazing, new CylinderGeometry(1.5, 1.5, 0.4, 12).rotateX(Math.PI / 2)
         .translate(0, 12.35, 0.38).rotateY(yaw).translate(x, 0, z));
-      model.add(limestone, new BoxGeometry(0.7, 13, 0.8)
+      model.add(limestone, new BoxGeometry(0.92, 13, 0.93)
         .translate(-2.2, 8.3, 0.38).rotateY(yaw).translate(x, 0, z));
+    }
+  }
+  for (let i = 1; i < riverFront.length; i++) {
+    const [ax, az] = riverFront[i - 1]!, [bx, bz] = riverFront[i]!;
+    const yaw = Math.atan2(az - bz, bx - ax);
+    const width = Math.hypot(bx - ax, bz - az);
+    for (const [y, h, depth] of [[2.5, 0.55, 0.65], [14.5, 0.68, 0.72], [17.65, 1.1, 1.03]] as const) {
+      model.add(limestone, new BoxGeometry(width + 0.10, h, depth)
+        .rotateY(yaw).translate((ax + bx) / 2, y, (az + bz) / 2));
     }
   }
   model.box(0xc4c7b8, [8, 20.8, 31], [58, 5.6, 34]);
@@ -180,32 +239,67 @@ export function createGeneralPostOffice(layout: LandmarkFootprint) {
 
 export function createBundCustoms(layout: LandmarkFootprint) {
   const model = new SceneMesh();
-  const roof = 25;
-  footprintBlock(model, layout.rings, roof);
-  facade(model, layout.facadeWidth, 5, 7);
+  const roof = 29;
+  const width = layout.facadeWidth;
+  const bay = width / 7;
+  const bronze = 0x726650;
+  footprintBlock(model, layout.rings, roof, 0xb7a890);
+  for (const [y, h, d] of [[6.3, 1.2, 0.95], [10.4, 0.55, 0.79], [26.5, 0.85, 1.24], [28.5, 0.95, 1.6]] as const) {
+    model.box(trim, [0, y, 0.18], [width, h, d]);
+  }
+  model.box(glass, [0, 2.9, 0.20], [bay * 4.2, 5.75, 0.37]);
+  for (let i = -2; i <= 2; i++) {
+    const x = i * bay * 0.80;
+    model.add(trim, new CylinderGeometry(0.39, 0.48, 5.7, 10).translate(x, 2.93, 0.54));
+    model.box(trim, [x, 0.30, 0.58], [1.16, 0.56, 1.02]);
+    model.box(trim, [x, 5.72, 0.58], [1.18, 0.41, 1.04]);
+  }
+  for (let i = -3; i <= 3; i++) {
+    const x = i * bay;
+    model.box(bronze, [x, 18.5, 0.13], [bay * 0.53, 14.7, 0.36]);
+    for (const y of [8.3, 12.5, 16.2, 19.9, 23.6]) {
+      model.box(glass, [x, y, 0.34], [bay * 0.48, 2.16, 0.16]);
+      model.box(bronze, [x, y, 0.46], [0.15, 2.16, 0.16]);
+    }
+  }
+  for (let x = -width / 2 + 0.85; x < width / 2; x += 1.74) {
+    model.box(stone, [x, 27.42, 0.63], [0.51, 0.65, 0.69]);
+  }
   if (!layout.tower) throw new Error('Missing Customs House clock tower position.');
   const [x, z] = layout.tower;
-  model.box(stone, [x, 30.5, z], [11.5, 11, 11.5]);
-  model.box(trim, [x, 40, z], [10, 30, 10]);
-  model.box(stone, [x, 49, z], [9.3, 11, 9.3]);
-  model.box(trim, [x, 55, z], [11.6, 1.4, 11.6]);
-  model.box(slate, [x, 61, z], [4.4, 1.8, 4.4]);
-  const cap = new CylinderGeometry(2.7, 5.1, 5.6, 4).rotateY(Math.PI / 4);
-  model.add(slate, cap.translate(x, 58, z));
-  model.box(trim, [x, 33, z], [11, 0.9, 11]);
+  for (const [bottom, top, size, color] of [
+    [27, 36, 13.5, stone], [36, 37.2, 14.1, trim], [37.2, 46, 11.6, stone],
+    [46, 47.0, 12.1, trim], [47, 56.7, 10.4, stone], [56.7, 57.7, 11.1, trim],
+    [57.7, 59.4, 8.6, stone], [59.4, 62.6, 5.2, 0xa18b59],
+  ] as const) model.box(color, [x, (top + bottom) / 2, z], [size, top - bottom, size]);
+  model.add(0x8d8673, new CylinderGeometry(0.08, 0.13, 7.1, 8).translate(x, 66.15, z));
 
   for (let side = 0; side < 4; side++) {
     const angle = side * Math.PI / 2;
-    for (const [radius, depth, distance, color] of [[3.75, 0.35, 5.0, glass], [3.0, 0.17, 5.24, 0xf2e7c8]] as const) {
-      model.add(color, new CylinderGeometry(radius, radius, depth, 24).rotateX(Math.PI / 2)
-        .translate(0, 0, distance).rotateY(angle).translate(x, 49, z));
+    for (const [radius, depth, distance, color] of [[3.02, 0.23, 5.20, glass], [2.82, 0.16, 5.34, 0xe6e4d5]] as const) {
+      model.add(color, new CylinderGeometry(radius, radius, depth, 32).rotateX(Math.PI / 2)
+        .translate(0, 0, distance).rotateY(angle).translate(x, 51.65, z));
     }
-    for (const [width, height, handX, y] of [[0.46, 3.4, 0, 0.8], [2.75, 0.46, -0.7, 0]] as const) {
-      model.add(glass, new BoxGeometry(width, height, 0.14)
-        .translate(handX, y, 5.39).rotateY(angle).translate(x, 49, z));
+    for (let tick = 0; tick < 12; tick++) {
+      const hand = tick * Math.PI / 6;
+      model.add(glass, new BoxGeometry(0.11, 0.40, 0.07).translate(0, 2.53, 0).rotateZ(hand)
+        .translate(0, 51.65, 5.45).rotateY(angle).translate(x, 0, z));
+    }
+    for (const [length, hand] of [[2.18, -0.27], [1.56, 2.1]] as const) {
+      model.add(glass, new BoxGeometry(0.17, length, 0.11).translate(0, length / 2, 0).rotateZ(hand)
+        .translate(0, 51.65, 5.47).rotateY(angle).translate(x, 0, z));
+    }
+    for (const offset of [-2.45, 0, 2.45]) {
+      model.add(glass, new BoxGeometry(1.12, 4.9, 0.16)
+        .translate(offset, 41.5, 5.81).rotateY(angle).translate(x, 0, z));
     }
   }
-  for (const offset of [-13, 13]) model.box(trim, [offset, roof + 3.3, -3], [5, 5.6, 6]);
+  for (const side of [-1, 1]) {
+    const offset = side * width * 0.38;
+    model.box(stone, [offset, roof + 2.6, -4.4], [7.8, 5.2, 7.6]);
+    model.box(trim, [offset, roof + 5.3, -4.4], [8.3, 0.85, 8.1]);
+    model.box(glass, [offset, roof + 2.2, -0.6], [1.75, 2.3, 0.16]);
+  }
   return model.build();
 }
 
@@ -222,34 +316,59 @@ export function createBundBank(layout: LandmarkFootprint) {
     model.box(trim, [x, 0.8, 1.55], [2.5, 1.8, 2.6]);
   }
   profile(model, stone, [[12, roof], [12, 30], [12.4, 31]], -13);
-  profile(model, 0x61877e, [[12.4, 31], [11.8, 36], [9.6, 40.3], [6.1, 43.1], [2.6, 44.8]], -13);
+  profile(model, 0x77847d, [[12.4, 31], [11.8, 36], [9.6, 40.3], [6.1, 43.1], [2.6, 44.8]], -13);
+  for (let i = 0; i < 14; i++) {
+    model.add(glass, new BoxGeometry(1.0, 3.2, 0.17).translate(0, 26.3, 12.02)
+      .rotateY(i * Math.PI / 7).translate(0, 0, -13));
+  }
   profile(model, trim, [[2.6, 44.5], [2.6, 47], [0.3, 49]], -13, 1, 16);
   return model.build();
 }
 
 export function createPeaceHotel(layout: LandmarkFootprint) {
   const model = new SceneMesh();
-  footprintBlock(model, layout.rings, 34);
-  facade(model, layout.facadeWidth, 7, 5);
+  const roof = 40.5;
+  const width = layout.facadeWidth;
+  footprintBlock(model, layout.rings, roof, 0xb6ab91);
+  facade(model, width, 8, 7);
   const outer = layout.rings[0]!;
   for (const [index, [x, z]] of outer.entries()) {
     const [nextX, nextZ] = outer[(index + 1) % outer.length]!;
     if (x < 0 && nextX < 0 && nextZ - z > 50) {
       const width = Math.hypot(nextX - x, nextZ - z);
-      facade(model, width, 7, Math.round(width / 6), [(x + nextX) / 2, (z + nextZ) / 2],
-        Math.atan2(z - nextZ, nextX - x));
+      const yaw = Math.atan2(z - nextZ, nextX - x);
+      const east = (x + nextX) / 2, south = (z + nextZ) / 2;
+      facade(model, width, 8, Math.round(width / 4.8), [east, south], yaw);
+      model.add(trim, new BoxGeometry(width, 1.08, 1.25).rotateY(yaw).translate(east, roof - 1.1, south));
+      for (let i = 0; i < 7; i++) {
+        model.add(glass, new BoxGeometry(2.65, 3.65, 0.19).translate((i - 3) * width / 8, 2.8, 0.13)
+          .rotateY(yaw).translate(east, 0, south));
+      }
     }
   }
   // The crown occupies the river end on the Nanjing Road side of the footprint.
   const x = -2;
   const z = -11;
-  model.box(stone, [x, 37, z], [18, 8, 18]);
-  model.box(trim, [x, 41, z], [18.5, 1.3, 18.5]);
-  model.box(stone, [x, 42, z], [15, 4, 15]);
-  model.box(trim, [x, 44, z], [15.5, 1.4, 15.5]);
-  model.add(copper, new CylinderGeometry(1.4, 11.0, 29, 4).rotateY(Math.PI / 4)
-    .translate(x, 58.5, z));
-  model.box(trim, [x, 74, z], [1.6, 2.8, 1.6]);
+  for (const [bottom, top, size, color] of [
+    [39.6, 46.6, 24.5, stone], [46.6, 47.7, 25.4, trim], [47.7, 53.2, 20.9, stone],
+    [53.2, 54.6, 21.6, trim], [54.6, 57.3, 17.9, 0x427166],
+  ] as const) model.box(color, [x, (bottom + top) / 2, z], [size, top - bottom, size]);
+  model.add(0x35786c, new CylinderGeometry(3.3, 12.9, 15.2, 4).rotateY(Math.PI / 4)
+    .translate(x, 64.9, z));
+  model.box(0x3f6b60, [x, 73.7, z], [3.35, 2.4, 3.35]);
+  model.box(trim, [x, 75.4, z], [2.3, 1.0, 2.3]);
+  for (const [y, span, size] of [[43.5, 24.8, 1.4], [50.4, 21.1, 1.0]] as const) {
+    for (const offset of [-0.30, -0.16, 0, 0.16, 0.30]) {
+      model.box(glass, [x + offset * span, y, z + span / 2], [size, 2.15, 0.15]);
+    }
+  }
+  model.box(trim, [0, roof - 0.85, 0.22], [width, 1.2, 1.32]);
+  for (let i = -1; i <= 1; i++) {
+    const px = i * width / 4;
+    model.box(glass, [px, 2.3, 0.16], [3.1, 4.2, 0.22]);
+    model.add(glass, new CylinderGeometry(1.55, 1.55, 0.25, 16).rotateX(Math.PI / 2)
+      .translate(px, 4.2, 0.16));
+  }
   return model.build();
 }
 
