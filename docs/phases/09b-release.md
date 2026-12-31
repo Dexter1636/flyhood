@@ -6,7 +6,7 @@
 
 在仓库根目录运行 `python3 tools/browser/cleanup-playwright.py` 只读盘点；加 `--clean` 会向识别出的进程发送 SIGTERM，再复查。清理范围覆盖当前用户的 Playwright CLI 会话以及使用 Playwright 临时配置目录的孤立 Chrome 主进程，不限于 Flyhood，执行前应确认没有其他任务仍在使用。脚本不会按 crashpad 名称关闭进程。它只能读取当前目录登记且可访问会话的标签页，其他标签页数量未知；系统权限或 CLI 不可用时检查不完整。依赖 Python 3、`ps` 和 `playwright-cli`，在 macOS 本地使用；受限沙箱可能无法查看完整进程或会话。
 
-2026-12-31 本机只读盘点识别两种安装方式的 11 个守护进程和 11 个 Chrome 主进程，9 个已登记会话各有一个可查询标签页；其余会话标签页数量未知。`python3 -m unittest discover -s tools/browser -p 'test_cleanup_playwright.py'` 验证进程识别和模拟信号发送；尚未对真实会话执行新脚本的清理模式。
+2026-12-31 本机清理模式识别两种安装方式的 11 个守护进程和 11 个 Chrome 主进程，共 92 个关联进程；9 个已登记会话各有一个可查询标签页，其余会话标签页数量未知。脚本退出码为 0，独立复查 CLI 会话列表为空，未发现匹配的守护进程或 Playwright 浏览器配置目录进程。`python3 -m unittest discover -s tools/browser -p 'test_cleanup_playwright.py'` 也验证了进程识别和模拟信号发送。
 
 ## Cloudflare Pages 配置
 
