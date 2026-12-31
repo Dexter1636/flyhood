@@ -2,8 +2,7 @@
 
 from collections import defaultdict
 
-from shapely import LineString, Point, Polygon, get_parts, unary_union
-from shapely.ops import substring
+from shapely import LineString, Point, Polygon, unary_union
 
 
 def shore_arc(points, start, end):
@@ -33,22 +32,14 @@ def waterfront_surfaces(config, get_way, water, buildings, roads, caps=()):
         for road in roads if not road["bridge"] and extent.intersects(LineString(road["line"]))
     ])
     carriageways = []
-    lane_marks = []
     for item in config.values():
-        for key, (width, lanes) in item.get("boulevards", {}).items():
-            if not 0 < width <= 30 or not isinstance(lanes, int) or not 1 <= lanes <= 6:
-                raise ValueError(f"Invalid boulevard width or lane count: {key}")
+        for key, width in item.get("boulevards", {}).items():
+            if not 0 < width <= 30:
+                raise ValueError(f"Invalid boulevard width: {key}")
             line = get_way(int(key)).simplify(0.25)
             carriageways.append(line.buffer(width / 2, cap_style="flat", join_style="mitre"))
-            # Keep short junction and merge segments clear. Match the way's mapped lane count.
-            for lane in range(1, lanes):
-                offset = line.offset_curve(width * (lane / lanes - 0.5), join_style="mitre")
-                for axis in get_parts(offset):
-                    for start in range(7, int(axis.length) - 10, 12):
-                        lane_marks.append(substring(axis, start, start + 4.5).buffer(0.12, cap_style="flat"))
     boulevard = unary_union(carriageways).difference(solids.union(river))
     decks["boulevard"].append(boulevard)
-    decks["lane-mark"].append(unary_union(lane_marks).intersection(boulevard))
     obstructions = solids.buffer(0.4).union(streets).union(boulevard)
     dry = river.union(obstructions)
     fixtures = unary_union([Point(point).buffer(radius) for point, radius in caps])
@@ -135,7 +126,7 @@ def waterfront_surfaces(config, get_way, water, buildings, roads, caps=()):
     # Resolve adjacent styles and overlaps before clipping so neighbouring tiles agree at every seam.
     result = {}
     occupied = Polygon()
-    for style in ("walkway", "pier", "lane-mark", "boulevard", "gallery", "plaza", "cycle", "park",
+    for style in ("walkway", "pier", "boulevard", "gallery", "plaza", "cycle", "park",
                   "east-edge", "bund-edge", "east", "bund"):
         area = unary_union(decks[style])
         if style != "walkway":

@@ -3,6 +3,8 @@ import { SceneMesh } from './scene-mesh';
 import { validPoint, validPolygon, type Point, type Rings } from './map-shape';
 import type { TerrainGrid } from './terrain-grid';
 
+const asphalt = { color: 0x62676a, rise: 0.40 };
+
 export const waterfrontFinishes = {
   bund: { color: 0xb0a69c, rise: 0.72 },
   'bund-edge': { color: 0xcac0b7, rise: 1.42 },
@@ -13,8 +15,9 @@ export const waterfrontFinishes = {
   plaza: { color: 0xbab7a9, rise: 0.54 },
   gallery: { color: 0xc9c9bf, rise: 0.71 },
   pier: { color: 0x9e9280, rise: 1.04 },
-  boulevard: { color: 0x62676a, rise: 0.40 },
-  'lane-mark': { color: 0xcdd0ca, rise: 0.40 },
+  boulevard: asphalt,
+  // Cached tiles may still have separate polygons cut out of the asphalt.
+  'lane-mark': asphalt,
   walkway: { color: 0xb5bfb9, rise: 13.2 },
 } as const;
 
