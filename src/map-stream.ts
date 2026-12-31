@@ -1,4 +1,4 @@
-import { BufferGeometry, Group, Material, Mesh } from 'three';
+import { BufferGeometry, Group, Material, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { createMapTile, readMapTile, type MapTile } from './map';
 import { distanceToTile, readMapIndex, type TileEntry, type TileGrid } from './map-index';
 import { TerrainGrid, type Position } from './terrain-grid';
@@ -26,14 +26,19 @@ type MapOptions = { loadRadius?: number; waterTime?: WaterTime; buildingCollisio
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<Material>();
+  const textures = new Set<Texture>();
   tile.traverse(object => {
     if (!(object instanceof Mesh)) return;
     geometries.add(object.geometry);
-    for (const material of [object.material].flat()) materials.add(material);
+    for (const material of [object.material].flat()) {
+      materials.add(material);
+      if (material instanceof MeshStandardMaterial && material.map) textures.add(material.map);
+    }
   });
   tile.removeFromParent();
   for (const geometry of geometries) geometry.dispose();
   for (const material of materials) material.dispose();
+  for (const texture of textures) texture.dispose();
 }
 
 export class MapStream {

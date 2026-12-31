@@ -28,6 +28,11 @@ async page => {
     ['podium-banks', '44', '-1_-1'],
     ['podium-towers', '45', '0_0'],
     ['podium-bund', '46', '-1_0'],
+    ['pearl-base', '47', '-1_-1'],
+    ['pearl-crown', '48', '-1_-1'],
+    ['shanghai-tower', '49', '0_0'],
+    ['world-financial-center', '50', '0_-1'],
+    ['jin-mao', '51', '0_-1'],
   ]) {
     if (id) await select.selectOption(id);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

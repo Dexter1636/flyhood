@@ -290,6 +290,8 @@ test('the transformed landmark collides at its façade and roof, leaving the mod
   const facade = buildings.sweep(at(0, 340, 48), at(0, 340, -48));
   assert.ok(facade > 0.25 && facade < 0.5);
   assert.equal(buildings.sweep(at(0, 450, 48), at(0, 450, -48)), undefined);
+  assert.ok(buildings.sweep(at(24, 450, 48), at(24, 450, -48)) < 0.5);
+  assert.ok(buildings.sweep(at(48, 450, 0), at(0, 450, 0)) < 0.5);
   assert.ok(Math.abs(buildings.sweep(at(0, 502, 0), at(0, 478, 0)) - 10 / 24) < 1e-9);
   release();
   assert.equal(buildings.sweep(at(0, 340, 48), at(0, 340, -48)), undefined);

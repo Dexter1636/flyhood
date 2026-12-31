@@ -1,0 +1,240 @@
+{
+  "web": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "viewport": [
+      1440,
+      900
+    ],
+    "initialGeometries": 202,
+    "resetGeometries": 202,
+    "views": [
+      {
+        "name": "skyline",
+        "geometries": 202,
+        "textures": 6
+      },
+      {
+        "name": "bund",
+        "geometries": 316,
+        "textures": 6
+      },
+      {
+        "name": "east",
+        "geometries": 313,
+        "textures": 6
+      },
+      {
+        "name": "museum",
+        "geometries": 314,
+        "textures": 6
+      },
+      {
+        "name": "green",
+        "geometries": 315,
+        "textures": 6
+      },
+      {
+        "name": "bfc",
+        "geometries": 334,
+        "textures": 6
+      },
+      {
+        "name": "podium-banks",
+        "geometries": 332,
+        "textures": 6
+      },
+      {
+        "name": "podium-towers",
+        "geometries": 326,
+        "textures": 6
+      },
+      {
+        "name": "podium-bund",
+        "geometries": 331,
+        "textures": 6
+      },
+      {
+        "name": "pearl-base",
+        "geometries": 334,
+        "textures": 6
+      },
+      {
+        "name": "pearl-crown",
+        "geometries": 341,
+        "textures": 6
+      },
+      {
+        "name": "shanghai-tower",
+        "geometries": 341,
+        "textures": 6
+      },
+      {
+        "name": "world-financial-center",
+        "geometries": 334,
+        "textures": 6
+      },
+      {
+        "name": "jin-mao",
+        "geometries": 349,
+        "textures": 6
+      }
+    ],
+    "routes": [
+      {
+        "route": "bund-waterfront",
+        "startedMs": 2421.3,
+        "endedMs": 21987.2,
+        "frames": 1174,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "maxMs": 16.80000000000291,
+        "over50Ms": 0,
+        "maxDrawCalls": 180,
+        "maxTriangles": 528156,
+        "uncoveredFrames": 0,
+        "peakTiles": 40
+      },
+      {
+        "route": "lujiazui-waterfront",
+        "startedMs": 22003.9,
+        "endedMs": 54735.9,
+        "frames": 1964,
+        "p50Ms": 16.69999999999709,
+        "p95Ms": 16.700000000004366,
+        "maxMs": 16.80000000000291,
+        "over50Ms": 0,
+        "maxDrawCalls": 145,
+        "maxTriangles": 773522,
+        "uncoveredFrames": 0,
+        "peakTiles": 38
+      }
+    ],
+    "flight": {
+      "birth": [
+        465,
+        345,
+        1725
+      ],
+      "position": [
+        -791.1829204668048,
+        322.4069084243343,
+        -3.9874605351822643
+      ],
+      "rate": 10,
+      "steps": 3007,
+      "tiles": 40
+    },
+    "errors": [],
+    "external": []
+  },
+  "impacts": {
+    "cases": [
+      {
+        "scene": "普通高楼",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          489.88902789660165,
+          184.99584522982633,
+          -32
+        ],
+        "pausedAtStep": 70,
+        "retry": "airborne"
+      },
+      {
+        "scene": "上海中心",
+        "rate": 10,
+        "cause": "obstacle",
+        "position": [
+          87.37013546572575,
+          344.9309454595634,
+          51
+        ],
+        "pausedAtStep": 151,
+        "retry": "airborne"
+      },
+      {
+        "scene": "安全飞越",
+        "phase": "airborne",
+        "position": [
+          200.96027217438885,
+          659.6091280687517,
+          51
+        ],
+        "rate": 10
+      },
+      {
+        "scene": "虹桥塔台",
+        "rate": 1,
+        "cause": "obstacle",
+        "position": [
+          -15169.6618038531,
+          39.00144501632377,
+          4143.5
+        ],
+        "pausedAtStep": 30,
+        "retry": "airborne"
+      },
+      {
+        "scene": "黄浦江触水",
+        "rate": 1,
+        "cause": "water",
+        "position": [
+          600.9086531792526,
+          1.18,
+          1725
+        ],
+        "pausedAtStep": 177,
+        "retry": "airborne"
+      },
+      {
+        "scene": "虹桥跑道重着陆",
+        "rate": 1,
+        "cause": "hard-landing",
+        "position": [
+          -15609.257687374327,
+          4.18,
+          5510.1689632019425
+        ],
+        "pausedAtStep": 16,
+        "retry": "airborne"
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "offline": {
+    "browser": "159.0.8154.113",
+    "homeMs": 224,
+    "flightMs": 332,
+    "exportedMapBytes": 35859205,
+    "external": [],
+    "errors": []
+  },
+  "models": [
+    {
+      "model": "oriental-pearl",
+      "heightM": 468,
+      "triangles": 15272,
+      "drawCalls": 5
+    },
+    {
+      "model": "shanghai-tower",
+      "heightM": 632,
+      "triangles": 13620,
+      "drawCalls": 2
+    },
+    {
+      "model": "world-financial-center",
+      "heightM": 492,
+      "triangles": 120,
+      "drawCalls": 4
+    },
+    {
+      "model": "jin-mao",
+      "heightM": 420.5,
+      "triangles": 8112,
+      "drawCalls": 2
+    }
+  ]
+}
