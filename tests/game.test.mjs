@@ -115,7 +115,7 @@ test('a go-around and mid-roll pause leave landing pending until steady stop; re
 });
 
 test('impact reasons are specific and cannot save a score', () => {
-  for (const [impactCause, message] of [[undefined, /硬着陆/], ['water', /触水/], ['obstacle', /撞到建筑/]]) {
+  for (const [impactCause, message] of [['hard-landing', /接地过重/], ['water', /触水/], ['obstacle', /撞到建筑/]]) {
     const challenge = createChallenge('landing', strip, 0);
     assert.match(challenge.step(air, { ...air, phase: 'impact', impactCause }).failure, message);
   }

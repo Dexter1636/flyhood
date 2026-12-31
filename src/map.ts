@@ -242,7 +242,8 @@ function createTrees(trees: readonly Tree[], terrain?: TerrainGrid): Group {
   return model.build();
 }
 
-export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: WaterTime): Group {
+export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: WaterTime,
+  landmarkModels?: (Group | Mesh)[]): Group {
   const map = new Group();
   if (terrain) map.add(createTerrain(terrain, tile.terrainPatch));
   groundLayer(map, tile.green, 0x748e69, 0.18, terrain);
@@ -288,6 +289,7 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
   function place(landmark: Group | Mesh, point: Point) {
     landmark.position.set(point[0], terrain?.height(...point) ?? 0, point[1]);
     map.add(landmark);
+    landmarkModels?.push(landmark);
   }
   for (const id of Object.keys(createLandmark) as (keyof typeof createLandmark)[]) {
     const point = tile.landmarks[id];
@@ -307,6 +309,10 @@ export function createMapTile(tile: MapTile, terrain?: TerrainGrid, waterTime?: 
     const footprint = tile.landmarkFootprints?.[id];
     if (location && footprint) bund.push({ id, location, footprint, elevation: terrain?.height(...location) ?? 0 });
   }
-  if (bund.length) map.add(createBundStreet(bund));
+  if (bund.length) {
+    const street = createBundStreet(bund);
+    map.add(street);
+    landmarkModels?.push(street);
+  }
   return map;
 }

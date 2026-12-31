@@ -151,8 +151,12 @@ async page => {
     assert(impact.paused && impact.state.impactCause === 'obstacle' && impact.readings.airspeed === 0, 'building did not stop the taxi');
     assert(impact.state.position[0] > -16690 && impact.state.position[0] < -16560 &&
       impact.state.position[2] > 2460 && impact.state.position[2] < 2965, 'impact was outside the expected building footprint');
-    assert((await sample.locator('#flight-alert').textContent()).includes('撞击建筑'), 'HUD failed to report building collision');
+    const collision = sample.locator('.flight-result[open]');
+    assert(await collision.locator('h2').textContent() === '撞击建筑', 'result failed to report building collision');
     await sample.screenshot({ path: 'output/playwright/flight-fixes-collision.jpg', type: 'jpeg', quality: 84 });
+    await click('result-retry');
+    const restarted = await read();
+    assert(restarted.state.phase === 'ground' && restarted.paused && restarted.steps === 0, 'taxi restart retained impact');
     assert(!errors.length && !external.length, JSON.stringify({ errors, external }));
     return {
       overviewLabels: visible, mapPausedAtStep: frozen.steps, pitches, arrows, nearGroundRate: approach.rate,

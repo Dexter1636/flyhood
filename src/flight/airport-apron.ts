@@ -62,9 +62,7 @@ export function createAirportApron(airport: Airport, anisotropy: number): Group 
     }
     addStandLabels();
     addJetBridges();
-    addTower();
   }
-
   if (paint.length) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(paint, 3));
@@ -142,20 +140,19 @@ export function createAirportApron(airport: Airport, anisotropy: number): Group 
     }
     group.add(model.build());
   }
+}
 
-  function addTower(): void {
-    const position = details?.tower;
-    if (!position) return;
-    const [x, y, z] = position;
-    const model = new SceneMesh();
-    const tier = (color: number, top: number, bottom: number, height: number, offset: number) =>
-      model.add(color, new CylinderGeometry(top, bottom, height, 8).translate(x, y + offset, z));
-    tier(0xb5b9b1, 4.1, 5.1, 29, 14.45);
-    tier(0xa4aeaa, 7.65, 4.1, 3.4, 30.6);
-    tier(0x52666c, 7.15, 7.65, 3.8, 34.2);
-    tier(0xbfc3ba, 7.2, 7.65, 1.25, 36.7);
-    tier(0x8e9a95, 0.095, 0.14, 3.3, 38.6);
-    group.add(model.build());
-  }
-
+export function createAirportTower(airport: Airport): Group | undefined {
+  const position = airport.details?.tower;
+  if (!position) return;
+  const [x, y, z] = position;
+  const model = new SceneMesh();
+  const tier = (color: number, top: number, bottom: number, height: number, offset: number) =>
+    model.add(color, new CylinderGeometry(top, bottom, height, 8).translate(x, y + offset, z));
+  tier(0xb5b9b1, 4.1, 5.1, 29, 14.45);
+  tier(0xa4aeaa, 7.65, 4.1, 3.4, 30.6);
+  tier(0x52666c, 7.15, 7.65, 3.8, 34.2);
+  tier(0xbfc3ba, 7.2, 7.65, 1.25, 36.7);
+  tier(0x8e9a95, 0.095, 0.14, 3.3, 38.6);
+  return model.build();
 }

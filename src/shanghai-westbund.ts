@@ -440,21 +440,3 @@ export const westBundLandmarks = {
   'west-bund-media-tower': (layout: LandmarkFootprint) => createMediaTower(layout, 248, false),
   'west-bund-mgm-tower': (layout: LandmarkFootprint) => createMediaTower(layout, 279, true),
 };
-
-export const westBundObstacleHeights: Record<string, number> = {
-  'west-bund-art-centre': 13.42,
-  'west-bund-dome': 27.19,
-  'west-bund-dream-concourse': 14.16,
-  'west-bund-dream-hall': 12.91,
-  'west-bund-long-museum': 12.12,
-  'west-bund-media-tower': 248.22,
-  'west-bund-mgm-tower': 279.22,
-  'west-bund-museum': 18.55,
-  'west-bund-orbit': 26.44,
-  'west-bund-tank-east': 17.75,
-  'west-bund-tank-middle': 16.95,
-  'west-bund-tank-north': 14.65,
-  'west-bund-tank-terrace': 1.87,
-  'west-bund-tank-west': 13.95,
-  'west-bund-theatre': 34.84,
-};

@@ -3,7 +3,7 @@ async page => {
   await page.goto(origin + '/?map=city&measure=1');
   return await page.evaluate(async () => {
     const { qiantanComplexPrisms, qiantanLandmarks, qiantanObstacleHeights } = await import('/src/shanghai-qiantan.ts');
-    const { GroundObstacles } = await import('/src/obstacle-contact.ts');
+    const { BuildingObstacles } = await import('/src/obstacle-contact.ts');
     const { containsPoint } = await import('/src/point-in-polygon.ts');
     const tiles = {};
     for (const id of ['-2_9', '-3_9']) {
@@ -44,7 +44,7 @@ async page => {
       return [id, { prisms, meshCount, triangleCount, glassMeshes }];
     }));
     const [theatrePart, retail, office] = keys.map(id => parts[id]);
-    const test = new GroundObstacles();
+    const test = new BuildingObstacles();
     test.add(keys.flatMap(id => parts[id].prisms), 0, 0);
     const passages = [];
     for (const [label, x, z, base, roof] of [

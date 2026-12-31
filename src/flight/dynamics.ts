@@ -17,7 +17,7 @@ export type FlightState = Readonly<{
   throttle: number;
   power: number;
   phase: 'ground' | 'airborne' | 'impact';
-  impactCause?: 'obstacle' | 'water';
+  impactCause?: 'obstacle' | 'water' | 'hard-landing';
 }>;
 
 export type Touchdown = Readonly<{ position: Vector; velocity: Vector }>;
@@ -26,8 +26,7 @@ export interface FlightSurface {
   elevationAt(position: Vector): number;
   extraRollingDeceleration?(position: Vector): number;
   isWater?(position: Vector): boolean;
-  obstacleSweep?(from: Vector, to: Vector, clearance: number): number | undefined;
-  groundObstacleSweep?(from: Vector, to: Vector, clearance: number): number | undefined;
+  obstacleSweep?(from: Vector, to: Vector): number | undefined;
   sweep(from: Vector, to: Vector, clearance: number): SurfaceContact | undefined;
 }
 
@@ -216,7 +215,7 @@ export function stepFlight(
   const next = { ...state, heading, pitch, bank, pitchRate, turnPitch, rollRate, yawRate, throttle, power };
 
   const groundDirection = headingVector(heading);
-  function impact(position: Vector, fraction: number, cause?: FlightState['impactCause']): FlightState {
+  function impact(position: Vector, fraction: number, cause: NonNullable<FlightState['impactCause']>): FlightState {
     return {
       ...next,
       position,
@@ -228,6 +227,8 @@ export function stepFlight(
       rollRate: 0,
       yawRate: 0,
       turnPitch: 0,
+      throttle: 0,
+      power: 0,
       phase: 'impact',
       impactCause: cause,
     };
@@ -246,19 +247,17 @@ export function stepFlight(
   }
 
   function sweepObstacles(position: Vector): number | undefined {
-    if (!onGround || !surface.groundObstacleSweep) {
-      return surface.obstacleSweep?.(state.position, position, gear.height);
-    }
-    const offset = (point: Vector, axis: number, side: number, forward: number): Vector => [
-      point[0] + side * Math.cos(axis) + forward * Math.sin(axis), point[1],
-      point[2] + side * Math.sin(axis) - forward * Math.cos(axis),
+    if (!surface.obstacleSweep) return;
+    const before = basis(state.heading, state.pitch, state.bank);
+    const after = basis(heading, pitch, bank);
+    const offset = (point: Vector, axes: typeof before, [side, up, forward]: Vector): Vector => [
+      point[0] + side * axes.right[0] + up * axes.up[0] + forward * axes.forward[0],
+      point[1] + side * axes.right[1] + up * axes.up[1] + forward * axes.forward[1],
+      point[2] + side * axes.right[2] + up * axes.up[2] + forward * axes.forward[2],
     ];
     let first: number | undefined;
-    for (const [side, forward] of gear.groundContactPoints) {
-      const hit = surface.groundObstacleSweep(
-        offset(state.position, state.heading, side, forward),
-        offset(position, heading, side, forward), gear.height,
-      );
+    for (const point of aircraft.obstaclePoints) {
+      const hit = surface.obstacleSweep(offset(state.position, before, point), offset(position, after, point));
       if (hit !== undefined) first = Math.min(first ?? 1, hit);
       if (first === 0) break;
     }
@@ -293,7 +292,7 @@ export function stepFlight(
   const impactBank = lerp(state.bank, bank, contact.fraction);
   if (impactVelocity[1] < -gear.maxSinkRate || Math.abs(impactBank) > gear.maxBank
     || impactPitch < gear.minPitch || impactPitch > gear.maxPitch) {
-    return impact(surfacePoint, contact.fraction, surface.isWater?.(surfacePoint) ? 'water' : undefined);
+    return impact(surfacePoint, contact.fraction, surface.isWater?.(surfacePoint) ? 'water' : 'hard-landing');
   }
 
   // Ground contact captures the forward component and removes the sink and sideways slip.

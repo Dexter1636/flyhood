@@ -2,18 +2,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { papiWhiteCount, runwayAxis, runwayContains } from '../src/airport.ts';
+import { papiWhiteCount, runwayAxis, runwayContains, terminalPrisms } from '../src/airport.ts';
 import { trainer } from '../src/flight/aircraft.ts';
 import { FlightClock, fixedStep } from '../src/flight/clock.ts';
 import { neutral, stepFlight } from '../src/flight/dynamics.ts';
 import { airportSpawn, riverSpawn } from '../src/flight/scenarios.ts';
-import { GroundObstacles, terminalSweep } from '../src/obstacle-contact.ts';
+import { BuildingObstacles } from '../src/obstacle-contact.ts';
+import { createWorldFinancialCenter } from '../src/lujiazui-towers.ts';
+import { Vector3 } from 'three';
 import { terrainSurface, TerrainUnavailable } from '../src/flight/terrain-contact.ts';
 import { readMapIndex } from '../src/map-index.ts';
 import { containsPoint } from '../src/point-in-polygon.ts';
 import { TerrainGrid } from '../src/terrain-grid.ts';
 
 const base = new URL('../public/maps/shanghai-city-v2/', import.meta.url);
+
+function terminalSweep(terminals) {
+  const buildings = new BuildingObstacles();
+  buildings.add(terminals.flatMap(terminalPrisms), 0, 0);
+  return (from, to, clearance) => buildings.sweep(from, to, clearance);
+}
 const { grid, airports } = readMapIndex(JSON.parse(readFileSync(new URL('index.json', base), 'utf8')));
 const airport = airports.get('ZSSS');
 const pudong = airports.get('ZSPD');
@@ -161,7 +169,7 @@ test('hard descent, water contact and terminal crossing record different impacts
   const hard = stepFlight(state, neutral, trainer, ground, fixedStep);
   assert.equal(hard.phase, 'impact');
   assert.equal(hard.position[1], spawn.position[1]);
-  assert.equal(hard.impactCause, undefined);
+  assert.equal(hard.impactCause, 'hard-landing');
   const water = terrainSurface(heightAt, grid.tileMetres / grid.segments, {
     roughGround: () => false, water: () => true, obstacleSweep: () => undefined,
   });
@@ -173,11 +181,11 @@ test('hard descent, water contact and terminal crossing record different impacts
   assert.equal(obstacleSweep([-5, 30, 2], [10, 30, 2], 1), undefined);
   assert.equal(obstacleSweep([2, 24, 2], [2, 4, 2], 1), 0.25);
   const surface = terrainSurface(() => 3, 10, { roughGround: () => false, obstacleSweep });
-  const taxi = { ...spawn, heading: Math.PI / 2, position: [-0.05, 4.18, 2], velocity: [9, 0, 0] };
+  const taxi = { ...spawn, heading: Math.PI / 2, position: [-3.5, 4.18, 2], velocity: [9, 0, 0] };
   const collision = stepFlight(taxi, neutral, trainer, surface, fixedStep);
   assert.equal(collision.phase, 'impact');
   assert.equal(collision.impactCause, 'obstacle');
-  assert.ok(Math.abs(collision.position[0]) < 1e-8);
+  assert.ok(Math.abs(collision.position[0] + 3.43) < 1e-8);
 });
 
 test('waiting for terrain consumes no simulation step or accumulated wall time', () => {
@@ -235,22 +243,54 @@ test('Hongqiao preserves chart thresholds and keeps the apron and approach asset
 });
 
 test('an indexed building stops a taxi before the nose enters, including across tile bounds', () => {
-  const buildings = new GroundObstacles();
+  const buildings = new BuildingObstacles();
   // The wall belongs to a tile east of x=1000 but its footprint extends west of the seam.
   const rings = [[[-4, -10], [18, -10], [18, 10], [-4, 10]]];
   const release = buildings.add([{ rings, base: 0, roof: 12 }], 1000, -10);
   const ground = terrainSurface(() => 0, 10, {
     roughGround: () => false,
-    obstacleSweep: () => undefined,
-    groundObstacleSweep: (from, to, clearance) => buildings.sweep(from, to, clearance),
+    obstacleSweep: (from, to) => buildings.sweep(from, to),
   });
   const start = { ...airportSpawn(airport, { runway: airport.runways[0], end: 0 }, 'takeoff'),
     position: [992.55, trainer.gear.height, -10], heading: Math.PI / 2, velocity: [14, 0, 0] };
   const hit = stepFlight(start, neutral, trainer, ground, fixedStep, undefined, fixedStep / 10);
   assert.equal(hit.impactCause, 'obstacle');
   assert.equal(hit.phase, 'impact');
-  assert.ok(Math.abs(hit.position[0] + trainer.gear.groundContactPoints[1][1] - 996) < 1e-8);
+  assert.ok(Math.abs(hit.position[0] + 3.43 - 996) < 1e-8);
   assert.equal(buildings.sweep([980, 20, -10], [1020, 20, -10], 1), undefined);
   release();
   assert.equal(stepFlight(start, neutral, trainer, ground, fixedStep).phase, 'ground');
+});
+
+test('an airborne sweep catches a banked wingtip crossing a narrow building even at 10×', () => {
+  const buildings = new BuildingObstacles();
+  buildings.add([{ rings: [[[4.95, -0.95], [5.45, -0.95], [5.45, -0.9], [4.95, -0.9]]],
+    base: 0, roof: 18.6 }], 0, 0);
+  const ground = terrainSurface(() => 0, 10, {
+    roughGround: () => false, obstacleSweep: (from, to) => buildings.sweep(from, to),
+  });
+  const start = { ...riverSpawn, position: [0, 20, 0], heading: 0, pitch: 0, bank: Math.PI / 6,
+    velocity: [0, 0, -45] };
+  const failTouchdown = () => assert.fail('a building impact must not count as a touchdown');
+  const hit = stepFlight(start, neutral, trainer, ground, fixedStep, failTouchdown, fixedStep / 10);
+  assert.equal(hit.impactCause, 'obstacle');
+  assert.ok(Math.abs(hit.position[2] + 0.25) < 0.01);
+  assert.deepEqual(hit.velocity, [0, 0, 0]);
+  assert.equal(hit.power, 0);
+  assert.equal(stepFlight(hit, neutral, trainer, ground, fixedStep), hit);
+  assert.equal(stepFlight({ ...start, bank: 0 }, neutral, trainer, ground, fixedStep).phase, 'airborne');
+});
+
+test('the transformed landmark collides at its façade and roof, leaving the model opening clear', () => {
+  const buildings = new BuildingObstacles();
+  const model = createWorldFinancialCenter();
+  model.position.set(1060, 4, -1220);
+  const release = buildings.add([], 0, 0, [model]);
+  const at = (x, y, z) => model.localToWorld(new Vector3(x, y, z)).toArray();
+  const facade = buildings.sweep(at(0, 340, 48), at(0, 340, -48));
+  assert.ok(facade > 0.25 && facade < 0.5);
+  assert.equal(buildings.sweep(at(0, 450, 48), at(0, 450, -48)), undefined);
+  assert.ok(Math.abs(buildings.sweep(at(0, 502, 0), at(0, 478, 0)) - 10 / 24) < 1e-9);
+  release();
+  assert.equal(buildings.sweep(at(0, 340, 48), at(0, 340, -48)), undefined);
 });

@@ -2,13 +2,13 @@ async page => {
   await page.goto(page.url().split('/').slice(0, 3).join('/') + '/?map=city&measure=1');
   return await page.evaluate(async () => {
     const { qiantanComplexPrisms, qiantanLandmarks } = await import('/src/shanghai-qiantan.ts');
-    const { GroundObstacles } = await import('/src/obstacle-contact.ts');
+    const { BuildingObstacles } = await import('/src/obstacle-contact.ts');
     const { containsPoint } = await import('/src/point-in-polygon.ts');
     const response = await fetch('/maps/shanghai-city-v2/-3_9.tile');
     const tile = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
     const id = 'qiantan-centre-podium', footprint = tile.landmarkFootprints[id], anchor = tile.landmarks[id];
     const prisms = qiantanComplexPrisms(id, footprint);
-    const system = new GroundObstacles();
+    const system = new BuildingObstacles();
     system.add(prisms, 0, 0);
     const sweep = (a, b) => system.sweep(a, b, 0) ?? null;
     const firstHitHeight = (x, z, y0, y1) => {

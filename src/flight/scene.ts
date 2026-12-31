@@ -6,7 +6,7 @@ import {
 import { createGround } from '../map';
 import type { MapStream } from '../map-stream';
 import type { Airport } from '../airport';
-import { createAirportApron } from './airport-apron';
+import { createAirportApron, createAirportTower } from './airport-apron';
 import { createAirportLighting } from './airport-lighting';
 import { createAirportRunways } from './airport-scene';
 import { createSky } from '../sky';
@@ -201,15 +201,18 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
   }
 
   const backdrop = city && createGround(city.map.backdropHeight);
-  const airfields = city?.airports.map(airport => ({
-    airport, visual: undefined as ReturnType<typeof createAirfield> | undefined,
-  }));
+  const airfields = city?.airports.map(airport => {
+    const tower = createAirportTower(airport);
+    if (tower) city.map.obstacles?.add([], 0, 0, [tower]);
+    return { airport, tower, visual: undefined as ReturnType<typeof createAirfield> | undefined };
+  });
 
-  function createAirfield(airport: Airport) {
+  function createAirfield(airport: Airport, tower?: Group) {
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const lighting = createAirportLighting(airport);
     const group = new Group();
     group.add(lighting.group, createAirportApron(airport, anisotropy), createAirportRunways(airport, anisotropy));
+    if (tower) group.add(tower);
     scene.add(group);
     return { group, lighting };
   }
@@ -283,7 +286,7 @@ export function createFlightScene(viewport: HTMLElement, measure: boolean, surfa
         const [x, z] = field.airport.taxi[0];
         const here = Math.hypot(camera.position.x - x, camera.position.z - z) < 8500;
         if (here) {
-          field.visual ??= createAirfield(field.airport);
+          field.visual ??= createAirfield(field.airport, field.tower);
           field.visual.lighting.update([camera.position.x, camera.position.y, camera.position.z]);
         }
         if (field.visual) field.visual.group.visible = here;

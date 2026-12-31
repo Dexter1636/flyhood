@@ -6,19 +6,13 @@ import { terminalPrisms, type Airport } from './airport';
 import type { Rings } from './map-shape';
 import { containsPoint, insideRing } from './point-in-polygon';
 import type { WaterTime } from './city-water';
-import { GroundObstacles } from './obstacle-contact';
+import { BuildingObstacles } from './obstacle-contact';
 import type { MapReader } from './city-download';
 import { offlineMapReader } from './offline-release';
-import { qiantanComplexPrisms, qiantanObstacleHeights } from './shanghai-qiantan';
-import { southstationGroundFootprints } from './shanghai-southstation';
-import { westBundObstacleHeights } from './shanghai-westbund';
 
 const defaultLoadRadius = 1350;
 const retainMargin = 400;
 const concurrency = 2;
-const landmarkObstacleHeights: Readonly<Record<string, number | undefined>> = {
-  ...qiantanObstacleHeights, ...westBundObstacleHeights,
-};
 type Tile = {
   group: Group;
   terrain?: TerrainGrid;
@@ -26,7 +20,7 @@ type Tile = {
   surfaces: Pick<MapTile, 'water' | 'airportPavement'>;
   releaseObstacles?: () => void;
 };
-type MapOptions = { loadRadius?: number; waterTime?: WaterTime; groundCollision?: boolean; read?: MapReader };
+type MapOptions = { loadRadius?: number; waterTime?: WaterTime; buildingCollision?: boolean; read?: MapReader };
 
 function releaseTile(tile: Group): void {
   const geometries = new Set<BufferGeometry>();
@@ -59,18 +53,18 @@ export class MapStream {
     private readonly grid: TileGrid | undefined,
     private readonly loadRadius: number,
     readonly airports: ReadonlyMap<string, Airport>,
-    readonly groundObstacles: GroundObstacles | undefined,
+    readonly obstacles: BuildingObstacles | undefined,
     private readonly waterTime?: WaterTime,
   ) {}
 
-  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, groundCollision,
+  static async open(base: URL, { loadRadius = defaultLoadRadius, waterTime, buildingCollision,
     read = import.meta.env.MODE === 'offline' ? offlineMapReader(base)
       : (name, signal) => fetch(new URL(name, base), { signal }),
   }: MapOptions = {}): Promise<MapStream> {
     const response = await read('index.json');
     if (!response.ok) throw new Error(`Map index request failed (${response.status}).`);
     const { tiles, grid, airports } = readMapIndex(await response.json());
-    return new MapStream(read, tiles, grid, loadRadius, airports, groundCollision ? new GroundObstacles() : undefined, waterTime);
+    return new MapStream(read, tiles, grid, loadRadius, airports, buildingCollision ? new BuildingObstacles() : undefined, waterTime);
   }
 
   get bounds() {
@@ -211,9 +205,10 @@ export class MapStream {
       if (request.signal.aborted) return;
       const tile = readMapTile(value);
       const terrain = this.grid && new TerrainGrid(this.grid.tileMetres, this.grid.segments, tile.terrainDm);
-      const group = createMapTile(tile, terrain, this.waterTime);
+      const landmarks: (Group | Mesh)[] | undefined = this.obstacles && [];
+      const group = createMapTile(tile, terrain, this.waterTime, landmarks);
       if (terrain) group.position.set(bounds[0], 0, bounds[1]);
-      const releaseObstacles = this.groundObstacles?.add(groundPrisms(tile, terrain), bounds[0], bounds[1]);
+      const releaseObstacles = this.obstacles?.add(buildingPrisms(tile, terrain), bounds[0], bounds[1], landmarks);
       this.group.add(group);
       this.loaded.set(id, { group, terrain, openings: tile.terrainPatch?.openings,
         surfaces: { water: tile.water, airportPavement: tile.airportPavement }, releaseObstacles });
@@ -226,32 +221,13 @@ export class MapStream {
   }
 }
 
-function groundPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
+function buildingPrisms(tile: MapTile, terrain: TerrainGrid | undefined) {
   const prisms = tile.buildings.flatMap(({ rings, height, terminalWalls, baseDm = 0 }) =>
     terminalPrisms({ rings, walls: terminalWalls, base: baseDm / 10, roof: baseDm / 10 + height }));
   for (const { outline } of tile.terrainPatch?.openings ?? []) {
     // Aircraft cannot roll through the guardrails or down the pedestrian stairways.
     const levels = outline.map(p => terrain?.height(...p) ?? 0);
     prisms.push({ rings: [outline], base: Math.min(...levels) - 0.12, roof: Math.max(...levels) + 1.04 });
-  }
-  for (const key of Object.keys(tile.landmarkFootprints ?? {}) as (keyof NonNullable<MapTile['landmarkFootprints']>)[]) {
-    // Platform canopies have open sides and are passable at ground level.
-    if (key === 'hongqiao-canopy-north' || key === 'hongqiao-canopy-south' ||
-        key === 'south-station-canopy-north' || key === 'south-station-canopy-south') continue;
-    const footprint = tile.landmarkFootprints?.[key];
-    const anchor = tile.landmarks[key];
-    if (!anchor || !footprint) continue;
-    const [x, z] = anchor;
-    const cos = Math.cos(footprint.yaw), sin = Math.sin(footprint.yaw);
-    const elevation = terrain?.height(x, z) ?? 0;
-    const wallHeight = landmarkObstacleHeights[key] ?? 8;
-    const walls = key === 'shanghai-south-station' ? southstationGroundFootprints(footprint) : [footprint.rings];
-    const pieces = qiantanComplexPrisms(key, footprint) ?? walls.map(rings => ({ rings, base: 0, roof: wallHeight }));
-    for (const piece of pieces) {
-      const rings = piece.rings.map(ring => ring.map(([px, pz]) =>
-        [x + px * cos + pz * sin, z - px * sin + pz * cos] as const));
-      prisms.push({ rings, base: elevation + piece.base, roof: elevation + piece.roof });
-    }
   }
   return prisms;
 }

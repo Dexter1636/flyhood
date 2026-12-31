@@ -2,12 +2,12 @@ import { MapStream } from '../map-stream';
 import { creditsHref, homeHref } from '../navigation';
 import { CityDownload, cityMapBase } from '../city-download';
 import { runwayContains, type RunwayDirection } from '../airport';
-import { terminalSweep } from '../obstacle-contact';
 import { terrainSurface, TerrainUnavailable } from './terrain-contact';
 import { trainer } from './aircraft';
 import { readGame, airportDestination, landmarks, mapRegions, modes, shanghaiAirports, type Destination } from '../game/config';
 import { createChallenge, type ChallengeResult } from '../game/challenge';
-import { createChallengeDialog } from '../game/result';
+import { impactFeedback } from '../game/impact';
+import { createFlightResultDialog } from '../game/result';
 import { gameStore } from '../game/storage';
 import { createFlightAudio } from './audio';
 import type { FlightView } from './camera';
@@ -49,7 +49,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const url = cityMapBase();
   const waterTime = { value: 0 };
   const map = game || airportId ? await MapStream.open(url, {
-    loadRadius: 2700, waterTime, groundCollision: true, read: await new CityDownload(url).open(),
+    loadRadius: 2700, waterTime, buildingCollision: true, read: await new CityDownload(url).open(),
   }) : undefined;
   const airport = airportId ? map?.airports.get(airportId) : undefined;
   if (airportId && !airport) throw new Error('Airport is unavailable in this city package.');
@@ -68,8 +68,7 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   const surface = map ? terrainSurface((x, z) => map.terrainAt({ x, z }), map.terrainStep, {
     roughGround: (x, z) => !pavedAt(x, z),
     water: (x, z) => map.surfaceIncludes(x, z, 'water'),
-    obstacleSweep: terminalSweep(airfields.flatMap(field => field.terminals)),
-    groundObstacleSweep: (from, to, clearance) => map.groundObstacles?.sweep(from, to, clearance),
+    obstacleSweep: (from, to) => map.obstacles?.sweep(from, to),
   }) : trainingSurface;
   const scene = createFlightScene(viewport, measure, surface, map && { map, airports: airfields });
   const audio = createFlightAudio(measure);
@@ -234,14 +233,18 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
   audio.setMuted(muted);
   sound.setAttribute('aria-pressed', String(!muted));
   if (hints) hints.checked = store?.settings.hints ?? true;
-  const showResult = variant && game?.airport && airport && challengeRef
-    ? createChallengeDialog(panel, variant, `${airport.name} · ${challengeRef}`,
-      `?choose=${variant}&airport=${game.airport}${measure ? '&measure=1' : ''}`,
-      { retry: () => { restart(); startButton?.focus(); }, free: () => {
-        freeContinuation = true;
-        challenge = undefined;
-        togglePause();
-      } }) : undefined;
+  const showResult = createFlightResultDialog(panel, home, () => {
+    restart();
+    (startButton ?? pause).focus();
+  }, variant && game?.airport && airport && challengeRef ? {
+    context: `${airport.name} · ${challengeRef} · ${modes[variant].title}`,
+    href: `?choose=${variant}&airport=${game.airport}${measure ? '&measure=1' : ''}`,
+    continueFree: () => {
+      freeContinuation = true;
+      challenge = undefined;
+      togglePause();
+    },
+  } : undefined);
   let snapCamera = true;
   let lastFrame = performance.now();
   let lastReadout = -Infinity;
@@ -559,9 +562,8 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
     const outside = map?.outside || (blocked && (map?.outsideTerrain(blocked) ?? false));
     const failures = map?.failures.length ?? 0;
     if (retry) retry.hidden = graphicsLost || !failures;
-    const impactLabel = current.impactCause === 'obstacle' ? '撞击建筑' : current.impactCause === 'water' ? '触水' : '硬着陆';
     const warning = graphicsLost ? '画面中断 · 等待恢复，或刷新页面'
-      : current.phase === 'impact' ? `${impactLabel} · 请在菜单中重置`
+      : current.phase === 'impact' ? ''
       : outside ? '已到达地图边界 · 可在菜单中重置'
       : !ready && failures ? '地表加载失败 · 重试后继续'
       : !ready ? '正在加载地表…'
@@ -597,20 +599,21 @@ export async function startFlightLab(viewport: HTMLDivElement, query: URLSearchP
         previous = current;
         current = next;
         landed ||= previous.phase === 'airborne' && current.phase === 'ground';
-        outcome = challenge?.step(previous, current, touchdown);
-        return !outcome && current.phase !== 'impact';
+        outcome = challenge?.step(previous, current, touchdown)
+          ?? (current.phase === 'impact' ? impactFeedback(current.impactCause) : undefined);
+        return !outcome;
       });
       brakeHint.classList.toggle('is-braking', controls.brake && current.phase === 'ground');
-      if (current.phase === 'impact') setPaused(true);
     }
 
     if (landed) audio.touchdown();
     if (outcome) {
+      stopDrag();
       setMenu(false);
       setPaused(true);
       const best = 'score' in outcome && game?.airport && variant
         ? store?.record(game.airport, variant, outcome.score) : false;
-      showResult?.(outcome, best);
+      showResult(outcome, best, !!challenge);
     }
     if (now - lastReadout >= 80) {
       updateReadout();

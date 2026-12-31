@@ -35,10 +35,16 @@ export const trainer = {
     protectionBand: radians(3),
     stallRecoveryResponse: 3.5,
   },
+  // Side, up and forward offsets in metres from the rendered airframe's origin.
+  obstaclePoints: [
+    [0, 0, 0], [0, 0.82, -3.18], [0, 0.13, 3.43], [0, 1.04, 3.16], [0, -0.78, 3.16],
+    [-0.70, 0.05, 0], [0.70, 0.05, 0], [0, 0.84, 0.65],
+    [-5.45, 0.91, 0.65], [-2.73, 0.92, 0.65], [2.73, 0.92, 0.65], [5.45, 0.91, 0.65],
+    [-1.65, 0.34, -3.44], [1.65, 0.34, -3.44], [0, 0.42, -4.12], [0, 1.59, -3.59],
+    [-1.08, -1.15, -0.10], [1.08, -1.15, -0.10], [0, -1.15, 2.30],
+  ] as const,
   gear: {
     height: 1.18,
-    // Approximate the extremities of the rendered airframe in the horizontal plane.
-    groundContactPoints: [[0, 0], [0, 3.4], [-5.45, 0.65], [5.45, 0.65], [0, -4.14]] as const,
     rotationSpeed: 25,
     rotationPitch: radians(13),
     steeringRate: radians(30),

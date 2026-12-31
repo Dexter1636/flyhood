@@ -3,6 +3,7 @@ import { radians, trainer } from '../flight/aircraft.ts';
 import { fixedStep } from '../flight/clock.ts';
 import type { FlightState, Touchdown } from '../flight/dynamics.ts';
 import type { ChallengeMode } from './config.ts';
+import { impactFeedback } from './impact.ts';
 
 const climbHeight = 22;
 const stableSteps = Math.ceil(3 / fixedStep);
@@ -12,7 +13,8 @@ const stopSteps = Math.ceil(0.6 / fixedStep);
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 type Component = { name: string; points: number; max: number; value: string };
-export type ChallengeResult = { score: number; components: Component[]; feedback: string } | { failure: string };
+export type ChallengeResult = { score: number; components: Component[]; feedback: string }
+  | { failure: string; title?: string };
 
 function component(name: string, max: number, quality: number, value: string): Component {
   return { name, max, points: Math.round(max * clamp(quality)), value };
@@ -56,10 +58,7 @@ export function createChallenge(mode: ChallengeMode, direction: RunwayDirection,
     },
     step(previous: FlightState, current: FlightState, contact?: Touchdown): ChallengeResult | undefined {
       if (result) return result;
-      if (current.phase === 'impact') {
-        return result = { failure: current.impactCause === 'water' ? '飞机触水'
-          : current.impactCause === 'obstacle' ? '飞机撞到建筑' : '硬着陆，请减小接地下降率并摆平机翼' };
-      }
+      if (current.phase === 'impact') return result = impactFeedback(current.impactCause);
       if (mode === 'takeoff') {
         if (previous.phase === 'ground' && !onRunway(current.position)) {
           return result = { failure: `飞机偏出了 ${ref} 跑道，下一次加速时沿中心线滑跑` };
