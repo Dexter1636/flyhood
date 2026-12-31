@@ -46,20 +46,17 @@ class WaterfrontTest(unittest.TestCase):
         self.assertTrue(supports)
         self.assertTrue(all(abs(z) > 5.6 for _, z in supports))
 
-    def test_boulevard_does_not_cover_the_walk_or_buildings(self):
-        ways = {
-            1: LineString([(0, 0), (0, 80)]),
-            2: LineString([(-4, 0), (-4, 80)]),
-        }
+    def test_plaza_leaves_room_for_the_shared_road_layer(self):
+        walk_axis = LineString([(-4, 0), (-4, 80)])
+        road = {"line": [(0, 0), (0, 80)], "width": 7, "bridge": False}
         obstruction = box(-5, 22, -2, 27)
-        settings = {"test": {"boulevards": {"1": 10.2}, "walks": {"2": ["plaza", 5]}}}
-        decks, _, _, _, _ = waterfront_surfaces(settings, ways.__getitem__, [], [obstruction], [])
-        asphalt, walk = (decks[style] for style in ("boulevard", "plaza"))
-        self.assertNotIn("lane-mark", decks)
-        self.assertAlmostEqual(asphalt.area, 10.2 * 80 - obstruction.area)
-        self.assertEqual(asphalt.intersection(walk).area, 0)
-        self.assertEqual(asphalt.intersection(obstruction).area, 0)
-        self.assertGreater(walk.area, 0)
+        settings = {"test": {"walks": {"2": ["plaza", 5]}}}
+        decks, _, _, _, _ = waterfront_surfaces(settings, lambda _: walk_axis, [], [obstruction], [road])
+        self.assertEqual(set(decks), {"plaza"})
+        plaza = decks["plaza"]
+        self.assertEqual(plaza.intersection(box(-3.5, 0, 3.5, 80)).area, 0)
+        self.assertEqual(plaza.intersection(obstruction).area, 0)
+        self.assertGreater(plaza.area, 0)
 
 
 if __name__ == "__main__":

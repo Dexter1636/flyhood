@@ -96,7 +96,7 @@ out geom;
 - 交银楼体部件 `447130387`、`447130389`，中银大厦塔身 `164957792`，浦东美术馆足迹 `803292747`，正大广场 `40779113`、陆家嘴绿地 `40779542`、复星艺术中心 `520214798` 及 BFC 双塔 `447024809`、`447024817` 取自同版 OSM。交银斜顶按 OSM 屋顶朝向与高度标签构造。裙楼精修沿同一快照的整体轮廓和塔身部件，包含国金中心商场 `526005642`、上海中心两侧的商业轮廓 `967281057`、`967281058`、环球金融中心配楼 `165591946` 和 BFC 商业轮廓 `520214805`、`520214806`。上海中心和金茂大厦的首层立面为原创几何。幕墙、柱列、入口雨棚、未标注的裙房高度和接地标高为观景近似。
 - 两岸岸线取黄浦江水面 way `71118583`，外滩铺装和东岸绿道沿同版 OSM 步道及面。明珠环廊以 `48876367` 为外轮廓，接入 `104439072` 等步行设施，其余岸墙断面、屋顶轮廓、楼面材质、平台宽度、局部建筑基座标高与植被分布按观景尺度估算。码头步桥沿 PBF 样本所列岸侧节点定位。发布包提供自托管的瓦片和原创三维几何，地理数据沿用现有署名与下载方式。
 - 两岸精修参考 2026 年 7 月 23 日在外滩拍摄的两张陆家嘴全景、2025 年 6 月 18 日陆家嘴全景、2025 年 5 月 1 日海关大楼近景。浦东美术馆的镜厅玻璃比例和屋顶构筑物用 2021 年日间近照补证。上海市文化和旅游局 2025 年 2 月 21 日发布的外滩专题提供上海总会及和平饭店南北楼外景，配图拍摄日期未标明。照片仅作人工对照。 [2026 年陆家嘴一](https://commons.wikimedia.org/wiki/File:Lujiazui_from_the_Bund_(1).jpg) · [2026 年陆家嘴二](https://commons.wikimedia.org/wiki/File:Lujiazui_from_the_Bund_(2).jpg) · [2025 年陆家嘴](https://commons.wikimedia.org/wiki/File:Shanghai_skyline_Pudong.jpg) · [海关大楼](https://commons.wikimedia.org/wiki/File:Customs_House,_Shanghai_20250501-1.jpg) · [美术馆江面](https://commons.wikimedia.org/wiki/File:Museum_of_Art_Pudong_from_the_Bund.jpg) · [美术馆屋顶](https://commons.wikimedia.org/wiki/File:Rooftop_Museum_of_Art_Pudong.jpg) · [上海市文旅局外滩专题](https://whlyj.sh.gov.cn/gqfc/20250221/db645ed1893344389e44078b95440bdd.html)
-- 浦东美术馆专用模型按原 OSM 足迹和两个临江节点定向，美术馆与广场之间的边界按实拍估算。国金中心双塔及临江白框塔楼沿用 OSM 高度或楼层换算值。两岸车行面沿冻结 OSM 道路中心线，宽度、立面尺寸、树冠和铺装为观景估算。 [市中心场景配置](../tools/map/config/central-shanghai-detail.json)
+- 浦东美术馆专用模型按原 OSM 足迹和两个临江节点定向，美术馆与广场之间的边界按实拍估算。国金中心双塔及临江白框塔楼沿用 OSM 高度或楼层换算值。两岸车行面随全城道路数据按统一样式构建，立面尺寸、树冠和滨水铺装为观景估算。 [市中心场景配置](../tools/map/config/central-shanghai-detail.json)
 
 ## 首页画面
 

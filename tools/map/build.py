@@ -174,8 +174,7 @@ def build(config_path, osm_paths, dem, output, report_path, visuals_path=None):
             if shore := promenade.get("shore"):
                 selected_ways.add(shore["way"])
             selected_ways.update(map(int, (*promenade.get("walks", ()), *promenade.get("areas", ()),
-                                           *promenade.get("groves", ()), *promenade.get("links", ()),
-                                           *promenade.get("boulevards", ()))))
+                                           *promenade.get("groves", ()), *promenade.get("links", ()))))
     selected_ways.update(int(key[4:]) for key in sites if key.startswith("way/"))
     building_parts = visuals.get("buildingParts", ()) if visuals else ()
     selected_ways.update(int(key[4:]) for key in building_parts if key.startswith("way/"))

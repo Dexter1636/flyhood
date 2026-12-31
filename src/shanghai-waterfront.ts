@@ -3,8 +3,6 @@ import { SceneMesh } from './scene-mesh';
 import { validPoint, validPolygon, type Point, type Rings } from './map-shape';
 import type { TerrainGrid } from './terrain-grid';
 
-const asphalt = { color: 0x62676a, rise: 0.40 };
-
 export const waterfrontFinishes = {
   bund: { color: 0xb0a69c, rise: 0.72 },
   'bund-edge': { color: 0xcac0b7, rise: 1.42 },
@@ -15,9 +13,6 @@ export const waterfrontFinishes = {
   plaza: { color: 0xbab7a9, rise: 0.54 },
   gallery: { color: 0xc9c9bf, rise: 0.71 },
   pier: { color: 0x9e9280, rise: 1.04 },
-  boulevard: asphalt,
-  // Cached tiles may still have separate polygons cut out of the asphalt.
-  'lane-mark': asphalt,
   walkway: { color: 0xb5bfb9, rise: 13.2 },
 } as const;
 
@@ -34,7 +29,9 @@ export type Waterfront = {
 
 export function validWaterfront(tile: Waterfront): boolean {
   return (tile.waterfrontDecks === undefined || !!tile.waterfrontDecks &&
-    Object.entries(tile.waterfrontDecks).every(([style, rings]) => Object.hasOwn(waterfrontFinishes, style) &&
+    // Accept the removed pavement layers in cached tiles. Rendering uses the shared road layer.
+    Object.entries(tile.waterfrontDecks).every(([style, rings]) =>
+      (Object.hasOwn(waterfrontFinishes, style) || style === 'boulevard' || style === 'lane-mark') &&
       Array.isArray(rings) && rings.every(validPolygon))) &&
     (tile.waterfrontShores === undefined || !!tile.waterfrontShores &&
       Object.entries(tile.waterfrontShores).every(([style, lines]) =>

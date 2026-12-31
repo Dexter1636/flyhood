@@ -24,23 +24,14 @@ def waterfront_surfaces(config, get_way, water, buildings, roads, caps=()):
     supports = []
     links = []
     extent = unary_union([get_way(int(key)) for item in config.values()
-                          for kind in ("walks", "areas", "boulevards") for key in item.get(kind, {})]).buffer(55)
+                          for kind in ("walks", "areas") for key in item.get(kind, {})]).buffer(55)
     river = unary_union([polygon for polygon in water if polygon.intersects(extent)])
     solids = unary_union([polygon for polygon in buildings if polygon.intersects(extent)])
     streets = unary_union([
         LineString(road["line"]).buffer(road["width"] / 2 + 0.6, cap_style="flat")
         for road in roads if not road["bridge"] and extent.intersects(LineString(road["line"]))
     ])
-    carriageways = []
-    for item in config.values():
-        for key, width in item.get("boulevards", {}).items():
-            if not 0 < width <= 30:
-                raise ValueError(f"Invalid boulevard width: {key}")
-            line = get_way(int(key)).simplify(0.25)
-            carriageways.append(line.buffer(width / 2, cap_style="flat", join_style="mitre"))
-    boulevard = unary_union(carriageways).difference(solids.union(river))
-    decks["boulevard"].append(boulevard)
-    obstructions = solids.buffer(0.4).union(streets).union(boulevard)
+    obstructions = solids.buffer(0.4).union(streets)
     dry = river.union(obstructions)
     fixtures = unary_union([Point(point).buffer(radius) for point, radius in caps])
     terraces = [Polygon(item["terrace"]) for item in config.values() if "terrace" in item]
@@ -126,7 +117,7 @@ def waterfront_surfaces(config, get_way, water, buildings, roads, caps=()):
     # Resolve adjacent styles and overlaps before clipping so neighbouring tiles agree at every seam.
     result = {}
     occupied = Polygon()
-    for style in ("walkway", "pier", "boulevard", "gallery", "plaza", "cycle", "park",
+    for style in ("walkway", "pier", "gallery", "plaza", "cycle", "park",
                   "east-edge", "bund-edge", "east", "bund"):
         area = unary_union(decks[style])
         if style != "walkway":
